@@ -2,6 +2,7 @@ package io.github.term4.polyp.presets.hypixel;
 
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
+import io.github.term4.polyp.mechanics.damage.types.projectile.FireballDamage;
 import io.github.term4.polyp.mechanics.projectile.entities.FireballEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.ManagedProjectile;
 import io.github.term4.polyp.mechanics.projectile.entities.PearlEntity;
@@ -72,7 +73,9 @@ public final class Projectiles {
                 // the thrower window stays vanilla's 25 (the fireball type's): in the 2026-09-30 pearl-catch captures
                 // only falling-pearl catches exploded, so where you land decides, not a longer window
                 .shooterDeathDespawnTicks(-1) // outlives its thrower
-                .damage(0.0)
+                // captured 2026-11-11: a direct hit costs vanilla's 6.0 through armor; the blast's flat 2.0 lands
+                // inside that hit's hurt window and adds nothing
+                .damage(6.0).damageType(FireballDamage.INSTANCE)
                 .explosionPower(BW_POWER)
                 .invulnHit(ProjectileTypeConfig.HitResponse.DESTROY)
                 .behavior(BW_FIREBALL_DETONATION)

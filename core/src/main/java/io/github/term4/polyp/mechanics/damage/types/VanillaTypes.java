@@ -22,6 +22,7 @@ public final class VanillaTypes {
     public static final RegistryKey<DamageType> IN_WALL = DamageType.IN_WALL;
     public static final RegistryKey<DamageType> STARVE = DamageType.STARVE;
     public static final RegistryKey<DamageType> EXPLOSION = DamageType.EXPLOSION;
+    public static final RegistryKey<DamageType> FIREBALL = DamageType.FIREBALL;
     public static final RegistryKey<DamageType> MAGIC = DamageType.MAGIC;
 
 }
