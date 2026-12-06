@@ -27,8 +27,8 @@ import java.util.List;
 public final class HitHold {
 
     private static final ThreadLocal<HitHold> OPEN = new ThreadLocal<>();
-    // a 1.9+ client sends nothing while it stands still
-    private static final int CAP_TICKS = 2;
+    // Hypixel sends a held hit ~40 ms after processing when no movement packet came (freeze capture 2026-12-06)
+    private static final int CAP_TICKS = 1;
 
     private record Held(@Nullable PolypPlayer to, @Nullable SendablePacket packet, @Nullable Runnable send) {}
 

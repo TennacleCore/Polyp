@@ -69,8 +69,8 @@ class HitHoldTest extends HeadlessServerTest {
         Duo d = hit(true, "Still");
         try {
             assertTrue(d.victim().sent(EntityVelocityPacket.class).isEmpty(), "held");
-            for (int i = 0; i < 2; i++) d.victim().player.scheduler().processTick();
-            assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size(), "two ticks at most");
+            d.victim().player.scheduler().processTick();
+            assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size(), "one tick at most");
         } finally {
             d.remove();
         }
