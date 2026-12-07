@@ -28,6 +28,8 @@ public final class PlayerConfig {
     public final @Nullable FieldValue<PlayerContext, Boolean> countChangeEndsUse;
     /** Where the cursor item goes when its window closes. Unset leaves it on the cursor, as Minestom does. */
     public final @Nullable FieldValue<PlayerContext, CursorOnClose> cursorOnClose;
+    /** A ping every tick after its hits, as Hypixel's per-tick transaction ({@link TickPing}). Unset sends none. */
+    public final @Nullable FieldValue<PlayerContext, Boolean> tickPing;
 
     /**
      * The tracker's gates on a player's relayed movement ({@code EntityTrackerEntry}). {@code impulse}: a knockback, a
@@ -58,6 +60,7 @@ public final class PlayerConfig {
         positionRelay = b.positionRelay;
         countChangeEndsUse = b.countChangeEndsUse;
         cursorOnClose = b.cursorOnClose;
+        tickPing = b.tickPing;
     }
 
     public Builder toBuilder() { return new Builder(this); }

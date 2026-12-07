@@ -16,6 +16,7 @@ import io.github.term4.polyp.platform.fixes.client.MetaFix;
 import io.github.term4.polyp.platform.inventory.InventorySync;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.platform.player.PlayerConfigApplier;
+import io.github.term4.polyp.platform.player.TickPing;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.tracking.ClientProfile;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
@@ -161,6 +162,7 @@ public final class Polyp {
             MinecraftServer.getConnectionManager().setPlayerProvider((conn, profile) -> playerFactory.apply(conn, profile));
             PlayerConfigApplier.install(this);
             InventorySync.install(this);
+            TickPing.install(this); // inert unless PlayerConfig.tickPing
             // inert unless CompatConfig.disableOffhand
             CompatOffhand.install(this);
             // inert unless CompatConfig.blockPlaceReach

@@ -35,6 +35,7 @@ import net.minestom.server.entity.Metadata;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.Chunk;
 import net.minestom.server.network.packet.client.ClientPacket;
+import net.minestom.server.network.packet.client.common.ClientPongPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.network.packet.server.play.EntityHeadLookPacket;
@@ -98,6 +99,8 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     private boolean processingClientInput = false;
     private boolean velocityToSelfOnly;
     private final HitHold hitHold = new HitHold(this);
+    private final TickPing tickPing = new TickPing(this);
+    private volatile long lastHeard; // nanoTime of the last packet's arrival
     private static final Key SPRINTING = Key.key("sprinting"); // LivingEntity's, private there
     /** What this client holds per attribute, keyed by the attribute's key. */
     private final Map<Key, EntityAttributesPacket.Property> attributesKnown = new ConcurrentHashMap<>();
@@ -219,6 +222,14 @@ public class PolypPlayer extends Player implements ExternallyTickable {
 
     HitHold hitHold() {
         return hitHold;
+    }
+
+    public TickPing tickPing() {
+        return tickPing;
+    }
+
+    long lastHeard() {
+        return lastHeard;
     }
 
     /** Runs {@code action} with this player's own velocity packets kept from its viewers. */
@@ -542,9 +553,12 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     // (a client can't use-item and attack in one tick), so chaining is order-free.
     @Override
     public void addPacketToQueue(ClientPacket packet) {
+        lastHeard = System.nanoTime();
+        if (packet instanceof ClientPongPacket pong) tickPing.pong(pong.id());
         if (packet instanceof ClientPlayerPositionPacket || packet instanceof ClientPlayerPositionAndRotationPacket
-                || packet instanceof ClientPlayerRotationPacket || packet instanceof ClientPlayerPositionStatusPacket) {
-            hitHold.moved();
+                || packet instanceof ClientPlayerRotationPacket || packet instanceof ClientPlayerPositionStatusPacket
+                || packet instanceof ClientPongPacket) {
+            hitHold.heard();
         }
         packet = LegacyPlacementHalfFix.rewrite(packet, this, placementHalfGate);
         attackSync.intercept(packet, attackSyncGate, aimSyncStage);

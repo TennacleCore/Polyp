@@ -43,8 +43,9 @@ public final class Attack {
             // crit runs a collision probe and item reads the hand: freeze both, the hit reads them twice
             event.overrideCritical(event.critical());
             event.overrideItem(event.item());
-            if (event.resolvedConfig().hitWaitsForVictimMove() && event.target() instanceof PolypPlayer victim) {
-                HitHold.hold(victim, () -> land(event));
+            HitHold.Stages stages = event.resolvedConfig().hitHold();
+            if (stages != null && event.target() instanceof PolypPlayer victim) {
+                HitHold.hold(victim, stages, () -> land(event));
             } else {
                 land(event);
             }

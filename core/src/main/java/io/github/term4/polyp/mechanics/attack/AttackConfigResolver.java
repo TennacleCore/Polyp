@@ -7,6 +7,7 @@ import io.github.term4.polyp.Services;
 import io.github.term4.polyp.presets.vanilla18.Attack;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.platform.player.HitHold;
 import org.jetbrains.annotations.Nullable;
 
 /** Resolves AttackConfig with context into plain values. */
@@ -39,7 +40,7 @@ public final class AttackConfigResolver {
                 FieldValue.resolve(cfg.reachPadding, ctx),
                 FieldValue.resolve(cfg.deadHitTicks, ctx),
                 FieldValue.resolve(cfg.legacySightGate, ctx, false),
-                FieldValue.resolve(cfg.hitWaitsForVictimMove, ctx, false)
+                FieldValue.resolve(cfg.hitHold, ctx)
         );
     }
 
@@ -52,7 +53,7 @@ public final class AttackConfigResolver {
             @Nullable Double reachPadding,
             @Nullable Integer deadHitTicks,
             boolean legacySightGate,
-            boolean hitWaitsForVictimMove
+            @Nullable HitHold.Stages hitHold
     ) {
         public static ResolvedAttackConfig defaults() {
             return new ResolvedAttackConfig(
@@ -64,7 +65,7 @@ public final class AttackConfigResolver {
                     AttackConfig.VANILLA_REACH_PADDING,
                     AttackConfig.PAPER_DEAD_HIT_TICKS,
                     false,
-                    false
+                    null
             );
         }
     }

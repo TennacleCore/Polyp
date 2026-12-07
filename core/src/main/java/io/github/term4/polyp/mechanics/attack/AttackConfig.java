@@ -6,6 +6,7 @@ import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.attack.AttackConfigResolver.AttackContext;
+import io.github.term4.polyp.platform.player.HitHold;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
@@ -57,10 +58,11 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     /** 1.8's use-entity gate on top of reach: feet within 6 blocks with the eyes in sight, else 3. 26.1 dropped it. */
     public final FieldValue<AttackContext, Boolean> legacySightGate;
     /**
-     * Hypixel: a hit on a player reaches them with their next movement packet. Viewers see the hurt flash and crits at
-     * once; the rest (the victim's hurt, velocity and health, the hurt sound, the health shown) waits.
+     * Hypixel: a hit on a player reaches them with their next movement packet or ping answer, released against the
+     * network's tick stages ({@link HitHold.Stages}). Viewers see the hurt flash and crits at once; the rest (the
+     * victim's hurt, velocity and health, the hurt sound, the health shown) waits. Unset lands it at once.
      */
-    public final FieldValue<AttackContext, Boolean> hitWaitsForVictimMove;
+    public final @Nullable FieldValue<AttackContext, HitHold.Stages> hitHold;
 
     private AttackConfig(Builder b) {
         super(b.subConfig);
@@ -73,7 +75,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         reachPadding = b.reachPadding;
         deadHitTicks = b.deadHitTicks;
         legacySightGate = b.legacySightGate;
-        hitWaitsForVictimMove = b.hitWaitsForVictimMove;
+        hitHold = b.hitHold;
     }
 
     /** Merges this config over base. */
@@ -110,7 +112,6 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
             reachPadding = FieldValue.constant(VANILLA_REACH_PADDING);
             deadHitTicks = FieldValue.constant(PAPER_DEAD_HIT_TICKS);
             legacySightGate = FieldValue.constant(false);
-            hitWaitsForVictimMove = FieldValue.constant(false);
         }
 
         Builder(AttackConfig c) {

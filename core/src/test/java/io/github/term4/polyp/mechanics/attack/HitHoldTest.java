@@ -2,25 +2,39 @@ package io.github.term4.polyp.mechanics.attack;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.platform.player.HitHold;
+import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.instance.Instance;
+import net.minestom.server.network.ConnectionState;
+import net.minestom.server.network.packet.client.common.ClientPongPacket;
+import net.minestom.server.network.packet.client.play.ClientAnimationPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionStatusPacket;
+import net.minestom.server.network.packet.server.SendablePacket;
+import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.network.packet.server.play.DamageEventPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.SoundEffectPacket;
 import net.minestom.server.network.packet.server.play.UpdateHealthPacket;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Hypixel's hit (captured 2026-10-01): viewers see the flash at once, the victim takes it with their next movement packet. */
+/** Hypixel's hit (captured 2026-10-01, 2026-12-06): viewers see the flash at once, the victim takes it when next heard. */
 class HitHoldTest extends HeadlessServerTest {
+
+    private static final long SILENT_MS = 45;
 
     @BeforeAll
     static void installAttack() {
@@ -32,27 +46,41 @@ class HitHoldTest extends HeadlessServerTest {
             attacker.player.remove();
             victim.player.remove();
         }
+
+        boolean held() {
+            return victim.sent(EntityVelocityPacket.class).isEmpty();
+        }
     }
 
-    private static Duo hit(boolean hold, String tag) {
-        AttackConfig attack = Vanilla18.attack().toBuilder().hitWaitsForVictimMove(hold).build();
-        Instance inst = flatInstance(MechanicsProfile.builder().set(MechanicsKeys.ATTACK, attack).build());
+    private enum Before { HEARD, SILENT }
+
+    private static Duo hit(@Nullable HitHold.Stages stages, boolean tickPing, Before before, String tag) throws InterruptedException {
+        AttackConfig attack = Vanilla18.attack().toBuilder().hitHold(stages).build();
+        MechanicsProfile.Builder profile = MechanicsProfile.builder().set(MechanicsKeys.ATTACK, attack);
+        if (tickPing) profile.set(MechanicsKeys.PLAYER, PlayerConfig.builder().tickPing(true).build());
+        Instance inst = flatInstance(profile.build());
         FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "Ha" + tag);
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 10.5), "Hv" + tag);
         victim.player.setHealth(20f);
+        if (before == Before.SILENT) Thread.sleep(SILENT_MS);
+        else victim.player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
         attacker.sent.clear();
         victim.sent.clear();
         polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, victim.player, null));
         return new Duo(attacker, victim);
     }
 
+    private static Duo hit(@Nullable HitHold.Stages stages, String tag) throws InterruptedException {
+        return hit(stages, false, Before.HEARD, tag);
+    }
+
     @Test
-    void theVictimWaitsToMove() {
-        Duo d = hit(true, "Wait");
+    void theVictimWaitsToMove() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "Wait");
         try {
             assertEquals(1, d.attacker().sent(DamageEventPacket.class).size(), "the attacker sees the flash at once");
             assertTrue(d.attacker().sent(SoundEffectPacket.class).isEmpty(), "the hurt sound waits");
-            assertTrue(d.victim().sent(EntityVelocityPacket.class).isEmpty(), "no knockback yet");
+            assertTrue(d.held(), "no knockback yet");
             assertTrue(d.victim().sent(UpdateHealthPacket.class).isEmpty(), "no health yet");
             d.victim().player.addPacketToQueue(new ClientPlayerPositionStatusPacket(true, false));
             assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size(), "the knockback rides the move");
@@ -65,10 +93,36 @@ class HitHoldTest extends HeadlessServerTest {
     }
 
     @Test
-    void aStillVictimStillGetsIt() {
-        Duo d = hit(true, "Still");
+    void aPingAnswerReleasesIt() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "Pong");
         try {
-            assertTrue(d.victim().sent(EntityVelocityPacket.class).isEmpty(), "held");
+            assertTrue(d.held());
+            d.victim().player.addPacketToQueue(new ClientPongPacket(-7));
+            assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size());
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void theCutoffBeatsTheTick() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "Cut");
+        try {
+            long start = System.nanoTime();
+            assertTrue(d.held());
+            // no sleep: Windows rounds short sleeps to 15.6 ms
+            while (d.held() && System.nanoTime() - start < 500_000_000L) Thread.onSpinWait();
+            assertFalse(d.held(), "out without a tick");
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void aStillVictimStillGetsIt() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "Still");
+        try {
+            assertTrue(d.held());
             d.victim().player.scheduler().processTick();
             assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size(), "one tick at most");
         } finally {
@@ -77,13 +131,68 @@ class HitHoldTest extends HeadlessServerTest {
     }
 
     @Test
-    void offTheHitLandsAtOnce() {
-        Duo d = hit(false, "Now");
+    void aSilentVictimGetsItNow() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, true, Before.SILENT, "Quiet");
+        try {
+            assertFalse(d.held());
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void aHeardVictimWaits() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, true, Before.HEARD, "Heard");
+        try {
+            assertTrue(d.held());
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void silenceNeedsTheTickPing() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, false, Before.SILENT, "NoPing");
+        try {
+            assertTrue(d.held());
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void theTickPingWaitsWithIt() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, true, Before.HEARD, "Ride");
+        try {
+            // the server scheduler, not the victim's: its tick doesn't release the hold
+            MinecraftServer.getSchedulerManager().processTick();
+            MinecraftServer.getSchedulerManager().processTickEnd();
+            assertTrue(d.victim().sent(PingPacket.class).isEmpty(), "held with the hit");
+            d.victim().player.addPacketToQueue(new ClientPlayerPositionStatusPacket(true, false));
+            assertEquals(1, d.victim().sent(PingPacket.class).size());
+            assertTrue(indexOf(d.victim(), EntityVelocityPacket.class) < indexOf(d.victim(), PingPacket.class), "after the knockback");
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void offTheHitLandsAtOnce() throws InterruptedException {
+        Duo d = hit(null, "Now");
         try {
             assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size());
             assertFalse(d.attacker().sent(SoundEffectPacket.class).isEmpty());
         } finally {
             d.remove();
         }
+    }
+
+    private static int indexOf(FakePlayer p, Class<?> type) {
+        List<SendablePacket> sent = p.sent;
+        for (int i = 0; i < sent.size(); i++) {
+            Object packet = SendablePacket.extractServerPacket(ConnectionState.PLAY, sent.get(i));
+            if (type.isInstance(packet)) return i;
+        }
+        return -1;
     }
 }

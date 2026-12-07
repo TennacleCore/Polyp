@@ -114,15 +114,16 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
     @Test
     void onlyHypixelHoldsTheHit() {
         for (Preset preset : new Preset[]{Preset.HYPIXEL, Preset.HYPIXEL_BEDWARS, Preset.SCRIMS18}) {
-            assertEquals(true, holds(preset), preset + " holds a hit for the victim's next move");
+            assertEquals(io.github.term4.polyp.platform.player.HitHold.Stages.HYPIXEL, holds(preset), preset + " holds a hit");
         }
         for (Preset preset : new Preset[]{Preset.VANILLA18, Preset.MMC18}) {
-            assertEquals(false, holds(preset), preset + " lands it at once");
+            assertEquals(null, holds(preset), preset + " lands it at once");
         }
     }
 
-    private static Boolean holds(Preset preset) {
-        return preset.profile().get(io.github.term4.polyp.MechanicsKeys.ATTACK).hitWaitsForVictimMove.constantOrNull();
+    private static io.github.term4.polyp.platform.player.HitHold.Stages holds(Preset preset) {
+        var hold = preset.profile().get(io.github.term4.polyp.MechanicsKeys.ATTACK).hitHold;
+        return hold == null ? null : hold.constantOrNull();
     }
 
     @Test
