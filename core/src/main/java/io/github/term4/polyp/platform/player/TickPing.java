@@ -7,6 +7,7 @@ import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.timer.ExecutionType;
 import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -31,6 +32,7 @@ public final class TickPing {
     private final long[] sentAt = new long[IDS + 1];
     private volatile boolean enabled;
     private volatile long rttNanos = -1;
+    private volatile boolean claimed;
     private int lastId;
 
     TickPing(PolypPlayer player) {
@@ -56,7 +58,10 @@ public final class TickPing {
 
     private static void sendAll() {
         for (Player p : MinecraftServer.getConnectionManager().getOnlinePlayers()) {
-            if (p instanceof PolypPlayer op && op.tickPing().enabled) op.tickPing().send();
+            if (!(p instanceof PolypPlayer op)) continue;
+            TickPing ping = op.tickPing();
+            if (ping.claimed) ping.claimed = false;
+            else if (ping.enabled) ping.send();
         }
     }
 
@@ -73,10 +78,28 @@ public final class TickPing {
         return rttNanos;
     }
 
-    void send() {
-        int id = lastId % IDS + 1;
-        lastId = id;
-        sentAt[id] = System.nanoTime();
+    /**
+     * This tick's ping for the caller to send in its own place, or null when off or already taken; the tick end then
+     * sends none. The trip is timed from {@link #sent}.
+     */
+    @Nullable PingPacket claim() {
+        if (!enabled || claimed) return null;
+        claimed = true;
+        return new PingPacket(nextId());
+    }
+
+    void sent(int id) {
+        if (owns(id)) sentAt[id] = System.nanoTime();
+    }
+
+    private int nextId() {
+        lastId = lastId % IDS + 1;
+        return lastId;
+    }
+
+    private void send() {
+        int id = nextId();
+        sent(id);
         player.sendPacket(new PingPacket(id));
     }
 

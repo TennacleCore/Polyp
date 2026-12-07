@@ -8,11 +8,14 @@ import net.minestom.server.network.packet.server.play.ChangeGameStatePacket;
 import net.minestom.server.network.packet.server.play.DamageEventPacket;
 import net.minestom.server.network.packet.server.play.DeathCombatEventPacket;
 import net.minestom.server.network.packet.server.play.EntityAnimationPacket;
+import net.minestom.server.network.packet.server.play.EntityAttributesPacket;
+import net.minestom.server.network.packet.server.play.EntityMetaDataPacket;
 import net.minestom.server.network.packet.server.play.EntityStatusPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.network.packet.server.play.RespawnPacket;
+import net.minestom.server.network.packet.server.play.UpdateHealthPacket;
 import net.minestom.server.ServerFlag;
 import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.NotNull;
@@ -26,8 +29,9 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Hypixel's melee hit (captured 2026-10-01, 2026-12-06): viewers see the hurt flash and crits at once, and every other
- * packet the hit makes leaves when the victim's next movement packet or ping answer arrives, from the read thread, so
- * the victim takes the knockback one round trip after sending it.
+ * packet the hit makes, and everything else sent to the victim after it, leaves when the victim's next movement packet
+ * or ping answer arrives, from the read thread, so the victim takes the knockback one round trip after sending it.
+ * Batched viewer relays ({@code PacketViewableUtils}) reach the socket without passing here.
  */
 public final class HitHold {
 
@@ -59,6 +63,7 @@ public final class HitHold {
     private final PolypPlayer victim;
     private final List<Held> opening = new ArrayList<>(); // the hit in progress, tick thread only
     private final List<Held> armed = new ArrayList<>();
+    private volatile boolean armedAny;
     private long epoch; // bumped per release, so a stale cutoff can't release a later hit
     private boolean spoiled;
     private boolean dropOwnVelocity;
@@ -101,12 +106,11 @@ public final class HitHold {
     /** {@code true} when {@code packet} for {@code to} joined the open hold instead of leaving now. */
     static boolean capture(@NotNull PolypPlayer to, @NotNull SendablePacket packet) {
         HitHold hold = OPEN.get();
-        if (hold == null) return packet instanceof PingPacket ping && TickPing.owns(ping.id()) && to.hitHold().join(packet);
+        if (hold == null) return to.hitHold().join(packet);
         if (hold.spoiled) return false;
         ServerPacket p = SendablePacket.extractServerPacket(ConnectionState.PLAY, packet);
         if (to == hold.victim) {
-            if (p instanceof PlayerPositionAndLookPacket || p instanceof RespawnPacket
-                    || p instanceof ChangeGameStatePacket || p instanceof DeathCombatEventPacket) {
+            if (spoils(p)) {
                 // the hit became a death or a teleport: what it held goes first, then everything as it comes
                 hold.spoiled = true;
                 deliver(new ArrayList<>(hold.opening));
@@ -121,6 +125,11 @@ public final class HitHold {
         return true;
     }
 
+    private static boolean spoils(ServerPacket p) {
+        return p instanceof PlayerPositionAndLookPacket || p instanceof RespawnPacket
+                || p instanceof ChangeGameStatePacket || p instanceof DeathCombatEventPacket;
+    }
+
     // what viewers see the moment the hit lands
     private static boolean flash(Player victim, ServerPacket p) {
         int id = victim.getEntityId();
@@ -129,11 +138,19 @@ public final class HitHold {
                 || p instanceof EntityStatusPacket s && s.entityId() == id && s.status() == 2;
     }
 
-    // Hypixel holds its tick transaction with the hit, so only an earlier one's answer can release it
-    private synchronized boolean join(SendablePacket ping) {
-        if (armed.isEmpty()) return false;
-        armed.add(new Held(victim, ping, null));
-        return true;
+    // Hypixel sends the victim nothing until the release (2026-12-06), its tick transaction included: so only an
+    // earlier one's answer can release the hit
+    private boolean join(SendablePacket packet) {
+        if (!armedAny) return false;
+        if (spoils(SendablePacket.extractServerPacket(ConnectionState.PLAY, packet))) {
+            release(-1);
+            return false;
+        }
+        synchronized (this) {
+            if (armed.isEmpty()) return false;
+            armed.add(new Held(victim, packet, null));
+            return true;
+        }
     }
 
     /** A movement packet or ping answer from the victim arrived (the read thread): a sealed hit leaves now. */
@@ -142,7 +159,7 @@ public final class HitHold {
     }
 
     private void seal(Stages stages) {
-        List<Held> batch = new ArrayList<>(opening);
+        List<Held> batch = opening.isEmpty() ? List.of() : staged(opening, victim.tickPing().claim());
         boolean now = spoiled || victim.isDead() || victim.isRemoved()
                 || victim.tickPing().enabled() && System.nanoTime() - victim.lastHeard() >= stages.silenceNanos();
         opening.clear();
@@ -156,6 +173,7 @@ public final class HitHold {
         long ticket;
         synchronized (this) {
             armed.addAll(batch);
+            armedAny = true;
             ticket = epoch;
         }
         CUTOFF.schedule(() -> release(ticket), stages.cutoffNanos(), TimeUnit.NANOSECONDS);
@@ -165,20 +183,53 @@ public final class HitHold {
 
     // -1: whatever is armed
     private void release(long ticket) {
-        List<Held> batch;
         synchronized (this) {
             if (armed.isEmpty() || ticket != -1 && ticket != epoch) return;
-            batch = new ArrayList<>(armed);
+            List<Held> batch = new ArrayList<>(armed);
             armed.clear();
+            armedAny = false;
             epoch++;
+            deliver(batch); // under the lock, so a send racing the release can't overtake it
         }
-        deliver(batch);
+    }
+
+    // Hypixel's tick order (2026-12-06): the attack, the tick's transaction, the tracker (others, then the victim's
+    // own), then the victim's health
+    private List<Held> staged(List<Held> hit, @Nullable PingPacket ping) {
+        List<Held> attack = new ArrayList<>();
+        List<Held> others = new ArrayList<>();
+        List<Held> own = new ArrayList<>();
+        List<Held> health = new ArrayList<>();
+        for (Held held : hit) {
+            ServerPacket p = held.to() == victim && held.packet() != null
+                    ? SendablePacket.extractServerPacket(ConnectionState.PLAY, held.packet()) : null;
+            int tracked = trackedEntity(p);
+            if (p instanceof UpdateHealthPacket) health.add(held);
+            else if (tracked == victim.getEntityId()) own.add(held);
+            else if (tracked != -1) others.add(held);
+            else attack.add(held);
+        }
+        if (ping != null) attack.add(new Held(victim, ping, null));
+        attack.addAll(others);
+        attack.addAll(own);
+        attack.addAll(health);
+        return attack;
+    }
+
+    private static int trackedEntity(@Nullable ServerPacket p) {
+        if (p instanceof EntityMetaDataPacket m) return m.entityId();
+        if (p instanceof EntityAttributesPacket a) return a.entityId();
+        return -1;
     }
 
     private static void deliver(List<Held> batch) {
         for (Held held : batch) {
-            if (held.send() != null) held.send().run();
-            else held.to().getPlayerConnection().sendPacket(held.packet());
+            if (held.send() != null) {
+                held.send().run();
+                continue;
+            }
+            if (held.packet() instanceof PingPacket ping) held.to().tickPing().sent(ping.id());
+            held.to().getPlayerConnection().sendPacket(held.packet());
         }
     }
 }

@@ -9,14 +9,18 @@ import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.PlayerHand;
+import net.kyori.adventure.sound.Sound;
 import net.minestom.server.instance.Instance;
+import net.minestom.server.sound.SoundEvent;
 import net.minestom.server.network.ConnectionState;
 import net.minestom.server.network.packet.client.common.ClientPongPacket;
 import net.minestom.server.network.packet.client.play.ClientAnimationPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionStatusPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
+import net.minestom.server.network.packet.server.play.ChangeGameStatePacket;
 import net.minestom.server.network.packet.server.play.DamageEventPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.SoundEffectPacket;
@@ -161,16 +165,45 @@ class HitHoldTest extends HeadlessServerTest {
     }
 
     @Test
-    void theTickPingWaitsWithIt() throws InterruptedException {
+    void thePingSitsInTickOrder() throws InterruptedException {
         Duo d = hit(HitHold.Stages.HYPIXEL, true, Before.HEARD, "Ride");
         try {
-            // the server scheduler, not the victim's: its tick doesn't release the hold
-            MinecraftServer.getSchedulerManager().processTick();
-            MinecraftServer.getSchedulerManager().processTickEnd();
             assertTrue(d.victim().sent(PingPacket.class).isEmpty(), "held with the hit");
             d.victim().player.addPacketToQueue(new ClientPlayerPositionStatusPacket(true, false));
             assertEquals(1, d.victim().sent(PingPacket.class).size());
-            assertTrue(indexOf(d.victim(), EntityVelocityPacket.class) < indexOf(d.victim(), PingPacket.class), "after the knockback");
+            int ping = indexOf(d.victim(), PingPacket.class);
+            assertTrue(indexOf(d.victim(), EntityVelocityPacket.class) < ping, "after the knockback");
+            assertTrue(ping < indexOf(d.victim(), UpdateHealthPacket.class), "before the health");
+            // the server scheduler, not the victim's: its tick doesn't touch the hold
+            MinecraftServer.getSchedulerManager().processTick();
+            MinecraftServer.getSchedulerManager().processTickEnd();
+            assertEquals(1, d.victim().sent(PingPacket.class).size(), "one ping a tick");
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void aStateChangeFlushesIt() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "Flush");
+        try {
+            d.victim().player.sendPacket(new ChangeGameStatePacket(ChangeGameStatePacket.Reason.BEGIN_RAINING, 0f));
+            assertFalse(d.held());
+            assertTrue(indexOf(d.victim(), EntityVelocityPacket.class) < indexOf(d.victim(), ChangeGameStatePacket.class));
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void anythingSentWaits() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "Any");
+        try {
+            d.victim().player.sendPacket(new SoundEffectPacket(SoundEvent.BLOCK_NOTE_BLOCK_BELL, Sound.Source.BLOCK, new Vec(0, 64, 0), 1f, 1f, 0));
+            assertTrue(d.victim().sent(SoundEffectPacket.class).isEmpty(), "held behind the hit");
+            d.victim().player.addPacketToQueue(new ClientPlayerPositionStatusPacket(true, false));
+            List<SoundEffectPacket> sounds = d.victim().sent(SoundEffectPacket.class);
+            assertEquals(SoundEvent.BLOCK_NOTE_BLOCK_BELL, sounds.getLast().soundEvent(), "and after it");
         } finally {
             d.remove();
         }
