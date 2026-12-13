@@ -46,7 +46,7 @@ public final class DamageEvent extends CancellableMechanicsEvent<DamageSnapshot>
     public boolean invulnerable() { return invulnerable; }
     public int remainingInvul() { return remainingInvul; }
 
-    /** Highwater of the current i-frame window; overdamage applies only {@code amount - stored}. {@code 0} when fresh. */
+    /** Raw amount of the current i-frame window's hit; overdamage mitigates only {@code amount - stored}. {@code 0} when fresh. */
     public float stored() { return stored; }
 
     /** Ignore the target's i-frame window. */

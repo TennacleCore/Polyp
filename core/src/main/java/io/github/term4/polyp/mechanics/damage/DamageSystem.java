@@ -308,12 +308,16 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         boolean overdamage = Boolean.TRUE.equals(pick(typeCfg.overdamage(typeCtx), resolved.enableOverdamage()));
         boolean generalSilent = Boolean.TRUE.equals(pick(typeCfg.silent(typeCtx), resolved.silent()));
 
-        // vanilla mitigates the FULL amount first, THEN takes the overdamage remainder - a replacement hit is not
-        // "true damage" (a fall landing mid-i-frame still gets resistance / Feather Falling)
         boolean replacement = event.invulnerable() && !bypassInvul;
         if (replacement && !overdamage) return DamageOutcome.BLOCKED;
 
         amount = applyComponents(typeCtx, event, amount, replacement);
+        // vanilla gates and subtracts raw amounts; blocking and mitigation see only the difference, with a fresh roll
+        float raw = amount;
+        if (replacement) {
+            if (raw <= event.stored()) return DamageOutcome.BLOCKED;
+            amount = raw - event.stored();
+        }
         // Blocking (sword/shield): vanilla reduces a blocked hit BEFORE armor (1.8 EntityHuman.damageEntity). The
         // BlockingSystem owns the decision entirely (is the player blocking, the behavior, what's blockable).
         BlockingSystem blocking = services.blocking();
@@ -324,20 +328,18 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         boolean triggersInvul = typeCfg.triggersInvul(typeCtx);
 
         if (replacement) {
-            // overdamage: only the mitigated amount above the window's stored highwater lands
-            float applied = amount > event.stored() ? amount - event.stored() : 0f;
-            if (applied <= 0) return DamageOutcome.BLOCKED;
             Boolean odSilent = pick(typeCfg.overdamageSilent(typeCtx), resolved.overdamageSilent());
             boolean replacementSilent = odSilent != null ? odSilent : generalSilent;
-            boolean replaced = applyDamage(living, type, finalSnap, applied, replacementSilent, false);
+            // fully mitigated still counts: vanilla's damageEntity returns true
+            boolean replaced = amount <= 0 || applyDamage(living, type, finalSnap, amount, replacementSilent, false);
             if (replaced) {
-                living.setTag(LAST_DAMAGE, Math.max(event.stored(), amount));
+                living.setTag(LAST_DAMAGE, raw);
                 living.setTag(LAST_DAMAGE_TYPE, type);
                 // vanilla runs the post-hit enchant effects on ANY landed hit - an overdamage refresh included
                 // (EntityHuman.attack applies fire aspect whenever damageEntity returns true)
                 dispatchWeaponOnHit(living, finalSnap);
             }
-            fireDamageApplied(finalSnap, replaced ? applied : 0f, DamageOutcome.OVERDAMAGE, blocked, !replaced);
+            fireDamageApplied(finalSnap, replaced ? Math.max(amount, 0f) : 0f, DamageOutcome.OVERDAMAGE, blocked, !replaced);
             return DamageOutcome.OVERDAMAGE;
         }
 
@@ -355,7 +357,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         boolean landed = applyDamage(living, type, finalSnap, amount, generalSilent, true);
         if (landed) {
             storeOpeningItem(living, finalSnap.item());
-            living.setTag(LAST_DAMAGE, amount);
+            living.setTag(LAST_DAMAGE, raw);
             living.setTag(LAST_DAMAGE_TYPE, type);
         }
         Boolean ownsFlag = typeCfg.ownsVelocityBroadcast(typeCtx);
@@ -612,7 +614,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         return isInvulnerableToDamage(target) && amount <= lastDamage(target);
     }
 
-    /** The "last damage" highwater stored for the target's current invul window ({@code 0} if none). */
+    /** The raw, pre-mitigation "last damage" of the target's current invul window ({@code 0} if none). */
     public static float lastDamage(LivingEntity le) {
         Float v = le.getTag(LAST_DAMAGE);
         return v != null ? v : 0f;
