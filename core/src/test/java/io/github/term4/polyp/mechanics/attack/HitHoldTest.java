@@ -4,6 +4,14 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.platform.player.HitHold;
 import io.github.term4.polyp.platform.player.PlayerConfig;
+import io.github.term4.polyp.mechanics.damage.DamageConfig;
+import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
+import io.github.term4.polyp.mechanics.damage.types.generic.GenericDamage;
+import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
+import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamageConfig;
+import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
+import net.minestom.server.entity.Player;
+import net.minestom.server.network.packet.server.play.ExplosionPacket;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -59,8 +67,12 @@ class HitHoldTest extends HeadlessServerTest {
     private enum Before { HEARD, SILENT }
 
     private static Duo hit(@Nullable HitHold.Stages stages, boolean tickPing, Before before, String tag) throws InterruptedException {
-        AttackConfig attack = Vanilla18.attack().toBuilder().hitHold(stages).build();
-        MechanicsProfile.Builder profile = MechanicsProfile.builder().set(MechanicsKeys.ATTACK, attack);
+        return hit(DamageConfig.builder(Vanilla18.damage()).hitHold(stages).build(), tickPing, before, tag);
+    }
+
+    private static Duo hit(DamageConfig damage, boolean tickPing, Before before, String tag) throws InterruptedException {
+        MechanicsProfile.Builder profile = MechanicsProfile.builder()
+                .set(MechanicsKeys.ATTACK, Vanilla18.attack()).set(MechanicsKeys.DAMAGE, damage);
         if (tickPing) profile.set(MechanicsKeys.PLAYER, PlayerConfig.builder().tickPing(true).build());
         Instance inst = flatInstance(profile.build());
         FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "Ha" + tag);
@@ -217,6 +229,77 @@ class HitHoldTest extends HeadlessServerTest {
             assertFalse(d.attacker().sent(SoundEffectPacket.class).isEmpty());
         } finally {
             d.remove();
+        }
+    }
+
+    @Test
+    void aTypeOptsOut() throws InterruptedException {
+        DamageConfig base = Vanilla18.damage();
+        DamageConfig damage = DamageConfig.builder(base).hitHold(HitHold.Stages.HYPIXEL)
+                .typeConfig(((MeleeDamageConfig) base.typeConfig(MeleeDamage.KEY)).toBuilder().held(false).build())
+                .build();
+        Duo d = hit(damage, false, Before.HEARD, "Type");
+        try {
+            assertFalse(d.held());
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void aSourceOptsOut() throws InterruptedException {
+        DamageConfig base = Vanilla18.damage();
+        DamageConfig damage = DamageConfig.builder(base).hitHold(HitHold.Stages.HYPIXEL)
+                .typeConfig(((MeleeDamageConfig) base.typeConfig(MeleeDamage.KEY)).toBuilder()
+                        .held(ctx -> !(ctx.snap().source() instanceof Player p && p.getUsername().equals("HaSrc")))
+                        .build())
+                .build();
+        Duo d = hit(damage, false, Before.HEARD, "Src");
+        try {
+            assertFalse(d.held());
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void otherDamageWaits() {
+        Instance inst = flatInstance(MechanicsProfile.builder().set(MechanicsKeys.DAMAGE,
+                DamageConfig.builder(Vanilla18.damage()).hitHold(HitHold.Stages.HYPIXEL).build()).build());
+        FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "HvGen");
+        try {
+            victim.player.setHealth(20f);
+            victim.player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
+            victim.sent.clear();
+            services.damage().apply(DamageSnapshot.of(victim.player, GenericDamage.INSTANCE).withAmount(2f));
+            assertTrue(victim.sent(UpdateHealthPacket.class).isEmpty(), "held");
+            victim.player.addPacketToQueue(new ClientPlayerPositionStatusPacket(true, false));
+            assertFalse(victim.sent(UpdateHealthPacket.class).isEmpty(), "out with the move");
+        } finally {
+            victim.player.remove();
+        }
+    }
+
+    @Test
+    void theBlastGoesFirst() {
+        Instance inst = flatInstance(MechanicsProfile.builder()
+                .set(MechanicsKeys.DAMAGE, DamageConfig.builder(Vanilla18.damage()).hitHold(HitHold.Stages.HYPIXEL).build())
+                .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.hypixel.Explosion.config())
+                .build());
+        FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "HvBlast");
+        try {
+            victim.player.setHealth(20f);
+            victim.player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
+            victim.sent.clear();
+            new ExplosionSystem(polyp, null).explode(inst, new Pos(10.5, 64.5, 8.5), 2.0f, null);
+            assertEquals(1, victim.sent(ExplosionPacket.class).size(), "the blast at once");
+            assertTrue(victim.sent(EntityVelocityPacket.class).isEmpty(), "its push waits");
+            assertTrue(victim.sent(UpdateHealthPacket.class).isEmpty(), "and its damage");
+            victim.player.addPacketToQueue(new ClientPlayerPositionStatusPacket(true, false));
+            assertEquals(1, victim.sent(EntityVelocityPacket.class).size(), "out with the move");
+            assertFalse(victim.sent(UpdateHealthPacket.class).isEmpty());
+        } finally {
+            victim.player.remove();
         }
     }
 

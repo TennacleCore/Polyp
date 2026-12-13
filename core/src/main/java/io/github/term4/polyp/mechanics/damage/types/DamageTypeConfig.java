@@ -33,6 +33,7 @@ public class DamageTypeConfig extends TypeConfig<DamageContext, DamageTypeConfig
     public final @Nullable FieldValue<DamageContext, Boolean> bypassAll;
     public final @Nullable FieldValue<DamageContext, Boolean> ownsVelocityBroadcast;
     public final @Nullable FieldValue<DamageContext, Float> exhaustion;
+    public final @Nullable FieldValue<DamageContext, Boolean> held;
 
     protected DamageTypeConfig(Builder b) {
         super(b.key, b.subConfig);
@@ -50,6 +51,7 @@ public class DamageTypeConfig extends TypeConfig<DamageContext, DamageTypeConfig
         this.bypassAll = b.bypassAll;
         this.ownsVelocityBroadcast = b.ownsVelocityBroadcast;
         this.exhaustion = b.exhaustion;
+        this.held = b.held;
     }
 
     /** Whether this type applies in the resolved scope (default {@code true}); resolved per victim through the config chain. */
@@ -121,6 +123,12 @@ public class DamageTypeConfig extends TypeConfig<DamageContext, DamageTypeConfig
     public float exhaustion(DamageContext ctx) {
         Float v = resolve(exhaustion, ctx);
         return v != null ? v : 0f;
+    }
+
+    /** Whether a hit of this type waits on {@link DamageConfig#hitHold} when one is set; default {@code true}. */
+    public boolean held(DamageContext ctx) {
+        Boolean v = resolve(held, ctx);
+        return v == null || v;
     }
 
     /**

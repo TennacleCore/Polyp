@@ -151,6 +151,8 @@ public final class FallDamageConfig extends DamageTypeConfig {
         public Builder bypassAll(Function<DamageContext, Boolean> fn) { common.bypassAll(fn); return this; }
         public Builder ownsVelocityBroadcast(Boolean v) { common.ownsVelocityBroadcast(v); return this; }
         public Builder ownsVelocityBroadcast(Function<DamageContext, Boolean> fn) { common.ownsVelocityBroadcast(fn); return this; }
+        public Builder held(Boolean v) { common.held(v); return this; }
+        public Builder held(Function<DamageContext, Boolean> fn) { common.held(fn); return this; }
         public Builder subConfig(Function<DamageContext, DamageTypeConfig> fn) { common.subConfig(fn); return this; }
 
 

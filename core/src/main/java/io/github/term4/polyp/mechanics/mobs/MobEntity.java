@@ -627,7 +627,10 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
         DamageSystem damage = s.damage();
         if (damage == null || !WorldPolicy.canAffect(this, target)) return false;
         DamageSnapshot snap = MobDamage.INSTANCE.snapshot(this, target, amount, attributes, s);
-        DamageOutcome outcome = damage.apply(snap);
+        return damage.land(snap, () -> knockBack(s, target, damage.apply(snap), lift));
+    }
+
+    private boolean knockBack(Services s, LivingEntity target, DamageOutcome outcome, double lift) {
         boolean landed = outcome == DamageOutcome.FRESH_DAMAGE || outcome == DamageOutcome.OVERDAMAGE;
         KnockbackSystem kb = s.knockback();
         if (kb != null && landed) {

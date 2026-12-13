@@ -28,10 +28,10 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Hypixel's melee hit (captured 2026-10-01, 2026-12-06): viewers see the hurt flash and crits at once, and every other
- * packet the hit makes, and everything else sent to the victim after it, leaves when the victim's next movement packet
- * or ping answer arrives, from the read thread, so the victim takes the knockback one round trip after sending it.
- * Batched viewer relays ({@code PacketViewableUtils}) reach the socket without passing here.
+ * Hypixel's hit (melee captured 2026-10-01 and 2026-12-06, blasts 2026-12-13): viewers see the hurt flash and crits at
+ * once, and every other packet the hit makes, and everything else sent to the victim after it, leaves when the victim's
+ * next movement packet or ping answer arrives, from the read thread, so the victim takes the knockback one round trip
+ * after sending it. Batched viewer relays ({@code PacketViewableUtils}) reach the socket without passing here.
  */
 public final class HitHold {
 
@@ -72,15 +72,56 @@ public final class HitHold {
         this.victim = victim;
     }
 
-    /** Runs {@code hit} with its packets held for {@code victim}'s next movement packet or ping answer. */
+    /**
+     * Runs {@code hit} with its packets held for {@code victim}'s next movement packet or ping answer. Inside a hold
+     * already open for {@code victim}, it joins that one.
+     */
     public static void hold(@NotNull PolypPlayer victim, @NotNull Stages stages, @NotNull Runnable hit) {
-        HitHold hold = victim.hitHold();
-        HitHold outer = OPEN.get();
-        OPEN.set(hold);
-        try {
+        if (OPEN.get() == victim.hitHold()) {
             hit.run();
+            return;
+        }
+        Scope scope = open(victim, stages);
+        try {
+            scope.run(hit);
         } finally {
-            OPEN.set(outer);
+            scope.close();
+        }
+    }
+
+    /** A hit landed in steps: only what its {@link Scope#run steps} send is held, and {@link Scope#close} seals it. */
+    public static @NotNull Scope open(@NotNull PolypPlayer victim, @NotNull Stages stages) {
+        return new Scope(victim.hitHold(), stages);
+    }
+
+    // a blast: the explosion packet goes out between the damage and the push, ahead of the hold (2026-12-13)
+    public static final class Scope {
+        private final HitHold hold;
+        private final Stages stages;
+        private boolean closed;
+
+        private Scope(HitHold hold, Stages stages) {
+            this.hold = hold;
+            this.stages = stages;
+        }
+
+        public void run(@NotNull Runnable step) {
+            HitHold outer = OPEN.get();
+            if (outer == hold) {
+                step.run();
+                return;
+            }
+            OPEN.set(hold);
+            try {
+                step.run();
+            } finally {
+                OPEN.set(outer);
+            }
+        }
+
+        public void close() {
+            if (closed) return;
+            closed = true;
             hold.seal(stages);
         }
     }

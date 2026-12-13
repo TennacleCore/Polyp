@@ -122,7 +122,7 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
     }
 
     private static io.github.term4.polyp.platform.player.HitHold.Stages holds(Preset preset) {
-        var hold = preset.profile().get(io.github.term4.polyp.MechanicsKeys.ATTACK).hitHold;
+        var hold = preset.profile().get(io.github.term4.polyp.MechanicsKeys.DAMAGE).hitHold;
         return hold == null ? null : hold.constantOrNull();
     }
 

@@ -40,6 +40,8 @@ import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.util.tick.TickState;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.world.Recipients;
+import io.github.term4.polyp.platform.player.HitHold;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.minestom.server.adventure.AdventurePacketConvertor;
@@ -68,9 +70,11 @@ import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Main damage system: resolves config, computes the amount, fires {@link DamageEvent}, applies the 1.8 overdamage
@@ -224,11 +228,34 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         public boolean landed() { return this == OVERDAMAGE || this == FRESH_DAMAGE; }
     }
 
+    /** The stages a hit of {@code snap} waits on for its victim's client, or {@code null}: it lands at once. */
+    public @Nullable HitHold.Stages holdFor(DamageSnapshot snap) {
+        if (!(snap.target() instanceof PolypPlayer)) return null;
+        DamageConfig effective = snap.config() != null ? snap.config() : configFor(snap.target());
+        if (effective == null) return null;
+        DamageContext ctx = DamageContext.of(snap.config() != null ? snap : snap.withConfig(effective), services);
+        HitHold.Stages stages = FieldValue.resolve(effective.withOverlay(ctx).hitHold, ctx);
+        return stages != null && ctx.typeConfig().held(ctx) ? stages : null;
+    }
+
+    /** Runs {@code landing} as one hit on {@code snap}'s victim, held per {@link #holdFor}: the damage and the producer's knockback leave together. */
+    public <T> T land(DamageSnapshot snap, Supplier<T> landing) {
+        HitHold.Stages stages = holdFor(snap);
+        if (stages == null) return landing.get();
+        List<T> out = new ArrayList<>(1);
+        HitHold.hold((PolypPlayer) snap.target(), stages, () -> out.add(landing.get()));
+        return out.getFirst();
+    }
+
     /**
      * Applies damage from a snapshot. Base amount comes from the {@link DamageCalculator}; type-specific modifiers are
      * baked into the snapshot beforehand. Returns the {@link DamageOutcome} so rulesets can gate effects.
      */
     public DamageOutcome apply(DamageSnapshot snap) {
+        return land(snap, () -> applyNow(snap));
+    }
+
+    private DamageOutcome applyNow(DamageSnapshot snap) {
         if (!(snap.target() instanceof LivingEntity)) return DamageOutcome.BLOCKED;
 
         // config: snapshot -> victim scope -> install (none = inert, empty = vanilla floor)

@@ -366,11 +366,14 @@ public final class EnderDragonEntity extends MobEntity {
         for (LivingEntity e : victims(head.grown(1.0, 1.0, 0.0))) {
             if (once && !bitten.add(e)) continue;
             DamageSnapshot snap = MobDamage.INSTANCE.snapshot(this, e, amount, false, s);
-            DamageOutcome outcome = damage.apply(snap);
-            KnockbackSystem kb = s.knockback();
-            if (kb != null && outcome == DamageOutcome.FRESH_DAMAGE) {
-                kb.apply(new KnockbackSnapshot(e, true, this, getPosition(), null, null));
-            }
+            damage.land(snap, () -> {
+                DamageOutcome outcome = damage.apply(snap);
+                KnockbackSystem kb = s.knockback();
+                if (kb != null && outcome == DamageOutcome.FRESH_DAMAGE) {
+                    kb.apply(new KnockbackSnapshot(e, true, this, getPosition(), null, null));
+                }
+                return outcome;
+            });
         }
     }
 

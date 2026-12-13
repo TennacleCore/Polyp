@@ -36,6 +36,8 @@ import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import io.github.term4.polyp.api.event.explosion.TntPrimeEvent;
 import io.github.term4.polyp.entity.PrimedTnt;
+import io.github.term4.polyp.platform.player.HitHold;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.event.player.PlayerBlockPlaceEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.event.EventNode;
@@ -56,6 +58,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Consumer;
 
 /**
  * Explosion system: entity selection + exposure raytrace + the vanilla falloff curve, fired through {@link ExplosionEvent}.
@@ -284,20 +287,46 @@ public final class ExplosionSystem implements MechanicsModule {
         // Two phases so the visual explosion packet reaches everyone BEFORE the knockback velocity (Hypixel's order).
         Map<Player, Vec> packetPush = new HashMap<>();     // i-frame push, client-applied from each player's explosion packet
         List<Runnable> velocitySends = new ArrayList<>();  // fresh-hit knockback, sent after the packets
-        for (ExplosionEvent.Target target : targets) {
-            Entity entity = target.entity();
-            Vec push = target.knockback();
-            DamageSystem.DamageOutcome outcome = damageTarget(damage, target, source, center, resolved.damageBypass(), resolved);
-            if (entity instanceof Player player) {
-                if (DamageSystem.isImmune(player) || gatedByImpactFloor(player, directHit, target, power, resolved)) continue;
-                queuePlayerKnockback(player, push, outcome, center, source, resolved, knockback, packetPush, velocitySends);
-            } else if (push != null && knockback != null) {
-                // vanilla ADDS the push; the ~0.7 seen on a landed TNT is its own ground friction, not a scale
-                entity.setVelocity(entity.getVelocity().add(perSecond(push)));
+        // a held victim's damage and push are one hit; the explosion packet between them goes out at once (Hypixel)
+        List<HitHold.Scope> holds = new ArrayList<>();
+        try {
+            for (ExplosionEvent.Target target : targets) {
+                HitHold.Scope hold = holdFor(damage, target, source, center, resolved);
+                if (hold == null) {
+                    affect(target, damage, power, source, directHit, center, resolved, knockback, packetPush, velocitySends::add);
+                    continue;
+                }
+                holds.add(hold);
+                hold.run(() -> affect(target, damage, power, source, directHit, center, resolved, knockback, packetPush,
+                        send -> velocitySends.add(() -> hold.run(send))));
             }
+            for (Player player : world.watchers()) player.sendPacket(packet(center, power, packetPush.get(player)));
+            velocitySends.forEach(Runnable::run);
+        } finally {
+            holds.forEach(HitHold.Scope::close);
         }
-        for (Player player : world.watchers()) player.sendPacket(packet(center, power, packetPush.get(player)));
-        velocitySends.forEach(Runnable::run);
+    }
+
+    private @Nullable HitHold.Scope holdFor(@Nullable DamageSystem damage, ExplosionEvent.Target target,
+                                            @Nullable Entity source, Point center, ResolvedExplosionConfig resolved) {
+        if (damage == null || !(target.entity() instanceof PolypPlayer player)) return null;
+        HitHold.Stages stages = damage.holdFor(explosionDamage(player, source, center, target.damage(), resolved.damageBypass()));
+        return stages != null ? HitHold.open(player, stages) : null;
+    }
+
+    private void affect(ExplosionEvent.Target target, @Nullable DamageSystem damage, float power, @Nullable Entity source,
+                        @Nullable Entity directHit, Point center, ResolvedExplosionConfig resolved,
+                        @Nullable KnockbackSystem knockback, Map<Player, Vec> packetPush, Consumer<Runnable> velocitySends) {
+        Entity entity = target.entity();
+        Vec push = target.knockback();
+        DamageSystem.DamageOutcome outcome = damageTarget(damage, target, source, center, resolved.damageBypass(), resolved);
+        if (entity instanceof Player player) {
+            if (DamageSystem.isImmune(player) || gatedByImpactFloor(player, directHit, target, power, resolved)) return;
+            queuePlayerKnockback(player, push, outcome, center, source, resolved, knockback, packetPush, velocitySends);
+        } else if (push != null && knockback != null) {
+            // vanilla ADDS the push; the ~0.7 seen on a landed TNT is its own ground friction, not a scale
+            entity.setVelocity(entity.getVelocity().add(perSecond(push)));
+        }
     }
 
     /** {@code BLOCKED} for a non-living target or no damage. */
@@ -331,22 +360,22 @@ public final class ExplosionSystem implements MechanicsModule {
     /** The push always reaches the player (bypasses i-frames); only the wire path differs per config. */
     private void queuePlayerKnockback(Player player, @Nullable Vec push, DamageSystem.DamageOutcome outcome, Point center,
                                       @Nullable Entity source, ResolvedExplosionConfig resolved, @Nullable KnockbackSystem knockback,
-                                      Map<Player, Vec> packetPush, List<Runnable> velocitySends) {
+                                      Map<Player, Vec> packetPush, Consumer<Runnable> velocitySends) {
         if (knockback != null && resolved.baseKnockback() > 0.0) {
             // Hypixel: radial base (toward feet+baseHeight) + push as one velocity; the explosion packet stays motion-less
             Vec base = radialBase(player.getPosition(), center, resolved.baseKnockback(), resolved.baseHeight(), resolved.baseScale());
             Vec velocity = perSecond(push != null ? base.add(push) : base);
-            velocitySends.add(() -> knockback.deliver(player, velocity));
+            velocitySends.accept(() -> knockback.deliver(player, velocity));
         } else if (push != null) {
             if (outcome == DamageSystem.DamageOutcome.FRESH_DAMAGE && knockback != null && source != null) {
                 KnockbackConfig damageKb = resolved.damageKnockback() != null ? resolved.damageKnockback() : Knockback.melee();
                 Vec impulse = perSecond(push);
-                velocitySends.add(() -> knockback.apply(new KnockbackSnapshot(player, false, source, null, null, damageKb), impulse)); // a() fold, then push
+                velocitySends.accept(() -> knockback.apply(new KnockbackSnapshot(player, false, source, null, null, damageKb), impulse)); // a() fold, then push
             } else if (resolved.packetPush()) {
                 packetPush.put(player, push); // i-frame: rides the explosion packet, not a velocity packet
             } else if (knockback != null && outcome != DamageSystem.DamageOutcome.BLOCKED) {
                 // velocity-only (MineMen): push ADDED to the tracked motion (a same-tick contact KB is already folded in)
-                velocitySends.add(() -> knockback.deliver(player, perSecond(trackedMotion(player).add(push))));
+                velocitySends.accept(() -> knockback.deliver(player, perSecond(trackedMotion(player).add(push))));
             }
         }
     }

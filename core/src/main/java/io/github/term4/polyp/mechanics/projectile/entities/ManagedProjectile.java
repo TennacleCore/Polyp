@@ -111,12 +111,14 @@ public class ManagedProjectile extends ProjectileEntity {
     private DamageSystem.DamageOutcome applyDamageAndKnockback(@NotNull Entity target, ProjectileHitEvent ev) {
         Services s = services();
         if (s == null) return DamageSystem.DamageOutcome.FRESH_DAMAGE;
-        DamageSystem.DamageOutcome result = DamageSystem.DamageOutcome.FRESH_DAMAGE; // no damage type -> nothing absorbs the hit
         DamageType dt = ev.resolvedHit().damageType();
-        if (dt != null && s.damage() != null) {
-            result = s.damage().apply(DamageSnapshot.of(target, dt)
-                    .withSource(shooter).withPoint(getPosition()).withDetail(this).withAmount((float) ev.damage()));
-        }
+        if (dt == null || s.damage() == null) return knockBack(s, target, ev, DamageSystem.DamageOutcome.FRESH_DAMAGE); // nothing absorbs the hit
+        DamageSnapshot snap = DamageSnapshot.of(target, dt)
+                .withSource(shooter).withPoint(getPosition()).withDetail(this).withAmount((float) ev.damage());
+        return s.damage().land(snap, () -> knockBack(s, target, ev, s.damage().apply(snap)));
+    }
+
+    private DamageSystem.DamageOutcome knockBack(Services s, Entity target, ProjectileHitEvent ev, DamageSystem.DamageOutcome result) {
         if (result.landed() && ev.knockback() != null && s.knockback() != null) {
             s.knockback().apply(buildKnockback(target, ev.knockbackSource(), ev.knockback()));
         }

@@ -64,6 +64,8 @@ public final class BreathingConfig extends DamageTypeConfig {
         public Builder baseAmount(Function<DamageContext, Double> fn) { common.baseAmount(fn); return this; }
         public Builder invulTicks(Integer v) { common.invulTicks(v); return this; }
         public Builder bypassArmor(Boolean v) { common.bypassArmor(v); return this; }
+        public Builder held(Boolean v) { common.held(v); return this; }
+        public Builder held(Function<DamageContext, Boolean> fn) { common.held(fn); return this; }
 
         public BreathingConfig build() { return new BreathingConfig(this); }
     }
