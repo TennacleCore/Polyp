@@ -395,7 +395,7 @@ public final class ExplosionSystem implements MechanicsModule {
     private static Vec radialBase(Point position, Point center, double magnitude, double height, RadialScale scale) {
         Point body = position.add(0, height, 0);
         Vec u = Directions.unit3D(body.x() - center.x(), body.y() - center.y(), body.z() - center.z(), 1.0e-7);
-        return u == null ? Vec.ZERO : scale.apply(magnitude, u);
+        return u == null ? Vec.ZERO : scale.apply(magnitude, u, center.y() < position.y());
     }
 
     private void applyDamage(@Nullable Entity source, Point center, List<ExplosionEvent.Target> targets, @Nullable Bypass bypass) {
