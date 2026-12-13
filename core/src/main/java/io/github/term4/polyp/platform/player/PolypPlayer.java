@@ -154,6 +154,18 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         super.refreshCurrentChunk(chunk);
     }
 
+    private long drainedTick = -1;
+
+    // a shard drains input at the top of its tick (Archipelago Domain); update's own pass would double the per-tick cap
+    @Override public void interpretPacketQueue() {
+        long tick = MechanicsWorld.externalTick(this);
+        if (tick >= 0) {
+            if (tick == drainedTick) return;
+            drainedTick = tick;
+        }
+        super.interpretPacketQueue();
+    }
+
     @Override public void tick(long time) {
         if (!MechanicsWorld.ownsCurrentTick(this)) return;
         super.tick(time);

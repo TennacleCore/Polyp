@@ -10,6 +10,7 @@ import io.github.term4.polyp.mechanics.projectile.types.Fireball;
 import io.github.term4.polyp.mechanics.projectile.types.Pearl;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
+import io.github.term4.polyp.world.MechanicsWorld;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
@@ -45,7 +46,8 @@ public final class Projectiles {
             if (p instanceof FireballEntity fb) {
                 Instance inst = fb.getInstance();
                 Point center = fb.getPosition();
-                if (inst != null) inst.scheduleNextTick(in -> fb.detonate(in, center, hit));
+                // the world's own clock: on a shard the base instance's scheduler runs on another thread
+                if (inst != null) MechanicsWorld.of(fb, inst).scheduleNextTick(w -> fb.detonate(inst, center, hit));
             }
         }
     };
