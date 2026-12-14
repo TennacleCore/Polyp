@@ -81,4 +81,6 @@ tasks.test {
     useJUnitPlatform()
     // synchronous player spawns + relaxed thread asserts (like Minestom's Env); must be set before ServerFlag loads
     systemProperty("minestom.inside-test", "true")
+    // tests leave their flat instances loaded (~290 chunks each); the 512m default runs out
+    maxHeapSize = "1g"
 }
