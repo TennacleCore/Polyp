@@ -48,7 +48,6 @@ class CritGateTest extends HeadlessServerTest {
         } finally {
             attacker.player.remove();
             victim.player.remove();
-            MinecraftServer.getInstanceManager().unregisterInstance(inst);
         }
     }
 
