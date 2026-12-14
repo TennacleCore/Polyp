@@ -28,6 +28,8 @@ public final class Vocabulary {
             io.github.term4.polyp.mechanics.knockback.KnockbackConfig.FrictionMode.registerFactories();
             io.github.term4.polyp.mechanics.explosion.ExplosionConfig.FireScope.registerFactories();
             io.github.term4.polyp.mechanics.explosion.ExplosionExposure.Rays.registerFactories();
+            io.github.term4.polyp.mechanics.explosion.ExplosionExposure.Grid.registerFactories();
+            io.github.term4.polyp.platform.player.InputOrder.registerFactories();
             io.github.term4.polyp.entity.DroppedItemEntity.Model.registerFactories();
             io.github.term4.polyp.mechanics.containers.ContainerKey.registerFactories();
             io.github.term4.polyp.mechanics.containers.ContainerFill.registerFactories();

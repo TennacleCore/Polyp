@@ -63,7 +63,12 @@ import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.EntityMetaDataPacket;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.attribute.AttributeModifier;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.concurrent.ArrayBlockingQueue;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.minestom.server.MinecraftServer;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -125,7 +130,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     private final BooleanSupplier placementHalfGate = () -> compat.legacyClient() && fixEnabled(FixesConfig::legacyPlacementHalf);
     private final BooleanSupplier attackSyncGate = this::attackAimSyncEnabled;
     private final Predicate<ClientPacket> aimSyncGate = this::useItemAimSyncEnabled;
-    private final Consumer<ClientPacket> queueTail = super::addPacketToQueue;
+    private final Consumer<ClientPacket> queueTail = this::enqueue;
     private final Consumer<ClientPacket> aimSyncStage = p -> aimSync.intercept(p, aimSyncGate, queueTail);
     private final InventorySync inventorySync = new InventorySync(this);
     private final BooleanSupplier healthRounding =
@@ -154,16 +159,69 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         super.refreshCurrentChunk(chunk);
     }
 
+    // Minestom's own queue is private: held here so a tick's batch can be ranked (InputOrder)
+    private final ArrayBlockingQueue<ClientPacket> inbox = new ArrayBlockingQueue<>(ServerFlag.PLAYER_PACKET_QUEUE_SIZE);
+    private volatile @Nullable InputOrder inputOrder;
+    private boolean updating;
     private long drainedTick = -1;
+    private long drainedServerTick = -1;
 
-    // a shard drains input at the top of its tick (Archipelago Domain); update's own pass would double the per-tick cap
-    @Override public void interpretPacketQueue() {
-        long tick = MechanicsWorld.externalTick(this);
-        if (tick >= 0) {
-            if (tick == drainedTick) return;
-            drainedTick = tick;
+    /** Null = arrival order in the update. A shard on its own clock always drains first; only the rank applies there. */
+    public @Nullable InputOrder inputOrder() {
+        return inputOrder;
+    }
+
+    public void inputOrder(@Nullable InputOrder order) {
+        inputOrder = order;
+    }
+
+    private void enqueue(ClientPacket packet) {
+        if (!inbox.offer(packet)) kick(Component.text("Too Many Packets", NamedTextColor.RED));
+    }
+
+    @Override public void update(long time) {
+        updating = true;
+        try {
+            super.update(time);
+        } finally {
+            updating = false;
         }
-        super.interpretPacketQueue();
+    }
+
+    // one drain per tick of whichever clock owns the player; a second pass would double the per-tick cap
+    @Override public void interpretPacketQueue() {
+        if (getInstance() != null) {
+            long tick = MechanicsWorld.externalTick(this);
+            if (tick >= 0) {
+                if (tick == drainedTick) return;
+                drainedTick = tick;
+            } else if (updating && drainedServerTick == InputOrder.serverTick()) {
+                return;
+            }
+        }
+        drainInbox();
+    }
+
+    void drainAtTickStart() {
+        drainedServerTick = InputOrder.serverTick();
+        drainInbox();
+    }
+
+    private void drainInbox() {
+        if (inbox.isEmpty()) return;
+        List<ClientPacket> batch = new ArrayList<>(Math.min(inbox.size(), ServerFlag.PLAYER_PACKET_PER_TICK));
+        inbox.drainTo(batch, ServerFlag.PLAYER_PACKET_PER_TICK);
+        InputOrder order = inputOrder;
+        var rank = order != null ? order.rank() : null;
+        if (rank != null) batch.sort(java.util.Comparator.comparingInt(rank)); // stable: arrival order within a rank
+        var manager = MinecraftServer.getPacketListenerManager();
+        for (ClientPacket packet : batch) {
+            try {
+                manager.processClientPacket(packet, getPlayerConnection());
+            } catch (Throwable e) {
+                MinecraftServer.getExceptionManager().handleException(e);
+            }
+        }
     }
 
     @Override public void tick(long time) {

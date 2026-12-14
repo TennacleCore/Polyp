@@ -17,6 +17,7 @@ import io.github.term4.polyp.platform.inventory.InventorySync;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.platform.player.PlayerConfigApplier;
 import io.github.term4.polyp.platform.player.TickPing;
+import io.github.term4.polyp.platform.player.InputOrder;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.tracking.ClientProfile;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
@@ -163,6 +164,7 @@ public final class Polyp {
             PlayerConfigApplier.install(this);
             InventorySync.install(this);
             TickPing.install(this); // inert unless PlayerConfig.tickPing
+            InputOrder.install(this); // inert unless PlayerConfig.inputOrder
             // inert unless CompatConfig.disableOffhand
             CompatOffhand.install(this);
             // inert unless CompatConfig.blockPlaceReach

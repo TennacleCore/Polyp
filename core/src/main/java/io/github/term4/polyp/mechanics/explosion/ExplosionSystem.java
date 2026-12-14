@@ -252,7 +252,7 @@ public final class ExplosionSystem implements MechanicsModule {
                     : entity.getEntityType().eyeHeight();
             Point eyeOrigin = entity.getPosition().add(0, headHeight, 0);
             // players keep intact-geometry rays: their blast KB was fitted on those, the crater read is measured on TNT only
-            float exposure = resolved.exposure().of(world, center, entity, living ? null : cleared);
+            float exposure = resolved.exposure().of(world, center, entity, living ? null : cleared, resolved.exposureGrid());
             // TODO knockback reduction (Blast Protection / KB resistance) via the attribute layer
             ExplosionCalculator.Hit hit = ExplosionCalculator.compute(center, power, eyeOrigin, distance, exposure,
                     resolved.damageConstant(), resolved.floorDamage(), resolved.knockbackMultiplier());

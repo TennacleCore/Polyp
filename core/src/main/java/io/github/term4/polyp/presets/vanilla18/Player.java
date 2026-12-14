@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import io.github.term4.polyp.platform.player.InputOrder;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 
 /**
@@ -17,6 +18,7 @@ public final class Player {
                 .positionRelay(PlayerConfig.PositionRelay.LEGACY)
                 .countChangeEndsUse(true)
                 .cursorOnClose(PlayerConfig.CursorOnClose.DROP)
+                .inputOrder(InputOrder.VANILLA)
                 .build();
     }
 }

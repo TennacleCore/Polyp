@@ -7,6 +7,7 @@ import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.instance.Instance;
+import net.minestom.server.instance.block.Block;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import org.junit.jupiter.api.Test;
 
@@ -16,11 +17,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class HypixelBlastTest extends HeadlessServerTest {
 
     private static int wireY(double feetY, double centerY, String tag) {
-        Instance inst = flatInstance(MechanicsProfile.builder().set(MechanicsKeys.EXPLOSION, Explosion.config()).build());
-        FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, feetY, 8.5), "Hb" + tag);
+        return wireY(Explosion.config(), new Pos(8.5, feetY, 8.5), new Pos(8.5, centerY, 8.5), false, tag);
+    }
+
+    // the capture's 3-tall wool pillar, here glass, one block west of the victim's column
+    private static int wireY(ExplosionConfig config, Pos feet, Pos center, boolean pillar, String tag) {
+        Instance inst = flatInstance(MechanicsProfile.builder().set(MechanicsKeys.EXPLOSION, config).build());
+        if (pillar) for (int y = 70; y <= 72; y++) inst.setBlock(7, y, 8, Block.GLASS);
+        FakePlayer victim = FakePlayer.connect(inst, feet, "Hb" + tag);
         try {
             victim.sent.clear();
-            new ExplosionSystem(polyp, null).explode(inst, new Pos(8.5, centerY, 8.5), 2.0f, null);
+            new ExplosionSystem(polyp, null).explode(inst, center, 2.0f, null);
             EntityVelocityPacket v = victim.sent(EntityVelocityPacket.class).getFirst();
             return (int) Math.round(v.velocity().y() * 8000);
         } finally {
@@ -46,5 +53,19 @@ class HypixelBlastTest extends HeadlessServerTest {
     @Test
     void wellUnderTheFeet() {
         assertEquals(9358, wireY(71.24918707874468, 70.32820129394531, "w"), 1);
+    }
+
+    private static final Pos PILLAR_EDGE = new Pos(8.29470536607, 73, 8.513116121929917);
+    private static final Pos BESIDE_PILLAR = new Pos(8.294677734375, 70.35888671875, 8.5131161212921143);
+
+    @Test
+    void pillarEdgeShadowsEdgeRays() {
+        assertEquals(5736, wireY(Explosion.config(), PILLAR_EDGE, BESIDE_PILLAR, true, "p"), 1);
+    }
+
+    @Test
+    void centeredGridSeesPastPillar() {
+        ExplosionConfig centered = Explosion.config().toBuilder().exposureGrid(ExplosionExposure.Grid.CENTERED).build();
+        assertEquals(5918, wireY(centered, PILLAR_EDGE, BESIDE_PILLAR, true, "c"), 1);
     }
 }

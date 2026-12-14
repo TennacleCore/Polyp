@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.vanilla;
 
+import io.github.term4.polyp.platform.player.InputOrder;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 
 /**
@@ -14,6 +15,7 @@ public final class Player {
         return PlayerConfig.builder()
                 .countChangeEndsUse(false)
                 .cursorOnClose(PlayerConfig.CursorOnClose.RETURN)
+                .inputOrder(InputOrder.VANILLA)
                 .build();
     }
 }

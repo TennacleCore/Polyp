@@ -23,25 +23,28 @@ public final class ExplosionExposure {
     private ExplosionExposure() {}
 
     /**
-     * Ray implementation; {@code NONE} = full exposure for everyone in range. {@code LEGACY_1_8} intersects the
-     * block's real shape (rays pass over a slab, so 1.8 pushes off-flat); {@code LEGACY_1_8_FULL_CUBE} treats every
-     * solid as a full cube (the Hypixel/MineMen divergence - an off-flat blast is fully occluded).
+     * How much of an entity the blast sees, 0..1. {@code LEGACY_1_8} intersects the block's real shape (rays pass
+     * over a slab, so 1.8 pushes off-flat); {@code LEGACY_1_8_FULL_CUBE} treats every solid as a full cube (the
+     * Hypixel/MineMen divergence - an off-flat blast is fully occluded).
      */
-    /** How much of an entity the blast sees, 0..1 - the exposure model. */
     @FunctionalInterface
     public interface Rays {
 
         /** {@code cleared} = the cells this blast breaks, or null; rays that honor it see the crater (MineMen). */
-        float of(MechanicsWorld world, Point center, Entity entity, @Nullable Set<Point> cleared);
+        float of(MechanicsWorld world, Point center, Entity entity, @Nullable Set<Point> cleared, Grid grid);
+
+        default float of(MechanicsWorld world, Point center, Entity entity, @Nullable Set<Point> cleared) {
+            return of(world, center, entity, cleared, Grid.CENTERED);
+        }
 
         default float of(MechanicsWorld world, Point center, Entity entity) {
             return of(world, center, entity, null);
         }
 
         /** No occlusion: everything in range counts as fully seen. */
-        Rays NONE = (world, center, entity, cleared) -> 1.0f;
+        Rays NONE = (world, center, entity, cleared, grid) -> 1.0f;
         /** Swept collision, so the crater mask does not apply here. */
-        Rays MODERN = (world, center, entity, cleared) -> seenPercent(world, center, entity);
+        Rays MODERN = (world, center, entity, cleared, grid) -> seenPercent(world, center, entity, grid);
         /** Faithful 1.8 rayTraceBlocks against block-real shapes. */
         Rays LEGACY_1_8 = ExplosionExposure::seenPercent18;
         /** 1.8's march against full cubes - what servers gate off-flat blasts with. */
@@ -56,13 +59,30 @@ public final class ExplosionExposure {
         }
     }
 
+    /** Where the sample points sit on the box's x/z faces: the shift in from {@code min}, given the axis step. */
+    @FunctionalInterface
+    public interface Grid {
+
+        double offset(double step);
+
+        /** 1.8 and modern: the leftover step split across both faces. */
+        Grid CENTERED = step -> (1.0 - Math.floor(1.0 / step) * step) / 2.0;
+        /** 1.7: the first samples ON the min faces, so a ledge under the box's edge shadows them (Hypixel). */
+        Grid EDGE = step -> 0.0;
+
+        static void registerFactories() {
+            io.github.term4.polyp.config.FieldFns.register(Grid.class, "centered", "samples shifted in off the faces (1.8+)", args -> CENTERED);
+            io.github.term4.polyp.config.FieldFns.register(Grid.class, "edge", "samples on the min faces (1.7)", args -> EDGE);
+        }
+    }
+
     // 1.8 Vec3D intermediate epsilon ((float) 1e-7 widened)
     private static final double EPSILON_1_8 = 1.0000000116860974E-7;
 
-    /** Sample-point grid over the entity's box: vanilla's per-axis step {@code 1/(size*2+1)} + the x/z centering offset. */
-    private record Grid(double minX, double maxX, double minY, double maxY, double minZ, double maxZ,
-                        double xs, double ys, double zs, double xOff, double zOff) {
-        static @Nullable Grid of(Entity entity) {
+    /** Sample-point grid over the entity's box: vanilla's per-axis step {@code 1/(size*2+1)} + the x/z face offset. */
+    private record Samples(double minX, double maxX, double minY, double maxY, double minZ, double maxZ,
+                           double xs, double ys, double zs, double xOff, double zOff) {
+        static @Nullable Samples of(Entity entity, Grid grid) {
             BoundingBox bb = entity.getBoundingBox();
             Point pos = entity.getPosition();
             double minX = pos.x() + bb.minX(), maxX = pos.x() + bb.maxX();
@@ -72,14 +92,17 @@ public final class ExplosionExposure {
             double ys = 1.0 / ((maxY - minY) * 2.0 + 1.0);
             double zs = 1.0 / ((maxZ - minZ) * 2.0 + 1.0);
             if (xs < 0.0 || ys < 0.0 || zs < 0.0) return null; // vanilla degenerate-box guard
-            return new Grid(minX, maxX, minY, maxY, minZ, maxZ, xs, ys, zs,
-                    (1.0 - Math.floor(1.0 / xs) * xs) / 2.0, (1.0 - Math.floor(1.0 / zs) * zs) / 2.0);
+            return new Samples(minX, maxX, minY, maxY, minZ, maxZ, xs, ys, zs, grid.offset(xs), grid.offset(zs));
         }
     }
 
     /** Modern-flavoured exposure: the vanilla grid over Minestom's swept collision (approximates 26.1 {@code clip}). */
     public static float seenPercent(MechanicsWorld world, Point center, Entity entity) {
-        Grid g = Grid.of(entity);
+        return seenPercent(world, center, entity, Grid.CENTERED);
+    }
+
+    public static float seenPercent(MechanicsWorld world, Point center, Entity entity, Grid grid) {
+        Samples g = Samples.of(entity, grid);
         if (g == null) return 0.0f;
         int hits = 0, count = 0;
         for (double xx = 0.0; xx <= 1.0; xx += g.xs) {
@@ -105,7 +128,11 @@ public final class ExplosionExposure {
     }
 
     public static float seenPercent18(MechanicsWorld world, Point center, Entity entity, @Nullable Set<Point> cleared) {
-        return legacyExposure(geometry(world, cleared), center, entity, true);
+        return seenPercent18(world, center, entity, cleared, Grid.CENTERED);
+    }
+
+    public static float seenPercent18(MechanicsWorld world, Point center, Entity entity, @Nullable Set<Point> cleared, Grid grid) {
+        return legacyExposure(geometry(world, cleared), center, entity, true, grid);
     }
 
     /** 1.8 exposure over full-cube solids - the Hypixel/MineMen off-flat gate. Capture-verified against MineMen ray-for-ray (k/27). */
@@ -114,7 +141,11 @@ public final class ExplosionExposure {
     }
 
     public static float seenPercent18FullCube(MechanicsWorld world, Point center, Entity entity, @Nullable Set<Point> cleared) {
-        return legacyExposure(geometry(world, cleared), center, entity, false);
+        return seenPercent18FullCube(world, center, entity, cleared, Grid.CENTERED);
+    }
+
+    public static float seenPercent18FullCube(MechanicsWorld world, Point center, Entity entity, @Nullable Set<Point> cleared, Grid grid) {
+        return legacyExposure(geometry(world, cleared), center, entity, false, grid);
     }
 
     // the crater's cells read as air: MineMen's push through a wool floor is full, through obsidian a fraction
@@ -123,8 +154,8 @@ public final class ExplosionExposure {
         return (x, y, z, condition) -> cleared.contains(new BlockVec(x, y, z)) ? Block.AIR : world.getBlock(x, y, z, condition);
     }
 
-    private static float legacyExposure(Block.Getter world, Point center, Entity entity, boolean shaped) {
-        Grid g = Grid.of(entity);
+    private static float legacyExposure(Block.Getter world, Point center, Entity entity, boolean shaped, Grid grid) {
+        Samples g = Samples.of(entity, grid);
         if (g == null) return 0.0f;
         int clear = 0, total = 0;
         // float accumulators like 1.8 (the loop's sample count is part of the parity)

@@ -62,6 +62,8 @@ public final class Explosion {
                 .knockbackImpactFloor(KB_IMPACT_FLOOR)
                 .damageModel(DamageModel.flat(FLAT_DAMAGE)).damageBypass(Bypass.builder().armor(true).build())
                 .exposure(ExplosionExposure.Rays.LEGACY_1_8_FULL_CUBE) // Hypixel gates off-flat blasts (full-cube), unlike singleplayer 1.8
+                // capture 2026-12-13: on a pillar edge 42/45 rays (0.933), the edge samples shadowed by the top block
+                .exposureGrid(ExplosionExposure.Grid.EDGE)
                 // Hypixel fireballs light fire ONLY where a block was broken - never on intact ground (observed in-game)
                 .fireScope(ExplosionConfig.FireScope.BROKEN)
                 .blockBreaking(BLOCK_BREAKING)

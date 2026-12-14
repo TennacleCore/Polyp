@@ -30,6 +30,8 @@ public final class PlayerConfig {
     public final @Nullable FieldValue<PlayerContext, CursorOnClose> cursorOnClose;
     /** A ping every tick after its hits, as Hypixel's per-tick transaction ({@link TickPing}). Unset sends none. */
     public final @Nullable FieldValue<PlayerContext, Boolean> tickPing;
+    /** When and in what order the player's packets are handled. Unset = Minestom's: arrival order, in the update. */
+    public final @Nullable FieldValue<PlayerContext, InputOrder> inputOrder;
 
     /**
      * The tracker's gates on a player's relayed movement ({@code EntityTrackerEntry}). {@code impulse}: a knockback, a
@@ -61,6 +63,7 @@ public final class PlayerConfig {
         countChangeEndsUse = b.countChangeEndsUse;
         cursorOnClose = b.cursorOnClose;
         tickPing = b.tickPing;
+        inputOrder = b.inputOrder;
     }
 
     public Builder toBuilder() { return new Builder(this); }
