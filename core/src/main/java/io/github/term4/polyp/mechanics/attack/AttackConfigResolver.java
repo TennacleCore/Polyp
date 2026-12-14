@@ -39,7 +39,7 @@ public final class AttackConfigResolver {
                 FieldValue.resolve(cfg.reachPadding, ctx),
                 FieldValue.resolve(cfg.deadHitTicks, ctx),
                 FieldValue.resolve(cfg.legacySightGate, ctx, false),
-                FieldValue.resolve(cfg.critStepGate, ctx, false)
+                FieldValue.resolve(cfg.critGate, ctx)
         );
     }
 
@@ -52,7 +52,7 @@ public final class AttackConfigResolver {
             @Nullable Double reachPadding,
             @Nullable Integer deadHitTicks,
             boolean legacySightGate,
-            boolean critStepGate
+            @Nullable CritGate critGate
     ) {
         public static ResolvedAttackConfig defaults() {
             return new ResolvedAttackConfig(
@@ -64,7 +64,7 @@ public final class AttackConfigResolver {
                     AttackConfig.VANILLA_REACH_PADDING,
                     AttackConfig.PAPER_DEAD_HIT_TICKS,
                     false,
-                    false
+                    null
             );
         }
     }

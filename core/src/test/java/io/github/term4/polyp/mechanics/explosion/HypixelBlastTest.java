@@ -5,6 +5,7 @@ import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.presets.hypixel.Explosion;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
@@ -43,6 +44,7 @@ class HypixelBlastTest extends HeadlessServerTest {
             return (int) Math.round(v.velocity().y() * 8000);
         } finally {
             victim.player.remove();
+            MinecraftServer.getInstanceManager().unregisterInstance(inst);
         }
     }
 
@@ -102,6 +104,7 @@ class HypixelBlastTest extends HeadlessServerTest {
             return new int[]{(int) Math.round(v.x() * 8000), (int) Math.round(v.y() * 8000), (int) Math.round(v.z() * 8000)};
         } finally {
             victim.player.remove();
+            MinecraftServer.getInstanceManager().unregisterInstance(inst);
         }
     }
 

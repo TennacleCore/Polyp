@@ -5,6 +5,7 @@ import io.github.term4.polyp.mechanics.damage.types.burning.InFireDamage;
 import io.github.term4.polyp.mechanics.damage.types.burning.BurningConfig;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
+import io.github.term4.polyp.mechanics.attack.CritGate;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.fx.FxRegistry;
 import io.github.term4.polyp.MechanicsProfile;
@@ -28,7 +29,7 @@ public final class Hypixel {
                         .suppressSprintResetEcho(true)
                         .deadHitTicks(AttackConfig.MODERN_DEAD_HIT_TICKS) // the user, 2026-09-29: every network, not vanilla18
                         .legacySightGate(false) // no capture shows the networks refusing a hit past a block
-                        .critStepGate(true) // capture 2026-12-14: walk-offs, slabs, flat jumps
+                        .critGate(CritGate.step(1, 0)) // capture 2026-12-14: walk-offs, slabs, flat jumps
                         .build())
                 // captured 2026-10-01: jumps and landings go out relative, not as vanilla's teleport
                 .mutate(MechanicsKeys.PLAYER, p -> PlayerConfig.builder(p)

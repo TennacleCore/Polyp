@@ -6,6 +6,7 @@ import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attack.AttackConfigResolver;
 import io.github.term4.polyp.mechanics.attack.AttackSnapshot;
+import io.github.term4.polyp.mechanics.attack.CritGate;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
@@ -89,13 +90,9 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
     public boolean critical() {
         if (overrideCritical != null) return overrideCritical;
         CriticalRule rule = resolvedConfig().criticalRule();
-        return rule != null && rule.isCritical(this) && !(resolvedConfig().critStepGate() && attackerLandsWithinStep());
-    }
-
-    /** The ground lies within the attacker's last move's fall. */
-    public boolean attackerLandsWithinStep() {
-        double dy = MotionTracker.positionDelta(attacker()).y();
-        return dy < 0 && MotionTracker.groundWithin(attacker(), -dy);
+        if (rule == null || !rule.isCritical(this)) return false;
+        CritGate gate = resolvedConfig().critGate();
+        return gate == null || !gate.refuses(CritGate.Fall.of(attacker()));
     }
 
     /** The attacking item: {@link #overrideItem(ItemStack) override} else the attacker's main hand. */

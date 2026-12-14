@@ -1,6 +1,8 @@
 package io.github.term4.polyp.mechanics.attack;
 
+import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.config.FieldFns;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.presets.hypixel.Hypixel;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
@@ -16,10 +18,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Hypixel walk-off crits, captured 2026-12-14: the last two falling moves before the hit, ground at y 64. */
-class CritStepGateTest extends HeadlessServerTest {
+/** Walk-off crits, Hypixel's captured 2026-12-14: the last two falling moves before the hit, ground at y 64. */
+class CritGateTest extends HeadlessServerTest {
 
     private static final AtomicReference<Boolean> CRIT = new AtomicReference<>();
 
@@ -45,19 +48,44 @@ class CritStepGateTest extends HeadlessServerTest {
         } finally {
             attacker.player.remove();
             victim.player.remove();
+            MinecraftServer.getInstanceManager().unregisterInstance(inst);
         }
+    }
+
+    private static MechanicsProfile gated(CritGate gate) {
+        return Vanilla18.profile().toBuilder()
+                .mutate(MechanicsKeys.ATTACK, a -> AttackConfig.builder(a).critGate(gate).build()).build();
     }
 
     @Test
     void groundInsideLastStep() {
         // 1-block walk-off, last tick: 0.232 up, fell 0.304
-        assertEquals(false, crit(Hypixel.profile(), 64.536, 64.232, "h"));
-        assertEquals(true, crit(Vanilla18.profile(), 64.536, 64.232, "v"));
+        assertFalse(crit(Hypixel.profile(), 64.536, 64.232, "h"));
+        assertTrue(crit(Vanilla18.profile(), 64.536, 64.232, "v"));
     }
 
     @Test
     void groundPastLastStep() {
         // one tick earlier: 0.536 up, fell 0.231
-        assertEquals(true, crit(Hypixel.profile(), 64.767, 64.536, "e"));
+        assertTrue(crit(Hypixel.profile(), 64.767, 64.536, "e"));
+    }
+
+    @Test
+    void fixedHeightIgnoresStep() {
+        assertFalse(crit(gated(CritGate.height(0.6)), 64.767, 64.536, "f"));
+        assertTrue(crit(gated(CritGate.height(0.2)), 64.536, 64.232, "g"));
+    }
+
+    @Test
+    void lambdaGateSeesTheFall() {
+        assertFalse(crit(gated(fall -> fall.lastFall() > 0.3), 64.536, 64.232, "l"));
+        assertTrue(crit(gated(fall -> fall.lastFall() > 0.3), 64.767, 64.536, "m"));
+    }
+
+    @Test
+    void dataNamesParse() {
+        CritGate gate = FieldFns.parse(CritGate.class, "any(height(0.1), step(1.0, 0.0))", "test");
+        assertFalse(crit(gated(gate), 64.536, 64.232, "p"));
+        assertTrue(crit(gated(FieldFns.parse(CritGate.class, "none", "test")), 64.536, 64.232, "n"));
     }
 }
