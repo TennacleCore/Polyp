@@ -33,26 +33,24 @@ public final class AttackConfigResolver {
         return new ResolvedAttackConfig(
                 FieldValue.resolve(cfg.enabled, ctx, true),
                 FieldValue.resolve(cfg.ruleset, ctx, Attack.ruleset()),
-                cfg.criticalRule != null ? cfg.criticalRule : AttackEvent.CriticalRule.DEFAULT,
+                FieldValue.resolve(cfg.criticalRule, ctx, AttackEvent.CriticalRule.DEFAULT),
                 FieldValue.resolve(cfg.fullHitScale, ctx, AttackConfig.VANILLA_FULL_HIT_SCALE),
                 FieldValue.resolve(cfg.suppressSprintResetEcho, ctx, false),
                 FieldValue.resolve(cfg.reachPadding, ctx),
                 FieldValue.resolve(cfg.deadHitTicks, ctx),
-                FieldValue.resolve(cfg.legacySightGate, ctx, false),
-                FieldValue.resolve(cfg.critGate, ctx)
+                FieldValue.resolve(cfg.legacySightGate, ctx, false)
         );
     }
 
     public record ResolvedAttackConfig(
             boolean enabled,
             @Nullable AttackEvent.AttackRule.Ruleset ruleset,
-            @Nullable AttackEvent.CriticalRule criticalRule,
+            AttackEvent.CriticalRule criticalRule,
             double fullHitScale,
             boolean suppressSprintResetEcho,
             @Nullable Double reachPadding,
             @Nullable Integer deadHitTicks,
-            boolean legacySightGate,
-            @Nullable CritGate critGate
+            boolean legacySightGate
     ) {
         public static ResolvedAttackConfig defaults() {
             return new ResolvedAttackConfig(
@@ -63,8 +61,7 @@ public final class AttackConfigResolver {
                     false,
                     AttackConfig.VANILLA_REACH_PADDING,
                     AttackConfig.PAPER_DEAD_HIT_TICKS,
-                    false,
-                    null
+                    false
             );
         }
     }

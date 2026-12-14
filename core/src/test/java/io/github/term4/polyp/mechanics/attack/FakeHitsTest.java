@@ -298,7 +298,7 @@ class FakeHitsTest extends HeadlessServerTest {
     @Test
     void fakeCritSparkleIncludesTheAttacker() {
         Instance inst = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.ATTACK, Vanilla18.attack().toBuilder().criticalRule(e -> true).build())
+                .set(MechanicsKeys.ATTACK, Vanilla18.attack().toBuilder().criticalRule(io.github.term4.polyp.api.event.attack.AttackEvent.CriticalRule.always()).build())
                 .set(MechanicsKeys.FX, Fx.vanilla18())
                 .build());
         FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "CritFake");

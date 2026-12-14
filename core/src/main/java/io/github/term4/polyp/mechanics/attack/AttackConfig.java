@@ -31,7 +31,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
 
     public final FieldValue<AttackContext, Boolean> enabled;
     public final FieldValue<AttackContext, AttackEvent.AttackRule.Ruleset> ruleset;
-    public final AttackEvent.CriticalRule criticalRule;
+    public final FieldValue<AttackContext, AttackEvent.CriticalRule> criticalRule;
     /** Arms the {@link FakeHits} swing fill for attackers in this scope; {@code null} = off (the compat layer may still fill bare fists). */
     public final @Nullable FakeHitConfig fakeHits;
     /**
@@ -56,8 +56,6 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     public final @Nullable FieldValue<AttackContext, Integer> deadHitTicks;
     /** 1.8's use-entity gate on top of reach: feet within 6 blocks with the eyes in sight, else 3. 26.1 dropped it. */
     public final FieldValue<AttackContext, Boolean> legacySightGate;
-    /** Refuses a crit the {@link #criticalRule} allowed; unset = none. */
-    public final @Nullable FieldValue<AttackContext, CritGate> critGate;
 
     private AttackConfig(Builder b) {
         super(b.subConfig);
@@ -70,7 +68,6 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         reachPadding = b.reachPadding;
         deadHitTicks = b.deadHitTicks;
         legacySightGate = b.legacySightGate;
-        critGate = b.critGate;
     }
 
     /** Merges this config over base. */
@@ -79,7 +76,6 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         b.mergeKnobs(this, base);
         return b
                 .subConfig(subConfig != null ? subConfig : base.subConfig)
-                .criticalRule(criticalRule != null ? criticalRule : base.criticalRule)
                 .fakeHits(fakeHits != null ? fakeHits : base.fakeHits)
                 .build();
     }
@@ -95,13 +91,11 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
 
         @Override protected Builder self() { return this; }
         private Function<AttackContext, AttackConfig> subConfig;
-        private AttackEvent.CriticalRule criticalRule;
         private FakeHitConfig fakeHits;
 
         Builder() {
             enabled = FieldValue.constant(true);
             ruleset = FieldValue.constant(Attack.ruleset());
-            criticalRule = null;
             fullHitScale = FieldValue.constant(VANILLA_FULL_HIT_SCALE);
             suppressSprintResetEcho = FieldValue.constant(false);
             reachPadding = FieldValue.constant(VANILLA_REACH_PADDING);
@@ -112,13 +106,10 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         Builder(AttackConfig c) {
             super(c);
             subConfig = c.subConfig;
-            criticalRule = c.criticalRule;
             fakeHits = c.fakeHits;
         }
 
         public Builder subConfig(Function<AttackContext, AttackConfig> fn) { subConfig = fn; return this; }
-
-        public Builder criticalRule(AttackEvent.CriticalRule v) { criticalRule = v; return this; }
 
         public Builder fakeHits(@Nullable FakeHitConfig v) { fakeHits = v; return this; }
 

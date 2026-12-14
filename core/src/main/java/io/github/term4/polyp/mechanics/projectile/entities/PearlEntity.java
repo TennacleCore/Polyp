@@ -14,6 +14,7 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.Proje
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.util.Teleports;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
@@ -104,6 +105,7 @@ public class PearlEntity extends ManagedProjectile {
     private void landingEffects(Entity shooter) {
         // before the damage below, so the teleport drop adds no extra fall damage
         FallDamage.resetFallDistance(shooter);
+        MotionTracker.resetFall(shooter);
         if (teleportDamage > 0 && shooter instanceof Player) {
             Services s = services();
             if (s != null && s.damage() != null) {

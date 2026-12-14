@@ -6,11 +6,12 @@ import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attack.AttackConfigResolver;
 import io.github.term4.polyp.mechanics.attack.AttackSnapshot;
-import io.github.term4.polyp.mechanics.attack.CritGate;
+import io.github.term4.polyp.config.FieldFns;
+import io.github.term4.polyp.tracking.motion.GroundCheck;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
+import io.github.term4.polyp.util.BlockContact;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
-import net.minestom.server.entity.Player;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.potion.PotionEffect;
 import org.jetbrains.annotations.Nullable;
@@ -72,13 +73,25 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
     /** The attacker's gameplay world. */
     public MechanicsWorld world() { return MechanicsWorld.of(attacker()); }
 
-    /** Off the ground and descending. */
-    public boolean attackerFalling() {
-        return MotionTracker.isFalling(attacker());
+    /** Vanilla's {@code fallDistance > 0}: moved down since last on the ground. */
+    public boolean attackerFallen() {
+        return MotionTracker.fallen(attacker());
     }
 
-    public boolean attackerFlying() {
-        return attacker() instanceof Player p && p.isFlying();
+    public boolean attackerGrounded(GroundCheck ground) {
+        return ground.grounded(attacker());
+    }
+
+    public boolean attackerClimbing() {
+        return BlockContact.climbing(attacker());
+    }
+
+    public boolean attackerInWater() {
+        return BlockContact.inWater(attacker());
+    }
+
+    public boolean attackerRiding() {
+        return attacker().getVehicle() != null;
     }
 
     /** Vanilla blindness suppresses crits. */
@@ -90,9 +103,7 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
     public boolean critical() {
         if (overrideCritical != null) return overrideCritical;
         CriticalRule rule = resolvedConfig().criticalRule();
-        if (rule == null || !rule.isCritical(this)) return false;
-        CritGate gate = resolvedConfig().critGate();
-        return gate == null || !gate.refuses(CritGate.Fall.of(attacker()));
+        return rule != null && rule.isCritical(this);
     }
 
     /** The attacking item: {@link #overrideItem(ItemStack) override} else the attacker's main hand. */
@@ -113,12 +124,26 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
 
         boolean isCritical(AttackEvent event);
 
-        /** Vanilla: falling (or flying) and not blinded. */
-        static CriticalRule vanilla() { return e -> (e.attackerFalling() || e.attackerFlying()) && !e.attackerBlind(); }
+        /** Vanilla 1.8: {@link #airborne} on the client's flag. */
+        static CriticalRule vanilla() { return airborne(GroundCheck.CLIENT); }
+
+        /** 1.8's crit, {@code ground} judging the footing. */
+        static CriticalRule airborne(GroundCheck ground) {
+            return e -> e.attackerFallen() && !e.attackerGrounded(ground) && !e.attackerClimbing() && !e.attackerInWater()
+                    && !e.attackerBlind() && !e.attackerRiding() && e.target() instanceof LivingEntity;
+        }
 
         static CriticalRule never() { return e -> false; }
 
         static CriticalRule always() { return e -> true; }
+
+        static void registerFactories() {
+            FieldFns.register(CriticalRule.class, "vanilla", "1.8's crit on the client's on-ground flag", args -> vanilla());
+            FieldFns.register(CriticalRule.class, "airborne(ground)", "1.8's crit with its own ground check",
+                    args -> airborne(args.arity(1).of(0, GroundCheck.class)));
+            FieldFns.register(CriticalRule.class, "never", "no crits", args -> never());
+            FieldFns.register(CriticalRule.class, "always", "every hit crits", args -> always());
+        }
     }
 
     /** Applies the combat ruleset (damage, knockback, ...) to a detected hit. */

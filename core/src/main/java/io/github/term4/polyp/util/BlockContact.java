@@ -29,9 +29,22 @@ public final class BlockContact {
 
     /** Vanilla 1.8 climbable set: ladder or vine at the feet block. */
     public static boolean climbing(Entity entity) {
-        if (entity.getInstance() == null) return false;
-        Block feet = MechanicsWorld.viewed(entity).getBlock(entity.getPosition(), Block.Getter.Condition.TYPE);
-        return feet != null && (feet.compare(Block.LADDER) || feet.compare(Block.VINE));
+        return entity.getInstance() != null && climbing(MechanicsWorld.viewed(entity), entity.getPosition());
+    }
+
+    public static boolean climbing(MechanicsWorld world, Point feet) {
+        Block block = world.getBlock(feet, Block.Getter.Condition.TYPE);
+        return block != null && (block.compare(Block.LADDER) || block.compare(Block.VINE));
+    }
+
+    /** Vanilla's {@code inWater}: the box, 0.4 off the top and bottom, in a water cell. */
+    public static boolean inWater(Entity entity) {
+        return entity.getInstance() != null
+                && inWater(MechanicsWorld.viewed(entity), entity.getPosition(), entity.getBoundingBox());
+    }
+
+    public static boolean inWater(MechanicsWorld world, Point position, BoundingBox box) {
+        return scanCells(world, position, adjust(box, 0, -0.4, 0), VANILLA_INSET, b -> b.compare(Block.WATER));
     }
 
     /** True when any overlapped cell matches (vanilla inset). */

@@ -27,6 +27,7 @@ import net.minestom.server.entity.vehicle.PlayerInputs;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.entity.EntityTeleportEvent;
+import net.minestom.server.event.player.PlayerGameModeChangeEvent;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.instance.Instance;
@@ -57,6 +58,7 @@ public final class MotionTracker implements Tracker {
     private static final Tag<Boolean> LAUNCHED = Tag.Transient("polyp:launched");
     private static final Tag<Vec> MOVE_VELOCITY = Tag.Transient("polyp:move-velocity");
     private static final Tag<MovePrev> MOVE_PREV = Tag.Transient("polyp:move-prev");
+    private static final Tag<Boolean> FELL = Tag.Transient("polyp:fell");
     /** Flying packets surfaced as move events last tick; the 1.8 law steps the physics once per packet. */
     private static final Tag<Integer> MOVE_PACKETS = Tag.Transient("polyp:move-packets");
     /** Physics steps taken - frozen with the client under the 1.8 law. Every residual bleeds by this clock. */
@@ -175,6 +177,8 @@ public final class MotionTracker implements Tracker {
         EventNode<@NotNull Event> node = EventNode.all("polyp:motion-tracker");
         node.addListener(PlayerMoveEvent.class, this::onMove);
         node.addListener(PlayerSpawnEvent.class, e -> clearTransient(e.getPlayer()));
+        // the 1.8 gamemode command zeroes fallDistance
+        node.addListener(PlayerGameModeChangeEvent.class, e -> { if (!e.isCancelled()) resetFall(e.getPlayer()); });
         // same-instance teleport (pearl, /tp, shard hop): drop ONLY the position anchor, or the first post-teleport
         // move reconstructs the jump as one huge velocity. The client keeps its real motion, so the rest stays valid.
         node.addListener(EntityTeleportEvent.class, e -> {
@@ -207,6 +211,7 @@ public final class MotionTracker implements Tracker {
         p.removeTag(LAUNCHED);
         p.removeTag(MOVE_VELOCITY);
         p.removeTag(MOVE_PREV);
+        p.removeTag(FELL);
         p.removeTag(MOVE_PACKETS);
         p.removeTag(PHYS_TICKS);
         p.removeTag(LAUNCH_STAMP);
@@ -237,6 +242,7 @@ public final class MotionTracker implements Tracker {
 
         boolean wasOnGround = prev.onGround();
         double dy = newPos.y() - prev.y();
+        trackFall(p, newPos, nowOnGround, dy);
 
         // primary landing anchor; tick() only trails this
         if (nowOnGround || p.isFlying()) {
@@ -256,6 +262,18 @@ public final class MotionTracker implements Tracker {
             if (p.getTag(AIR_START_TICK) == null) p.setTag(AIR_START_TICK, now);
             if (dy > 0 && p.getTag(ENV) == null && !Boolean.TRUE.equals(p.getTag(LAUNCHED))) latchLaunch(p, now, newPos.yaw());
         }
+    }
+
+    // flying too; a 1.8 server zeroes it in water, on a climbable, in a web
+    private static void trackFall(Player p, Pos at, boolean onGround, double dy) {
+        boolean fell = !onGround && (dy < 0 || Boolean.TRUE.equals(p.getTag(FELL)));
+        if (fell && p.getInstance() != null) {
+            MechanicsWorld world = MechanicsWorld.viewed(p);
+            fell = !BlockContact.climbing(world, at) && !BlockContact.inWater(world, at, p.getBoundingBox())
+                    && !BlockContact.scan(world, at, p.getBoundingBox(), IS_WEB_MODERN);
+        }
+        if (fell) p.setTag(FELL, true);
+        else p.removeTag(FELL);
     }
 
     private static void latchLaunch(Player p, long now, double yaw) {
@@ -602,8 +620,7 @@ public final class MotionTracker implements Tracker {
         Pos pos = p.getPosition();
         // a water variant, checked before water
         if (fluidOn && modernBlocks && inst.getBlock(pos).compare(Block.BUBBLE_COLUMN)) return Env.BUBBLE;
-        if (fluidOn && BlockContact.scanCells(inst, pos, BlockContact.adjust(box, 0, -0.4, 0), BlockContact.VANILLA_INSET, IS_WATER))
-            return Env.WATER;
+        if (fluidOn && BlockContact.inWater(inst, pos, box)) return Env.WATER;
         if (fluidOn && BlockContact.scanCells(inst, pos, BlockContact.adjust(box, -0.1, -0.4, -0.1), 0, IS_LAVA))
             return Env.LAVA;
         if (!climbOn) return Env.NORMAL;
@@ -906,14 +923,18 @@ public final class MotionTracker implements Tracker {
         return entity.getInstance() != null && probe(entity, new Vec(0, -depth, 0)).isOnGround();
     }
 
-    /** Airborne and descending; a fluid/web/ladder is not free fall. */
-    public static boolean isFalling(@Nullable Entity entity) {
-        if (entity == null) return false;
-        if (entity instanceof Player p) {
-            if (p.isFlying()) return false;
-            if (p.getTag(ENV) != null) return false;
-        }
-        if (onGround(entity)) return false;
-        return positionDelta(entity).y() < 0;
+    /** Moved down since last on the ground: vanilla's {@code fallDistance > 0}. Non-players: descending now. */
+    public static boolean fallen(Entity entity) {
+        if (entity instanceof Player p) return Boolean.TRUE.equals(p.getTag(FELL));
+        return !entity.isOnGround() && positionDelta(entity).y() < 0;
+    }
+
+    public static void resetFall(Entity entity) {
+        entity.removeTag(FELL);
+    }
+
+    /** The last move's drop; 0 rising or level. */
+    public static double lastFall(Entity entity) {
+        return Math.max(0, -positionDelta(entity).y());
     }
 }
