@@ -122,6 +122,12 @@ class HypixelBlastTest extends HeadlessServerTest {
     }
 
     @Test
+    void underTheFeetOverLadder() {
+        assertWire(new int[]{-7339, 9606, 629}, hanging(new Pos(8.58349393704799, 71.75643509086018, 8.74947733951513),
+                new Pos(9.6808090209961, 71.5733413696289, 8.65530014038086), true, "u"));
+    }
+
+    @Test
     void centeredGridSeesPastPillar() {
         ExplosionConfig centered = Explosion.config().toBuilder().exposureGrid(ExplosionExposure.Grid.CENTERED).build();
         assertEquals(5918, wireY(centered, PILLAR_EDGE, BESIDE_PILLAR, true, "c"), 1);

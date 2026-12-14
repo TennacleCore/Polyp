@@ -59,6 +59,8 @@ public final class Explosion {
                 .baseKnockback(BASE).baseHeight(BASE_HEIGHT)
                 .baseScale(RadialScale.builder().down(BASE_DOWNWARD_SCALE).horizontal(BASE_HORIZONTAL_SCALE).build())
                 .baseScaleOverAir(BASE_SCALE_OVER_AIR)
+                // hanging drill 4564.32 (one blast) and a player's account: below the feet, the full base sideways too
+                .baseScaleUnderFeet(RadialScale.ISOTROPIC)
                 .knockbackImpactFloor(KB_IMPACT_FLOOR)
                 .damageModel(DamageModel.flat(FLAT_DAMAGE)).damageBypass(Bypass.builder().armor(true).build())
                 .exposure(ExplosionExposure.Rays.LEGACY_1_8_FULL_CUBE) // Hypixel gates off-flat blasts (full-cube), unlike singleplayer 1.8

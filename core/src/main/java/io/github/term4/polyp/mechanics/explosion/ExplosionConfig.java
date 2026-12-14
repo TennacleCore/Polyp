@@ -75,6 +75,8 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final @Nullable RadialScale baseScale;
     /** {@link #baseScale} while the block under the feet's center is air; {@code null} = {@link #baseScale} (Hypixel sets it). */
     public final @Nullable RadialScale baseScaleOverAir;
+    /** {@link #baseScale} for a blast below the feet with a block under them; {@code null} = {@link #baseScale}. */
+    public final @Nullable RadialScale baseScaleUnderFeet;
     /** Line-of-sight exposure rays (default {@code MODERN}); 1.8 rays differ at block-edge shadows, {@code NONE} = full exposure. */
     public final FieldValue<ExplosionContext, ExplosionExposure.Rays> exposure;
     /** Where the exposure samples sit on the box; default {@code CENTERED} (1.8+), {@code EDGE} = 1.7's (Hypixel). */
@@ -112,6 +114,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         baseHeight = b.baseHeight;
         baseScale = b.baseScale;
         baseScaleOverAir = b.baseScaleOverAir;
+        baseScaleUnderFeet = b.baseScaleUnderFeet;
         exposure = b.exposure;
         exposureGrid = b.exposureGrid;
         knockbackImpactFloor = b.knockbackImpactFloor;
@@ -132,6 +135,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
                 .damageBypass(damageBypass != null ? damageBypass : base.damageBypass)
                 .baseScale(baseScale != null ? baseScale : base.baseScale)
                 .baseScaleOverAir(baseScaleOverAir != null ? baseScaleOverAir : base.baseScaleOverAir)
+                .baseScaleUnderFeet(baseScaleUnderFeet != null ? baseScaleUnderFeet : base.baseScaleUnderFeet)
                 .damageKnockback(damageKnockback != null ? damageKnockback : base.damageKnockback)
                 .knockbackTargets(knockbackTargets != null ? knockbackTargets : base.knockbackTargets)
                 .pushEye(pushEye != null ? pushEye : base.pushEye)
@@ -153,6 +157,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         private Bypass damageBypass;
         private RadialScale baseScale;
         private RadialScale baseScaleOverAir;
+        private RadialScale baseScaleUnderFeet;
         private KnockbackConfig damageKnockback;
         private Predicate<Entity> knockbackTargets;
         private Function<Entity, Double> pushEye;
@@ -165,6 +170,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
             damageBypass = c.damageBypass;
             baseScale = c.baseScale;
             baseScaleOverAir = c.baseScaleOverAir;
+            baseScaleUnderFeet = c.baseScaleUnderFeet;
             damageKnockback = c.damageKnockback;
             knockbackTargets = c.knockbackTargets;
             pushEye = c.pushEye;
@@ -174,6 +180,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         public Builder damageBypass(Bypass v) { damageBypass = v; return this; }
         public Builder baseScale(RadialScale v) { baseScale = v; return this; }
         public Builder baseScaleOverAir(RadialScale v) { baseScaleOverAir = v; return this; }
+        public Builder baseScaleUnderFeet(RadialScale v) { baseScaleUnderFeet = v; return this; }
         public Builder damageKnockback(KnockbackConfig v) { damageKnockback = v; return this; }
         public Builder knockbackTargets(Predicate<Entity> v) { knockbackTargets = v; return this; }
         public Builder pushEye(Function<Entity, Double> v) { pushEye = v; return this; }

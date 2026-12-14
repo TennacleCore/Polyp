@@ -363,7 +363,7 @@ public final class ExplosionSystem implements MechanicsModule {
                                       Map<Player, Vec> packetPush, Consumer<Runnable> velocitySends) {
         if (knockback != null && resolved.baseKnockback() > 0.0) {
             // Hypixel: radial base (toward feet+baseHeight) + push as one velocity; the explosion packet stays motion-less
-            Vec base = radialBase(player.getPosition(), center, resolved.baseKnockback(), resolved.baseHeight(), baseScale(player, resolved));
+            Vec base = radialBase(player.getPosition(), center, resolved.baseKnockback(), resolved.baseHeight(), baseScale(player, center, resolved));
             Vec velocity = perSecond(push != null ? base.add(push) : base);
             velocitySends.accept(() -> knockback.deliver(player, velocity));
         } else if (push != null) {
@@ -399,12 +399,14 @@ public final class ExplosionSystem implements MechanicsModule {
     }
 
     // read before the blast clears blocks: a ladder it breaks under the feet still counts
-    private static RadialScale baseScale(Player player, ResolvedExplosionConfig resolved) {
-        RadialScale overAir = resolved.baseScaleOverAir();
-        if (overAir == null) return resolved.baseScale();
+    private static RadialScale baseScale(Player player, Point center, ResolvedExplosionConfig resolved) {
+        RadialScale overAir = resolved.baseScaleOverAir(), underFeet = resolved.baseScaleUnderFeet();
+        if (overAir == null && underFeet == null) return resolved.baseScale();
         Point feet = player.getPosition(); // the feet's center, not the box
-        return MechanicsWorld.of(player).getBlock(feet.blockX(), feet.blockY() - 1, feet.blockZ()).air()
-                ? overAir : resolved.baseScale();
+        if (MechanicsWorld.of(player).getBlock(feet.blockX(), feet.blockY() - 1, feet.blockZ()).air()) {
+            return overAir != null ? overAir : resolved.baseScale();
+        }
+        return underFeet != null && center.y() < feet.y() ? underFeet : resolved.baseScale();
     }
 
     private void applyDamage(@Nullable Entity source, Point center, List<ExplosionEvent.Target> targets, @Nullable Bypass bypass) {
