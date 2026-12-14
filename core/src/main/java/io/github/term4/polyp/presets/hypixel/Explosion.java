@@ -28,8 +28,8 @@ public final class Explosion {
     // capture: a block-ahead throw pushes back 0.64 horizontal (0.8× base), not the 0.8 the up-axis uses
     private static final double BASE_HORIZONTAL_SCALE = 0.8;
     private static final double BASE_HEIGHT = 1.0;
-    // capture 2026-12-13: a blast below the feet lifts 0.4, not 0.8, while over air
-    private static final double BASE_UNDER_FEET_SCALE = 0.5;
+    // ladder drills 2026-12-14: over air, half the base vertically either way and all of it sideways
+    private static final RadialScale BASE_SCALE_OVER_AIR = RadialScale.builder().up(0.5).down(0.5).build();
     // weaker impacts deal no explosion KB - only the projectile KB lands
     private static final double KB_IMPACT_FLOOR = 0.435;
     private static final double FLAT_DAMAGE = 2.0;
@@ -57,15 +57,13 @@ public final class Explosion {
     public static ExplosionConfig config() {
         return ExplosionConfig.builder(Vanilla18.explosion())
                 .baseKnockback(BASE).baseHeight(BASE_HEIGHT)
-                .baseScale(RadialScale.builder().down(BASE_DOWNWARD_SCALE).horizontal(BASE_HORIZONTAL_SCALE)
-                        .upUnderFeet(BASE_UNDER_FEET_SCALE).build())
+                .baseScale(RadialScale.builder().down(BASE_DOWNWARD_SCALE).horizontal(BASE_HORIZONTAL_SCALE).build())
+                .baseScaleOverAir(BASE_SCALE_OVER_AIR)
                 .knockbackImpactFloor(KB_IMPACT_FLOOR)
                 .damageModel(DamageModel.flat(FLAT_DAMAGE)).damageBypass(Bypass.builder().armor(true).build())
                 .exposure(ExplosionExposure.Rays.LEGACY_1_8_FULL_CUBE) // Hypixel gates off-flat blasts (full-cube), unlike singleplayer 1.8
                 // capture 2026-12-13: on a pillar edge 42/45 rays (0.933), the edge samples shadowed by the top block
                 .exposureGrid(ExplosionExposure.Grid.EDGE)
-                // ladder drill 2026-12-14, 23/23: a ladder under the feet keeps 0.8 at the same depth that gives 0.4 over air
-                .underFeetOverAir(true)
                 // Hypixel fireballs light fire ONLY where a block was broken - never on intact ground (observed in-game)
                 .fireScope(ExplosionConfig.FireScope.BROKEN)
                 .blockBreaking(BLOCK_BREAKING)

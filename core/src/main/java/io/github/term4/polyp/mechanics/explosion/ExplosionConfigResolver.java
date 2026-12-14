@@ -56,6 +56,7 @@ public final class ExplosionConfigResolver {
                 FieldValue.resolve(cfg != null ? cfg.baseKnockback : null, ctx, 0.0),
                 FieldValue.resolve(cfg != null ? cfg.baseHeight : null, ctx, 1.0),
                 cfg != null && cfg.baseScale != null ? cfg.baseScale : RadialScale.ISOTROPIC,
+                cfg != null ? cfg.baseScaleOverAir : null,
                 FieldValue.resolve(cfg != null ? cfg.exposure : null, ctx, ExplosionExposure.Rays.MODERN),
                 FieldValue.resolve(cfg != null ? cfg.knockbackImpactFloor : null, ctx),
                 FieldValue.resolve(cfg != null ? cfg.fire : null, ctx, false),
@@ -66,8 +67,7 @@ public final class ExplosionConfigResolver {
                 breaking,
                 FieldValue.resolve(cfg != null ? cfg.blockBreakDelayTicks : null, ctx, 0),
                 FieldValue.resolve(cfg != null ? cfg.exposureAfterBreak : null, ctx, false),
-                FieldValue.resolve(cfg != null ? cfg.exposureGrid : null, ctx, ExplosionExposure.Grid.CENTERED),
-                FieldValue.resolve(cfg != null ? cfg.underFeetOverAir : null, ctx, false));
+                FieldValue.resolve(cfg != null ? cfg.exposureGrid : null, ctx, ExplosionExposure.Grid.CENTERED));
     }
 
     /** Resolved explosion knobs. {@code power} is {@code null} when neither the call nor the config set one (the system defaults it). */
@@ -84,6 +84,7 @@ public final class ExplosionConfigResolver {
             double baseKnockback,
             double baseHeight,
             RadialScale baseScale,
+            @Nullable RadialScale baseScaleOverAir,
             ExplosionExposure.Rays exposure,
             @Nullable Double knockbackImpactFloor,
             boolean fire,
@@ -94,7 +95,6 @@ public final class ExplosionConfigResolver {
             @Nullable BlockBreaking blockBreaking,
             int blockBreakDelayTicks,
             boolean exposureAfterBreak,
-            ExplosionExposure.Grid exposureGrid,
-            boolean underFeetOverAir
+            ExplosionExposure.Grid exposureGrid
     ) {}
 }

@@ -73,12 +73,12 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final FieldValue<ExplosionContext, Double> baseHeight;
     /** Per-direction scaling of the base; {@code null} = isotropic. */
     public final @Nullable RadialScale baseScale;
+    /** {@link #baseScale} while the block under the feet's center is air; {@code null} = {@link #baseScale} (Hypixel sets it). */
+    public final @Nullable RadialScale baseScaleOverAir;
     /** Line-of-sight exposure rays (default {@code MODERN}); 1.8 rays differ at block-edge shadows, {@code NONE} = full exposure. */
     public final FieldValue<ExplosionContext, ExplosionExposure.Rays> exposure;
     /** Where the exposure samples sit on the box; default {@code CENTERED} (1.8+), {@code EDGE} = 1.7's (Hypixel). */
     public final FieldValue<ExplosionContext, ExplosionExposure.Grid> exposureGrid;
-    /** {@link RadialScale#upUnderFeet} only while the block under the feet is air; a block there keeps {@code up} (Hypixel). */
-    public final FieldValue<ExplosionContext, Boolean> underFeetOverAir;
     /** Hypixel KB gate: below this falloff {@link ExplosionCalculator#impact impact}, no explosion KB (only the projectile KB). {@code null} = no gate; Hypixel ≈ 0.435. */
     public final FieldValue<ExplosionContext, Double> knockbackImpactFloor;
     /** Carried on {@code ExplosionEvent} for a block/fire listener; the library itself never sets fire. */
@@ -111,9 +111,9 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         baseKnockback = b.baseKnockback;
         baseHeight = b.baseHeight;
         baseScale = b.baseScale;
+        baseScaleOverAir = b.baseScaleOverAir;
         exposure = b.exposure;
         exposureGrid = b.exposureGrid;
-        underFeetOverAir = b.underFeetOverAir;
         knockbackImpactFloor = b.knockbackImpactFloor;
         fire = b.fire;
         exposureAfterBreak = b.exposureAfterBreak;
@@ -131,6 +131,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
                 .subConfig(subConfig != null ? subConfig : base.subConfig)
                 .damageBypass(damageBypass != null ? damageBypass : base.damageBypass)
                 .baseScale(baseScale != null ? baseScale : base.baseScale)
+                .baseScaleOverAir(baseScaleOverAir != null ? baseScaleOverAir : base.baseScaleOverAir)
                 .damageKnockback(damageKnockback != null ? damageKnockback : base.damageKnockback)
                 .knockbackTargets(knockbackTargets != null ? knockbackTargets : base.knockbackTargets)
                 .pushEye(pushEye != null ? pushEye : base.pushEye)
@@ -151,6 +152,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         private Function<ExplosionContext, ExplosionConfig> subConfig;
         private Bypass damageBypass;
         private RadialScale baseScale;
+        private RadialScale baseScaleOverAir;
         private KnockbackConfig damageKnockback;
         private Predicate<Entity> knockbackTargets;
         private Function<Entity, Double> pushEye;
@@ -162,6 +164,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
             subConfig = c.subConfig;
             damageBypass = c.damageBypass;
             baseScale = c.baseScale;
+            baseScaleOverAir = c.baseScaleOverAir;
             damageKnockback = c.damageKnockback;
             knockbackTargets = c.knockbackTargets;
             pushEye = c.pushEye;
@@ -170,6 +173,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         public Builder subConfig(Function<ExplosionContext, ExplosionConfig> fn) { subConfig = fn; return this; }
         public Builder damageBypass(Bypass v) { damageBypass = v; return this; }
         public Builder baseScale(RadialScale v) { baseScale = v; return this; }
+        public Builder baseScaleOverAir(RadialScale v) { baseScaleOverAir = v; return this; }
         public Builder damageKnockback(KnockbackConfig v) { damageKnockback = v; return this; }
         public Builder knockbackTargets(Predicate<Entity> v) { knockbackTargets = v; return this; }
         public Builder pushEye(Function<Entity, Double> v) { pushEye = v; return this; }

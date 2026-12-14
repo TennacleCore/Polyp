@@ -363,8 +363,7 @@ public final class ExplosionSystem implements MechanicsModule {
                                       Map<Player, Vec> packetPush, Consumer<Runnable> velocitySends) {
         if (knockback != null && resolved.baseKnockback() > 0.0) {
             // Hypixel: radial base (toward feet+baseHeight) + push as one velocity; the explosion packet stays motion-less
-            Vec base = radialBase(player.getPosition(), center, resolved.baseKnockback(), resolved.baseHeight(), resolved.baseScale(),
-                    underFeet(player, center, resolved.underFeetOverAir()));
+            Vec base = radialBase(player.getPosition(), center, resolved.baseKnockback(), resolved.baseHeight(), baseScale(player, resolved));
             Vec velocity = perSecond(push != null ? base.add(push) : base);
             velocitySends.accept(() -> knockback.deliver(player, velocity));
         } else if (push != null) {
@@ -393,18 +392,19 @@ public final class ExplosionSystem implements MechanicsModule {
     }
 
     /** Radial base toward {@code height} above {@code position} (the entity's feet), ×{@code magnitude}, per-axis-shaped by {@code scale}. */
-    private static Vec radialBase(Point position, Point center, double magnitude, double height, RadialScale scale, boolean underFeet) {
+    private static Vec radialBase(Point position, Point center, double magnitude, double height, RadialScale scale) {
         Point body = position.add(0, height, 0);
         Vec u = Directions.unit3D(body.x() - center.x(), body.y() - center.y(), body.z() - center.z(), 1.0e-7);
-        return u == null ? Vec.ZERO : scale.apply(magnitude, u, underFeet);
+        return u == null ? Vec.ZERO : scale.apply(magnitude, u);
     }
 
-    private static boolean underFeet(Player player, Point center, boolean overAirOnly) {
-        Point feet = player.getPosition();
-        if (center.y() >= feet.y()) return false;
-        // under the feet's center, not the box
-        return !overAirOnly || MechanicsWorld.of(player)
-                .getBlock(feet.blockX(), feet.blockY() - 1, feet.blockZ()).air();
+    // read before the blast clears blocks: a ladder it breaks under the feet still counts
+    private static RadialScale baseScale(Player player, ResolvedExplosionConfig resolved) {
+        RadialScale overAir = resolved.baseScaleOverAir();
+        if (overAir == null) return resolved.baseScale();
+        Point feet = player.getPosition(); // the feet's center, not the box
+        return MechanicsWorld.of(player).getBlock(feet.blockX(), feet.blockY() - 1, feet.blockZ()).air()
+                ? overAir : resolved.baseScale();
     }
 
     private void applyDamage(@Nullable Entity source, Point center, List<ExplosionEvent.Target> targets, @Nullable Bypass bypass) {

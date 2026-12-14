@@ -30,15 +30,6 @@ class RadialScaleTest {
     }
 
     @Test
-    void underFeetOnlyScalesUp() {
-        RadialScale s = RadialScale.builder().down(0.4).upUnderFeet(0.5).build();
-        assertEquals(0.5, s.apply(1.0, new Vec(0, 1, 0), true).y(), 1e-9);
-        assertEquals(1.0, s.apply(1.0, new Vec(0, 1, 0), false).y(), 1e-9);
-        assertEquals(-0.4, s.apply(1.0, new Vec(0, -1, 0), true).y(), 1e-9);
-        assertEquals(1.0, s.apply(1.0, new Vec(1, 0, 0), true).x(), 1e-9);
-    }
-
-    @Test
     void axisOverridesHorizontalOverridesBase() {
         // +x explicit, -x falls to horizontal, +z/-z fall to horizontal, y falls to base
         RadialScale s = RadialScale.builder().base(2.0).horizontal(0.5).plusX(0.3).build();

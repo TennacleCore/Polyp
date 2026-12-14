@@ -20,6 +20,11 @@ class HypixelBlastTest extends HeadlessServerTest {
         return wireY(Explosion.config(), new Pos(8.5, feetY, 8.5), new Pos(8.5, centerY, 8.5), false, tag);
     }
 
+    // the capture's ground, top at y 70
+    private static void floor(Instance inst) {
+        for (int x = 6; x <= 10; x++) for (int z = 6; z <= 10; z++) inst.setBlock(x, 69, z, Block.STONE);
+    }
+
     // the capture's 3-tall wool pillar, here glass, one block west of the victim's column
     private static int wireY(ExplosionConfig config, Pos feet, Pos center, boolean pillar, String tag) {
         return wireY(config, feet, center, pillar, false, tag);
@@ -27,6 +32,7 @@ class HypixelBlastTest extends HeadlessServerTest {
 
     private static int wireY(ExplosionConfig config, Pos feet, Pos center, boolean pillar, boolean ladder, String tag) {
         Instance inst = flatInstance(MechanicsProfile.builder().set(MechanicsKeys.EXPLOSION, config).build());
+        floor(inst);
         if (pillar) for (int y = 70; y <= 72; y++) inst.setBlock(7, y, 8, Block.GLASS);
         if (ladder) inst.setBlock(8, 70, 8, Block.LADDER);
         FakePlayer victim = FakePlayer.connect(inst, feet, "Hb" + tag);
@@ -79,6 +85,40 @@ class HypixelBlastTest extends HeadlessServerTest {
     void airUnderFeetHalves() {
         assertEquals(10189, wireY(Explosion.config(), new Pos(8.21388090905306, 71.28374786423342, 8.18817443291371),
                 new Pos(8.21388244628906, 70.77874755859375, 8.211734771728516), false, false, "a"), 1);
+    }
+
+    // hanging on a ladder off an end stone wall, the blast on a pillar beside (y down 2)
+    private static int[] hanging(Pos feet, Pos center, boolean ladderUnder, String tag) {
+        Instance inst = flatInstance(MechanicsProfile.builder().set(MechanicsKeys.EXPLOSION, Explosion.config()).build());
+        floor(inst);
+        for (int y = 70; y <= 71; y++) inst.setBlock(8, y, 7, Block.END_STONE);
+        inst.setBlock(8, 71, 8, Block.LADDER);
+        if (ladderUnder) inst.setBlock(8, 70, 8, Block.LADDER);
+        FakePlayer victim = FakePlayer.connect(inst, feet, "Hh" + tag);
+        try {
+            victim.sent.clear();
+            new ExplosionSystem(polyp, null).explode(inst, center, 2.0f, null);
+            var v = victim.sent(EntityVelocityPacket.class).getFirst().velocity();
+            return new int[]{(int) Math.round(v.x() * 8000), (int) Math.round(v.y() * 8000), (int) Math.round(v.z() * 8000)};
+        } finally {
+            victim.player.remove();
+        }
+    }
+
+    private static void assertWire(int[] want, int[] got) {
+        for (int i = 0; i < 3; i++) assertEquals(want[i], got[i], 1, "axis " + i);
+    }
+
+    @Test
+    void aboveTheFeetOverAir() {
+        assertWire(new int[]{-7943, -846, -4162}, hanging(new Pos(8.35326066708302, 71.24918707874468, 8.95027479298477),
+                new Pos(10.16403198242188, 72.83956909179688, 9.899261474609375), false, "o"));
+    }
+
+    @Test
+    void aboveTheFeetOverLadder() {
+        assertWire(new int[]{-8992, -504, -264}, hanging(new Pos(8.14379545909505, 71.52123508628253, 8.43535375781357),
+                new Pos(9.14165496826172, 73.0027847290039, 8.4647331237793), true, "d"));
     }
 
     @Test

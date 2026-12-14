@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
  * resolves specific ({@link #plusX} …) → {@link #horizontal} (X/Z only) → {@link #base} (default 1.0 = isotropic).
  */
 public record RadialScale(double base, @Nullable Double horizontal,
-                          @Nullable Double up, @Nullable Double down, @Nullable Double upUnderFeet,
+                          @Nullable Double up, @Nullable Double down,
                           @Nullable Double plusX, @Nullable Double minusX,
                           @Nullable Double plusZ, @Nullable Double minusZ) {
 
@@ -16,19 +16,9 @@ public record RadialScale(double base, @Nullable Double horizontal,
 
     /** {@code magnitude ×} the per-axis directional factor {@code ×} the unit component. */
     public Vec apply(double magnitude, Vec unit) {
-        return apply(magnitude, unit, false);
-    }
-
-    /** As {@link #apply(double, Vec)}; {@code underFeet}: the blast is below the entity's feet. */
-    public Vec apply(double magnitude, Vec unit, boolean underFeet) {
         return new Vec(magnitude * horizontal(plusX, minusX, unit.x()) * unit.x(),
-                magnitude * vertical(unit.y(), underFeet) * unit.y(),
+                magnitude * or(unit.y() < 0 ? down : up) * unit.y(),
                 magnitude * horizontal(plusZ, minusZ, unit.z()) * unit.z());
-    }
-
-    private double vertical(double y, boolean underFeet) {
-        if (y < 0) return or(down);
-        return underFeet && upUnderFeet != null ? upUnderFeet : or(up);
     }
 
     private double horizontal(@Nullable Double plus, @Nullable Double minus, double c) {
@@ -42,19 +32,17 @@ public record RadialScale(double base, @Nullable Double horizontal,
 
     public static final class Builder {
         private double base = 1.0;
-        private Double horizontal, up, down, upUnderFeet, plusX, minusX, plusZ, minusZ;
+        private Double horizontal, up, down, plusX, minusX, plusZ, minusZ;
 
         public Builder base(double v) { base = v; return this; }
         public Builder horizontal(double v) { horizontal = v; return this; }
         public Builder up(double v) { up = v; return this; }
         public Builder down(double v) { down = v; return this; }
-        /** Up factor for a blast below the feet; unset = {@link #up}. */
-        public Builder upUnderFeet(double v) { upUnderFeet = v; return this; }
         public Builder plusX(double v) { plusX = v; return this; }
         public Builder minusX(double v) { minusX = v; return this; }
         public Builder plusZ(double v) { plusZ = v; return this; }
         public Builder minusZ(double v) { minusZ = v; return this; }
 
-        public RadialScale build() { return new RadialScale(base, horizontal, up, down, upUnderFeet, plusX, minusX, plusZ, minusZ); }
+        public RadialScale build() { return new RadialScale(base, horizontal, up, down, plusX, minusX, plusZ, minusZ); }
     }
 }
