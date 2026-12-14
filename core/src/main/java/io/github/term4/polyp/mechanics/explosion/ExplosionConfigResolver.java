@@ -66,7 +66,8 @@ public final class ExplosionConfigResolver {
                 breaking,
                 FieldValue.resolve(cfg != null ? cfg.blockBreakDelayTicks : null, ctx, 0),
                 FieldValue.resolve(cfg != null ? cfg.exposureAfterBreak : null, ctx, false),
-                FieldValue.resolve(cfg != null ? cfg.exposureGrid : null, ctx, ExplosionExposure.Grid.CENTERED));
+                FieldValue.resolve(cfg != null ? cfg.exposureGrid : null, ctx, ExplosionExposure.Grid.CENTERED),
+                FieldValue.resolve(cfg != null ? cfg.underFeetOverAir : null, ctx, false));
     }
 
     /** Resolved explosion knobs. {@code power} is {@code null} when neither the call nor the config set one (the system defaults it). */
@@ -93,6 +94,7 @@ public final class ExplosionConfigResolver {
             @Nullable BlockBreaking blockBreaking,
             int blockBreakDelayTicks,
             boolean exposureAfterBreak,
-            ExplosionExposure.Grid exposureGrid
+            ExplosionExposure.Grid exposureGrid,
+            boolean underFeetOverAir
     ) {}
 }

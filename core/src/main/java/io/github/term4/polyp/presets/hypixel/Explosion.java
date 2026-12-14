@@ -28,7 +28,7 @@ public final class Explosion {
     // capture: a block-ahead throw pushes back 0.64 horizontal (0.8× base), not the 0.8 the up-axis uses
     private static final double BASE_HORIZONTAL_SCALE = 0.8;
     private static final double BASE_HEIGHT = 1.0;
-    // capture 2026-12-13: a blast below the feet lifts 0.4, not 0.8 (13 of 14 jump-then-throw blasts)
+    // capture 2026-12-13: a blast below the feet lifts 0.4, not 0.8, while over air
     private static final double BASE_UNDER_FEET_SCALE = 0.5;
     // weaker impacts deal no explosion KB - only the projectile KB lands
     private static final double KB_IMPACT_FLOOR = 0.435;
@@ -64,6 +64,8 @@ public final class Explosion {
                 .exposure(ExplosionExposure.Rays.LEGACY_1_8_FULL_CUBE) // Hypixel gates off-flat blasts (full-cube), unlike singleplayer 1.8
                 // capture 2026-12-13: on a pillar edge 42/45 rays (0.933), the edge samples shadowed by the top block
                 .exposureGrid(ExplosionExposure.Grid.EDGE)
+                // ladder drill 2026-12-14, 23/23: a ladder under the feet keeps 0.8 at the same depth that gives 0.4 over air
+                .underFeetOverAir(true)
                 // Hypixel fireballs light fire ONLY where a block was broken - never on intact ground (observed in-game)
                 .fireScope(ExplosionConfig.FireScope.BROKEN)
                 .blockBreaking(BLOCK_BREAKING)

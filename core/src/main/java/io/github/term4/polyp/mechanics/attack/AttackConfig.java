@@ -56,6 +56,8 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     public final @Nullable FieldValue<AttackContext, Integer> deadHitTicks;
     /** 1.8's use-entity gate on top of reach: feet within 6 blocks with the eyes in sight, else 3. 26.1 dropped it. */
     public final FieldValue<AttackContext, Boolean> legacySightGate;
+    /** No crit while the ground is within the attacker's last fall step (Hypixel). */
+    public final FieldValue<AttackContext, Boolean> critStepGate;
 
     private AttackConfig(Builder b) {
         super(b.subConfig);
@@ -68,6 +70,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         reachPadding = b.reachPadding;
         deadHitTicks = b.deadHitTicks;
         legacySightGate = b.legacySightGate;
+        critStepGate = b.critStepGate;
     }
 
     /** Merges this config over base. */
@@ -104,6 +107,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
             reachPadding = FieldValue.constant(VANILLA_REACH_PADDING);
             deadHitTicks = FieldValue.constant(PAPER_DEAD_HIT_TICKS);
             legacySightGate = FieldValue.constant(false);
+            critStepGate = FieldValue.constant(false);
         }
 
         Builder(AttackConfig c) {

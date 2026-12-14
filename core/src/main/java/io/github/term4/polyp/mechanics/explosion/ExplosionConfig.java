@@ -77,6 +77,8 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final FieldValue<ExplosionContext, ExplosionExposure.Rays> exposure;
     /** Where the exposure samples sit on the box; default {@code CENTERED} (1.8+), {@code EDGE} = 1.7's (Hypixel). */
     public final FieldValue<ExplosionContext, ExplosionExposure.Grid> exposureGrid;
+    /** {@link RadialScale#upUnderFeet} only while the block under the feet is air; a block there keeps {@code up} (Hypixel). */
+    public final FieldValue<ExplosionContext, Boolean> underFeetOverAir;
     /** Hypixel KB gate: below this falloff {@link ExplosionCalculator#impact impact}, no explosion KB (only the projectile KB). {@code null} = no gate; Hypixel ≈ 0.435. */
     public final FieldValue<ExplosionContext, Double> knockbackImpactFloor;
     /** Carried on {@code ExplosionEvent} for a block/fire listener; the library itself never sets fire. */
@@ -111,6 +113,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         baseScale = b.baseScale;
         exposure = b.exposure;
         exposureGrid = b.exposureGrid;
+        underFeetOverAir = b.underFeetOverAir;
         knockbackImpactFloor = b.knockbackImpactFloor;
         fire = b.fire;
         exposureAfterBreak = b.exposureAfterBreak;

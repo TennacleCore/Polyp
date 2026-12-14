@@ -89,7 +89,13 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
     public boolean critical() {
         if (overrideCritical != null) return overrideCritical;
         CriticalRule rule = resolvedConfig().criticalRule();
-        return rule != null && rule.isCritical(this);
+        return rule != null && rule.isCritical(this) && !(resolvedConfig().critStepGate() && attackerLandsWithinStep());
+    }
+
+    /** The ground lies within the attacker's last move's fall. */
+    public boolean attackerLandsWithinStep() {
+        double dy = MotionTracker.positionDelta(attacker()).y();
+        return dy < 0 && MotionTracker.groundWithin(attacker(), -dy);
     }
 
     /** The attacking item: {@link #overrideItem(ItemStack) override} else the attacker's main hand. */

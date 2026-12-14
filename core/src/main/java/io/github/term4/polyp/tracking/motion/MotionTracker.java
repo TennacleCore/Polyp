@@ -901,6 +901,11 @@ public final class MotionTracker implements Tracker {
         return vy;
     }
 
+    /** The entity's box, dropped {@code depth}, meets the ground. Runs a collision sweep. */
+    public static boolean groundWithin(Entity entity, double depth) {
+        return entity.getInstance() != null && probe(entity, new Vec(0, -depth, 0)).isOnGround();
+    }
+
     /** Airborne and descending; a fluid/web/ladder is not free fall. */
     public static boolean isFalling(@Nullable Entity entity) {
         if (entity == null) return false;

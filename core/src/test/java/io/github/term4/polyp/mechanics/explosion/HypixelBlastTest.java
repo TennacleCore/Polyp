@@ -22,8 +22,13 @@ class HypixelBlastTest extends HeadlessServerTest {
 
     // the capture's 3-tall wool pillar, here glass, one block west of the victim's column
     private static int wireY(ExplosionConfig config, Pos feet, Pos center, boolean pillar, String tag) {
+        return wireY(config, feet, center, pillar, false, tag);
+    }
+
+    private static int wireY(ExplosionConfig config, Pos feet, Pos center, boolean pillar, boolean ladder, String tag) {
         Instance inst = flatInstance(MechanicsProfile.builder().set(MechanicsKeys.EXPLOSION, config).build());
         if (pillar) for (int y = 70; y <= 72; y++) inst.setBlock(7, y, 8, Block.GLASS);
+        if (ladder) inst.setBlock(8, 70, 8, Block.LADDER);
         FakePlayer victim = FakePlayer.connect(inst, feet, "Hb" + tag);
         try {
             victim.sent.clear();
@@ -61,6 +66,19 @@ class HypixelBlastTest extends HeadlessServerTest {
     @Test
     void pillarEdgeShadowsEdgeRays() {
         assertEquals(5736, wireY(Explosion.config(), PILLAR_EDGE, BESIDE_PILLAR, true, "p"), 1);
+    }
+
+    // ladder drill 2026-12-14 (y down 9): the same depth, a ladder under the feet vs blown away
+    @Test
+    void ladderUnderFeetKeepsFull() {
+        assertEquals(13389, wireY(Explosion.config(), new Pos(8.38147946977803, 71.29751718636449, 8.41977110734758),
+                new Pos(8.38147735595703, 70.79251861572266, 8.419769287109375), false, true, "l"), 1);
+    }
+
+    @Test
+    void airUnderFeetHalves() {
+        assertEquals(10189, wireY(Explosion.config(), new Pos(8.21388090905306, 71.28374786423342, 8.18817443291371),
+                new Pos(8.21388244628906, 70.77874755859375, 8.211734771728516), false, false, "a"), 1);
     }
 
     @Test

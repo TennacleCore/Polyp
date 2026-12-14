@@ -363,7 +363,8 @@ public final class ExplosionSystem implements MechanicsModule {
                                       Map<Player, Vec> packetPush, Consumer<Runnable> velocitySends) {
         if (knockback != null && resolved.baseKnockback() > 0.0) {
             // Hypixel: radial base (toward feet+baseHeight) + push as one velocity; the explosion packet stays motion-less
-            Vec base = radialBase(player.getPosition(), center, resolved.baseKnockback(), resolved.baseHeight(), resolved.baseScale());
+            Vec base = radialBase(player.getPosition(), center, resolved.baseKnockback(), resolved.baseHeight(), resolved.baseScale(),
+                    underFeet(player, center, resolved.underFeetOverAir()));
             Vec velocity = perSecond(push != null ? base.add(push) : base);
             velocitySends.accept(() -> knockback.deliver(player, velocity));
         } else if (push != null) {
@@ -392,10 +393,18 @@ public final class ExplosionSystem implements MechanicsModule {
     }
 
     /** Radial base toward {@code height} above {@code position} (the entity's feet), ×{@code magnitude}, per-axis-shaped by {@code scale}. */
-    private static Vec radialBase(Point position, Point center, double magnitude, double height, RadialScale scale) {
+    private static Vec radialBase(Point position, Point center, double magnitude, double height, RadialScale scale, boolean underFeet) {
         Point body = position.add(0, height, 0);
         Vec u = Directions.unit3D(body.x() - center.x(), body.y() - center.y(), body.z() - center.z(), 1.0e-7);
-        return u == null ? Vec.ZERO : scale.apply(magnitude, u, center.y() < position.y());
+        return u == null ? Vec.ZERO : scale.apply(magnitude, u, underFeet);
+    }
+
+    private static boolean underFeet(Player player, Point center, boolean overAirOnly) {
+        Point feet = player.getPosition();
+        if (center.y() >= feet.y()) return false;
+        // under the feet's center, not the box
+        return !overAirOnly || MechanicsWorld.of(player)
+                .getBlock(feet.blockX(), feet.blockY() - 1, feet.blockZ()).air();
     }
 
     private void applyDamage(@Nullable Entity source, Point center, List<ExplosionEvent.Target> targets, @Nullable Bypass bypass) {
