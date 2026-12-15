@@ -30,7 +30,7 @@ class InputOrderTest extends HeadlessServerTest {
                 .set(MechanicsKeys.PLAYER, PlayerConfig.builder().inputOrder(order).build()).build());
         FakePlayer p = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), name);
         // Minestom drops moves until the spawn teleport is confirmed
-        p.player.addPacketToQueue(new ClientTeleportConfirmPacket(p.player.getLastSentTeleportId()));
+        p.player.addPacketToQueue(new ClientTeleportConfirmPacket(p.player.getLastSentTeleportId(), p.player.getPosition()));
         return p;
     }
 

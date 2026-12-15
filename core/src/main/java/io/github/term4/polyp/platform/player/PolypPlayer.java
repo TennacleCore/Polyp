@@ -140,8 +140,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
 
     public PolypPlayer(PlayerConnection connection, GameProfile gameProfile) {
         super(connection, gameProfile);
-        // 26.4 relays a client swing by sending SwingAnimationPacket after PlayerHandAnimationEvent, bypassing
-        // swingHand entirely - the gate cancels that event; server swings are gated in swingHand below
+        // a client punch relays straight from the event, never through swingHand
         if (eventNode() != null) eventNode().addListener(PlayerHandAnimationEvent.class, e -> {
             if (!swingAccepted()) e.setCancelled(true);
         });
@@ -167,7 +166,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     // Minestom's own queue is private: held here so a tick's batch can be ranked (InputOrder)
-    private final ArrayBlockingQueue<ClientPacket> inbox = new ArrayBlockingQueue<>(ServerFlag.PLAYER_PACKET_QUEUE_SIZE);
+    private final ArrayBlockingQueue<ClientPacket> inbox = new ArrayBlockingQueue<>(ServerProperties.PLAYER_PACKET_QUEUE_SIZE.get());
     private volatile @Nullable InputOrder inputOrder;
     private boolean updating;
     private long drainedTick = -1;
@@ -216,8 +215,8 @@ public class PolypPlayer extends Player implements ExternallyTickable {
 
     private void drainInbox() {
         if (inbox.isEmpty()) return;
-        List<ClientPacket> batch = new ArrayList<>(Math.min(inbox.size(), ServerFlag.PLAYER_PACKET_PER_TICK));
-        inbox.drainTo(batch, ServerFlag.PLAYER_PACKET_PER_TICK);
+        List<ClientPacket> batch = new ArrayList<>(Math.min(inbox.size(), ServerProperties.PLAYER_PACKET_PER_TICK.get()));
+        inbox.drainTo(batch, ServerProperties.PLAYER_PACKET_PER_TICK.get());
         InputOrder order = inputOrder;
         var rank = order != null ? order.rank() : null;
         if (rank != null) batch.sort(java.util.Comparator.comparingInt(rank)); // stable: arrival order within a rank
@@ -238,8 +237,6 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         track();
     }
 
-    // 26.4 removed swingMainHand(boolean)/swingOffHand(boolean): swingMainHand()/swingOffHand() now funnel
-    // through swingHand(hand, animation), so the gate sits here (the client relay is gated via the event above)
     @Override public void swingHand(PlayerHand hand, SwingAnimation animation) {
         if (swingAccepted()) super.swingHand(hand, animation);
     }
