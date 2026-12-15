@@ -522,9 +522,9 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         Entity source = snap.source();
         Damage damage = new Damage(type.minecraftType(), source, source, snap.point(), amount);
         living.sendPacketToViewersAndSelf(new DamageEventPacket(
-                living.getEntityId(), damage.getTypeId(),
-                source == null ? 0 : source.getEntityId() + 1,
-                source == null ? 0 : source.getEntityId() + 1,
+                living.getEntityId(), damage.getType(),
+                source == null ? null : source.getEntityId(),
+                source == null ? null : source.getEntityId(),
                 damage.getSourcePosition()));
         SoundEvent sound = damage.getSound(living);
         if (sound == null) return;
