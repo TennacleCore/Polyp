@@ -18,13 +18,12 @@ import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
-import net.minestom.server.entity.PlayerHand;
 import net.kyori.adventure.sound.Sound;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.sound.SoundEvent;
 import net.minestom.server.network.ConnectionState;
 import net.minestom.server.network.packet.client.common.ClientPongPacket;
-import net.minestom.server.network.packet.client.play.ClientAnimationPacket;
+import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionStatusPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
@@ -79,7 +78,7 @@ class HitHoldTest extends HeadlessServerTest {
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 10.5), "Hv" + tag);
         victim.player.setHealth(20f);
         if (before == Before.SILENT) Thread.sleep(SILENT_MS);
-        else victim.player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
+        else victim.player.addPacketToQueue(new ClientPunchPacket());
         attacker.sent.clear();
         victim.sent.clear();
         polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, victim.player, null));
@@ -269,7 +268,7 @@ class HitHoldTest extends HeadlessServerTest {
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "HvGen");
         try {
             victim.player.setHealth(20f);
-            victim.player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
+            victim.player.addPacketToQueue(new ClientPunchPacket());
             victim.sent.clear();
             services.damage().apply(DamageSnapshot.of(victim.player, GenericDamage.INSTANCE).withAmount(2f));
             assertTrue(victim.sent(UpdateHealthPacket.class).isEmpty(), "held");
@@ -289,7 +288,7 @@ class HitHoldTest extends HeadlessServerTest {
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "HvBlast");
         try {
             victim.player.setHealth(20f);
-            victim.player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
+            victim.player.addPacketToQueue(new ClientPunchPacket());
             victim.sent.clear();
             new ExplosionSystem(polyp, null).explode(inst, new Pos(10.5, 64.5, 8.5), 2.0f, null);
             assertEquals(1, victim.sent(ExplosionPacket.class).size(), "the blast at once");

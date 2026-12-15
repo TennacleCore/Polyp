@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class ItemNbtTest extends HeadlessServerTest {
 
     private static ItemStack enchantedSword() {
-        RegistryKey<Enchantment> sharp = RegistryKey.unsafeOf(Sharpness.KEY);
+        RegistryKey<Enchantment> sharp = RegistryKey.of(Sharpness.KEY);
         return ItemStack.of(Material.DIAMOND_SWORD).with(DataComponents.ENCHANTMENTS, new EnchantmentList(sharp, 3));
     }
 

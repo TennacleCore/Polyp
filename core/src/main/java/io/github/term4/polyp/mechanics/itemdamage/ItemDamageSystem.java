@@ -18,6 +18,9 @@ import net.minestom.server.event.EventNode;
 import net.minestom.server.item.Material;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.item.component.DamageResistant;
+import net.minestom.server.MinecraftServer;
+import net.minestom.server.registry.Holder;
+import net.minestom.server.registry.Registry;
 import net.minestom.server.registry.RegistryKey;
 import net.minestom.server.entity.damage.DamageType;
 import net.minestom.server.tag.Tag;
@@ -191,9 +194,18 @@ public final class ItemDamageSystem implements MechanicsModule {
     /** 26.1 {@code ItemStack.canBeHurtBy}: the stack's {@code damage_resistant} tag covers this source's type. */
     private static boolean resistsByComponent(ItemEntity item, Key source) {
         DamageResistant resistant = item.getItemStack().get(DataComponents.DAMAGE_RESISTANT);
-        if (resistant == null) return false;
-        for (RegistryKey<DamageType> type : resistant.types()) {
-            if (sourceOf(type.key()).equals(source)) return true;
+        if (resistant == null || MinecraftServer.process() == null) return false;
+        // 26.4: the component holds a HolderSet (tag key or direct list), resolved through the damage-type registry
+        Registry<DamageType> registry = MinecraftServer.getRegistries().damageType();
+        Iterable<? extends Holder<DamageType>> types = resistant.types().resolve(registry);
+        if (types == null) return false;
+        for (Holder<DamageType> type : types) {
+            Key typeKey = type instanceof RegistryKey<DamageType> rk ? rk.key() : null;
+            if (typeKey == null && type.asValue() != null) {
+                RegistryKey<DamageType> rk = registry.getKey(type.asValue());
+                typeKey = rk != null ? rk.key() : null;
+            }
+            if (typeKey != null && sourceOf(typeKey).equals(source)) return true;
         }
         return false;
     }

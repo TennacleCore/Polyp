@@ -5,7 +5,7 @@ import io.github.term4.polyp.api.event.explosion.TntPrimeEvent;
 import io.github.term4.polyp.entity.PrimedTnt;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -34,7 +34,7 @@ class ExposureAfterBreakTest extends HeadlessServerTest {
             Point center = feet.add(1.0, -0.8, 0.0); // inside the neighbouring wool block, below the floor
             Vec before = tnt.getVelocity();
             explosion.explode(inst, center, 2.0f, null);
-            Vec perTick = tnt.getVelocity().sub(before).div(ServerFlag.SERVER_TICKS_PER_SECOND);
+            Vec perTick = tnt.getVelocity().sub(before).div(ServerProperties.SERVER_TICKS_PER_SECOND.get());
             return new Push(perTick, 1.0 - feet.distance(center) / 4.0);
         } finally {
             tnt.remove();

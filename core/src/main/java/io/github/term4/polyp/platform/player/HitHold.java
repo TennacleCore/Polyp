@@ -16,7 +16,7 @@ import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacke
 import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.network.packet.server.play.RespawnPacket;
 import net.minestom.server.network.packet.server.play.UpdateHealthPacket;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -52,7 +52,7 @@ public final class HitHold {
         }
     }
 
-    private static final int TICK_MS = 1000 / ServerFlag.SERVER_TICKS_PER_SECOND;
+    private static final int TICK_MS = 1000 / ServerProperties.SERVER_TICKS_PER_SECOND.get();
     private static final ThreadLocal<HitHold> OPEN = new ThreadLocal<>();
     // Minestom runs the whole tick in one burst, so a cutoff inside the tick needs its own clock
     private static final ScheduledExecutorService CUTOFF = Executors.newSingleThreadScheduledExecutor(

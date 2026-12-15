@@ -24,7 +24,7 @@ import io.github.term4.polyp.entity.PolypEntity;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import net.kyori.adventure.key.Key;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.collision.PhysicsResult;
@@ -56,7 +56,7 @@ import java.util.function.Predicate;
  */
 public abstract class MobEntity extends LivingEntity implements PolypEntity {
 
-    protected static final double TPS = ServerFlag.SERVER_TICKS_PER_SECOND;
+    protected static final double TPS = ServerProperties.SERVER_TICKS_PER_SECOND.get();
     private static final Aerodynamics COLLISION_ONLY = new Aerodynamics(0, 1, 1);
     private static final Predicate<LivingEntity> ANY = e -> true;
 

@@ -50,7 +50,7 @@ repositories {
 }
 
 dependencies {
-    val minestomVersion = "2026.08.28-26.2"
+    val minestomVersion = "2026.12.14a-26.4"
     compileOnly("net.minestom:minestom:$minestomVersion")
     compileOnly("org.slf4j:slf4j-api:2.0.18")
 }

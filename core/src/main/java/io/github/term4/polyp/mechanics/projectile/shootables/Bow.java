@@ -11,7 +11,7 @@ import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Infinity;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.item.Enchants;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.Event;
@@ -67,7 +67,7 @@ public final class Bow implements Shootable {
         if (!system.armed(arrowType.key(), p)) return;
         // the curve is resolved per shot, so a scoped profile (or a timed powerup) can change the charge-up
         ProjectileSnapshot probe = ProjectileSnapshot.of(p, arrowType).withItem(e.getItemStack());
-        float seconds = e.getUseDuration() / (float) ServerFlag.SERVER_TICKS_PER_SECOND;
+        float seconds = e.getUseDuration() / (float) ServerProperties.SERVER_TICKS_PER_SECOND.get();
         float power = system.resolveFlight(probe).drawPower().at(seconds);
         if (power < MIN_POWER) return;
         boolean creative = p.getGameMode() == GameMode.CREATIVE;

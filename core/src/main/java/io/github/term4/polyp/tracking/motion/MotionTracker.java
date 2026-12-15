@@ -11,7 +11,7 @@ import io.github.term4.polyp.util.Directions;
 import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.util.tick.TickPhase;
 import io.github.term4.polyp.util.tick.TickScaler;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.collision.CollisionUtils;
@@ -382,7 +382,7 @@ public final class MotionTracker implements Tracker {
     /** Burst catch-up bound: vanilla runs one {@code l()} per queued packet, a thousand a tick; Minestom hands a player's
      *  queue over at this many a tick, so the whole burst steps. A cap of 8 left a jittery client's sim short of vanilla's
      *  by the rest of every burst until it next landed, and a chained hit folded that stale motY in (the user, 2026-09-28). */
-    private static final int STEP_CAP = ServerFlag.PLAYER_PACKET_PER_TICK;
+    private static final int STEP_CAP = ServerProperties.PLAYER_PACKET_PER_TICK.get();
 
     private void tick(TickContext ctx) {
         for (Player p : ctx.world().players()) {
@@ -871,7 +871,7 @@ public final class MotionTracker implements Tracker {
             return d == null ? Vec.ZERO : d;
         }
         // entity velocity is blocks/second
-        return entity.getVelocity().div(ServerFlag.SERVER_TICKS_PER_SECOND);
+        return entity.getVelocity().div(ServerProperties.SERVER_TICKS_PER_SECOND.get());
     }
 
     public static boolean onGround(@Nullable Entity entity) {
