@@ -65,7 +65,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final FieldValue<ExplosionContext, Double> knockbackMultiplier;
     /** Damage-knockback on a fresh hit (before the push); {@code null} = the vanilla 1.8 {@code a()}. Only used when {@link #baseKnockback} is 0. */
     public final @Nullable KnockbackConfig damageKnockback;
-    /** Client-applied push on the explosion packet when the velocity path doesn't fire (default, vanilla); false = velocity-only, blocked hits get nothing (MineMen sends an all-zero packet). */
+    /** Client-applied push when the velocity path doesn't fire (default, vanilla): the push SET as a velocity right behind the explosion packet (26.4 dropped the packet's knockback field); false = velocity-only, blocked hits get nothing (MineMen sends an all-zero packet). */
     public final FieldValue<ExplosionContext, Boolean> packetPush;
     /** Radial base magnitude, toward {@link #baseHeight} above the feet ({@link #baseScale} shapes the axes). 0 = use {@link #damageKnockback}. */
     public final FieldValue<ExplosionContext, Double> baseKnockback;
