@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.damage;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * Fired after a damage instance has been applied - informational. Carries the amount actually {@link #dealt()} and the
  * {@link #outcome()}. The post-damage counterpart to {@link PreDamageEvent} / {@link DamageEvent}.
  */
-public final class DamageAppliedEvent implements WorldEvent {
+public final class DamageAppliedEvent implements WorldEvent, EntityEvent {
 
     private final DamageSnapshot snapshot;
     private final Services services;
@@ -68,4 +70,6 @@ public final class DamageAppliedEvent implements WorldEvent {
     public @Nullable Entity source() { return snapshot.source(); }
     /** The attacker's weapon, or {@code null}. */
     public @Nullable ItemStack item() { return snapshot.item(); }
+
+    @Override public @NotNull Entity getEntity() { return target(); }
 }

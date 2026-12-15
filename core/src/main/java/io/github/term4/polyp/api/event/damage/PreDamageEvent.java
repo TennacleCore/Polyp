@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.damage;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
@@ -16,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * redirect the inputs (type / source / target / config) via {@link #finalSnap}. The amount isn't computed yet - adjust
  * it in {@link DamageEvent}.
  */
-public final class PreDamageEvent extends CancellableMechanicsEvent<DamageSnapshot> {
+public final class PreDamageEvent extends CancellableMechanicsEvent<DamageSnapshot> implements EntityEvent {
 
     public PreDamageEvent(DamageSnapshot snap, Services services) {
         super(snap, services);
@@ -35,4 +37,6 @@ public final class PreDamageEvent extends CancellableMechanicsEvent<DamageSnapsh
     public @Nullable ItemStack item() { return finalSnap().item(); }
     /** Type-specific payload from the producer (e.g. fall distance), or {@code null}. */
     public @Nullable Object detail() { return finalSnap().detail(); }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().target(); }
 }

@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.attack;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
@@ -22,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * {@link PreAttackEvent} (raw detection) and {@link AttackAppliedEvent} (after the ruleset).
  */
 // TODO: allow mobs/other entities, or manual firing
-public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot> {
+public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot> implements EntityEvent {
 
     private boolean process = true;
     private @Nullable AttackRule.Ruleset ruleset;
@@ -172,4 +174,6 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
             AttackRule create(Services services);
         }
     }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().attacker(); }
 }

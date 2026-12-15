@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.projectile;
 
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
@@ -21,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * preview, and per-hit overrides (each unset = use resolved). Cancel suppresses everything and the projectile keeps
  * flying.
  */
-public class ProjectileHitEvent implements WorldEvent, CancellableEvent {
+public class ProjectileHitEvent implements WorldEvent, CancellableEvent, EntityEvent {
 
     private final ProjectileEntity projectile;
     private final ProjectileSnapshot snapshot;
@@ -101,4 +102,6 @@ public class ProjectileHitEvent implements WorldEvent, CancellableEvent {
 
     @Override public boolean isCancelled() { return cancelled; }
     @Override public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+
+    @Override public @NotNull Entity getEntity() { return projectile(); }
 }

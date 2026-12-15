@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.damage;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
@@ -16,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * The main damage phase: fired after mitigation with the resolved {@link #amount()}, before it is applied. Bracketed by
  * {@link PreDamageEvent} and {@link DamageAppliedEvent}.
  */
-public final class DamageEvent extends CancellableMechanicsEvent<DamageSnapshot> {
+public final class DamageEvent extends CancellableMechanicsEvent<DamageSnapshot> implements EntityEvent {
 
     private float amount;
     private final boolean invulnerable;
@@ -65,4 +67,6 @@ public final class DamageEvent extends CancellableMechanicsEvent<DamageSnapshot>
     public @Nullable ItemStack item() { return finalSnap().item(); }
     /** Type-specific payload from the producer (e.g. fall distance), or {@code null}. */
     public @Nullable Object detail() { return finalSnap().detail(); }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().target(); }
 }

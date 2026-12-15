@@ -1,5 +1,8 @@
 package io.github.term4.polyp.api.event.consume;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.entity.Entity;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.Services;
@@ -13,7 +16,7 @@ import net.minestom.server.item.ItemStack;
  * The pre-consume gate: fired the moment an enabled consumable use starts, before the {@code canConsume} gate and the
  * use timer. Cancel and the use never begins (no animation, no timer).
  */
-public final class PreConsumeEvent extends CancellableMechanicsEvent<ConsumableContext> {
+public final class PreConsumeEvent extends CancellableMechanicsEvent<ConsumableContext> implements EntityEvent {
 
     public PreConsumeEvent(ConsumableContext ctx, Services services) {
         super(ctx, services);
@@ -26,4 +29,6 @@ public final class PreConsumeEvent extends CancellableMechanicsEvent<ConsumableC
     public Consumable consumable() { return finalSnap().consumable(); }
 
     public MechanicsWorld world() { return MechanicsWorld.find(user()); }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().user(); }
 }

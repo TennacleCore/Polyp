@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.attack;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
@@ -13,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * and the ruleset. Cancel to drop the hit before any processing, or redirect inputs (target / config) via
  * {@link #finalSnap}.
  */
-public final class PreAttackEvent extends CancellableMechanicsEvent<AttackSnapshot> {
+public final class PreAttackEvent extends CancellableMechanicsEvent<AttackSnapshot> implements EntityEvent {
 
     public PreAttackEvent(AttackSnapshot snapshot, Services services) {
         super(snapshot, services);
@@ -29,4 +31,6 @@ public final class PreAttackEvent extends CancellableMechanicsEvent<AttackSnapsh
     public @Nullable Entity target() { return finalSnap().target(); }
     /** The attacker's gameplay world. */
     public MechanicsWorld world() { return MechanicsWorld.find(attacker()); }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().attacker(); }
 }

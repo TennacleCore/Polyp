@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.knockback;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * The main knockback phase: inspect and modify a knockback instance before it is applied. Bracketed by
  * {@link PreKnockbackEvent} (before computation) and {@link KnockbackAppliedEvent} (after the velocity is set).
  */
-public final class KnockbackEvent extends CancellableMechanicsEvent<KnockbackSnapshot> {
+public final class KnockbackEvent extends CancellableMechanicsEvent<KnockbackSnapshot> implements EntityEvent {
 
     private @Nullable Vec velocity;
     private @Nullable Vec direction;
@@ -47,4 +49,6 @@ public final class KnockbackEvent extends CancellableMechanicsEvent<KnockbackSna
     public @Nullable Entity target() { return finalSnap().target(); }
     /** The victim's gameplay world. */
     public @Nullable MechanicsWorld world() { return target() != null ? MechanicsWorld.find(target()) : null; }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().target(); }
 }
