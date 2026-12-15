@@ -195,7 +195,6 @@ public final class ItemDamageSystem implements MechanicsModule {
     private static boolean resistsByComponent(ItemEntity item, Key source) {
         DamageResistant resistant = item.getItemStack().get(DataComponents.DAMAGE_RESISTANT);
         if (resistant == null || MinecraftServer.process() == null) return false;
-        // 26.4: the component holds a HolderSet (tag key or direct list), resolved through the damage-type registry
         Registry<DamageType> registry = MinecraftServer.getRegistries().damageType();
         Iterable<? extends Holder<DamageType>> types = resistant.types().resolve(registry);
         if (types == null) return false;
