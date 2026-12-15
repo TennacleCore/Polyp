@@ -12,6 +12,7 @@ import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.BlockContact;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.Player;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.potion.PotionEffect;
 import org.jetbrains.annotations.Nullable;
@@ -78,6 +79,15 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
         return MotionTracker.fallen(attacker());
     }
 
+    /** Off the ground and descending this move. */
+    public boolean attackerFalling() {
+        return MotionTracker.isFalling(attacker());
+    }
+
+    public boolean attackerFlying() {
+        return attacker() instanceof Player p && p.isFlying();
+    }
+
     public boolean attackerGrounded(GroundCheck ground) {
         return ground.grounded(attacker());
     }
@@ -133,6 +143,9 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
                     && !e.attackerBlind() && !e.attackerRiding() && e.target() instanceof LivingEntity;
         }
 
+        // stub: 26.1 also refuses a sprinting attacker and a weak charge
+        static CriticalRule modern() { return vanilla(); }
+
         static CriticalRule never() { return e -> false; }
 
         static CriticalRule always() { return e -> true; }
@@ -141,6 +154,7 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
             FieldFns.register(CriticalRule.class, "vanilla", "1.8's crit on the client's on-ground flag", args -> vanilla());
             FieldFns.register(CriticalRule.class, "airborne(ground)", "1.8's crit with its own ground check",
                     args -> airborne(args.arity(1).of(0, GroundCheck.class)));
+            FieldFns.register(CriticalRule.class, "modern", "26.1's crit; stubbed as 1.8's", args -> modern());
             FieldFns.register(CriticalRule.class, "never", "no crits", args -> never());
             FieldFns.register(CriticalRule.class, "always", "every hit crits", args -> always());
         }

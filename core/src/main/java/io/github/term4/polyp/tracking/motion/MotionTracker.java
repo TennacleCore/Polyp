@@ -923,6 +923,17 @@ public final class MotionTracker implements Tracker {
         return entity.getInstance() != null && probe(entity, new Vec(0, -depth, 0)).isOnGround();
     }
 
+    /** Airborne and descending; a fluid/web/ladder is not free fall. */
+    public static boolean isFalling(@Nullable Entity entity) {
+        if (entity == null) return false;
+        if (entity instanceof Player p) {
+            if (p.isFlying()) return false;
+            if (p.getTag(ENV) != null) return false;
+        }
+        if (onGround(entity)) return false;
+        return positionDelta(entity).y() < 0;
+    }
+
     /** Moved down since last on the ground: vanilla's {@code fallDistance > 0}. Non-players: descending now. */
     public static boolean fallen(Entity entity) {
         if (entity instanceof Player p) return Boolean.TRUE.equals(p.getTag(FELL));

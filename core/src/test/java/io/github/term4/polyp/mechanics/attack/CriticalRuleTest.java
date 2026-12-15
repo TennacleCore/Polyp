@@ -83,6 +83,13 @@ class CriticalRuleTest extends HeadlessServerTest {
     }
 
     @Test
+    void fallingIsThisMove() {
+        AttackEvent.CriticalRule falling = AttackEvent::attackerFalling;
+        assertTrue(crit(ruled(falling), 66, 65.8));
+        assertFalse(crit(ruled(falling), 66, 65.8, 65.9));
+    }
+
+    @Test
     void risingNeverFell() {
         assertFalse(crit(Vanilla18.profile(), 65.2, 65.4, 65.5));
     }
