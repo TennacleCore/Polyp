@@ -5,16 +5,24 @@ import net.minestom.server.network.packet.server.play.WorldEventPacket;
 import io.github.term4.polyp.world.Recipients;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
+import net.minestom.server.component.DataComponents;
 import net.minestom.server.coordinate.Point;
+import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.instance.block.Block;
-import net.minestom.server.instance.block.BlockSoundType;
+import net.minestom.server.instance.block.BlockSoundSet;
+import net.minestom.server.item.component.SwingAnimation;
 import net.minestom.server.network.packet.server.play.EntityAnimationPacket;
 import net.minestom.server.network.packet.server.play.ParticlePacket;
 import net.minestom.server.network.packet.server.play.SoundEffectPacket;
+import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
 import net.minestom.server.particle.Particle;
 import net.minestom.server.sound.SoundEvent;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Locale;
 
 /**
  * <em>What</em> one recipient perceives, at the anchor {@link Recipients} hands it - the other half of an
@@ -67,11 +75,48 @@ public interface FxEffect {
         };
     }
 
+    /**
+     * A hand swing (26.4 moved {@code SWING_MAIN_ARM}/{@code SWING_OFF_HAND} out of {@code EntityAnimationPacket}
+     * into {@code SwingAnimationPacket}): the held item's attack animation, as {@code LivingEntity.swingHand} plays it.
+     */
+    private static @NotNull FxEffect swing(boolean target, @NotNull PlayerHand hand) {
+        return (ctx, to, at, seed) -> {
+            var entity = target ? ctx.target() : ctx.source();
+            if (entity == null) return;
+            SwingAnimation anim = entity instanceof LivingEntity living
+                    ? living.getItemInHand(hand).get(DataComponents.ATTACK_ANIMATION, SwingAnimation.DEFAULT)
+                    : SwingAnimation.DEFAULT;
+            to.sendPacket(new SwingAnimationPacket(entity.getEntityId(), hand, anim));
+        };
+    }
+
+    /** The {@code animation(name)} vocabulary: the swing names ride {@link #swing}, the rest are {@code EntityAnimationPacket} values. */
+    private static @NotNull FxEffect animationOf(FieldFns.Args args, boolean target) {
+        String name = args.arity(1).str(0).toUpperCase(Locale.ROOT).replace('-', '_');
+        if (name.equals("SWING_MAIN_ARM")) return swing(target, PlayerHand.MAIN);
+        if (name.equals("SWING_OFF_HAND")) return swing(target, PlayerHand.OFF);
+        var anim = args.enumOf(0, EntityAnimationPacket.Animation.class);
+        return target ? targetAnimation(anim) : animation(anim);
+    }
+
+    /**
+     * The block's sound set, resolved through the server registries - 26.4 made block sounds a dynamic
+     * registry, so {@code Block} now hands out a {@code RegistryKey} instead of the set itself. Null when
+     * the block plays no sounds, the key is unregistered, or no server process exists yet (the pre-26.4
+     * {@code blockSoundType()} answered null in all three without a running server).
+     */
+    static BlockSoundSet soundSetOf(Block block) {
+        if (block == null) return null;
+        var key = block.blockSoundSet();
+        if (key == null || MinecraftServer.process() == null) return null;
+        return key.resolve(MinecraftServer.getRegistries().blockSoundSet());
+    }
+
     /** The context's block detail placed: its own place sound as vanilla {@code BlockItem.place} plays it. */
     static @NotNull FxEffect placeSound() {
         return (ctx, to, at, seed) -> {
             Block block = ctx.detail(Block.class);
-            BlockSoundType st = block != null ? block.blockSoundType() : null;
+            BlockSoundSet st = soundSetOf(block);
             if (st == null || st.placeSound() == null) return;
             sound(st.placeSound(), Sound.Source.BLOCK, (st.volume() + 1.0f) / 2.0f, st.pitch() * 0.8f).send(ctx, to, at, seed);
         };
@@ -91,9 +136,9 @@ public interface FxEffect {
                 particleOf(args.arity(4), 0), args.integer(1), args.dbl(2), args.flt(3)));
         FieldFns.register(FxEffect.class, "place-sound", "the placed block's own place sound", args -> placeSound());
         FieldFns.register(FxEffect.class, "animation(name)", "an animation on the source entity",
-                args -> animation(args.arity(1).enumOf(0, EntityAnimationPacket.Animation.class)));
+                args -> animationOf(args, false));
         FieldFns.register(FxEffect.class, "target-animation(name)", "an animation on the target entity",
-                args -> targetAnimation(args.arity(1).enumOf(0, EntityAnimationPacket.Animation.class)));
+                args -> animationOf(args, true));
 
         FieldFns.register(FxHandler.class, "none", "plays nothing - silences this key", args -> FxHandler.NONE);
         FieldFns.register(FxHandler.class, "to(audience, effect)", "an effect delivered to an audience",

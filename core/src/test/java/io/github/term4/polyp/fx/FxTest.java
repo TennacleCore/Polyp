@@ -269,8 +269,8 @@ class FxTest extends HeadlessServerTest {
     void aBedPlacesSilentlyIn18() {
         FakePlayer placer = FakePlayer.connect(instance, new Pos(7.5, 65, 7.5), "BedPlacer");
         FakePlayer viewer = FakePlayer.connect(instance, new Pos(9.5, 65, 7.5), "BedViewer");
-        SoundEvent bed = Block.RED_BED.blockSoundType().placeSound();
-        SoundEvent stone = Block.STONE.blockSoundType().placeSound();
+        SoundEvent bed = FxEffect.soundSetOf(Block.RED_BED).placeSound();
+        SoundEvent stone = FxEffect.soundSetOf(Block.STONE).placeSound();
         try {
             useRegistry(Fx.vanilla18());
             FxContext at = FxContext.at(MechanicsWorld.of(placer.player), new Pos(7.5, 65.5, 9.5), placer.player);
