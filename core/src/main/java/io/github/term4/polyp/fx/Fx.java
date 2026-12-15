@@ -11,7 +11,7 @@ import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.ListenerHandle;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.registry.RegistryTag;
-import net.minestom.server.instance.block.BlockSoundType;
+import net.minestom.server.instance.block.BlockSoundSet;
 import net.minestom.server.worldevent.WorldEvent;
 import net.minestom.server.network.packet.server.play.EntityAnimationPacket;
 import net.minestom.server.particle.Particle;
@@ -174,7 +174,7 @@ public final class Fx {
                 // vanilla Entity.playStepSound: volume soundType.volume * 0.15, pitch soundType.pitch
                 .register(STEP, ctx -> {
                     Block block = ctx.detail(Block.class);
-                    BlockSoundType st = block != null ? block.blockSoundType() : null;
+                    BlockSoundSet st = FxEffect.soundSetOf(block);
                     if (st == null || st.stepSound() == null) return;
                     ctx.predictedSound(st.stepSound(), Sound.Source.PLAYER, st.volume() * 0.15f, st.pitch());
                 })
@@ -283,7 +283,7 @@ public final class Fx {
     private static @NotNull FxHandler placeSound(Predicate<Block> sounds) {
         return ctx -> {
             Block block = ctx.detail(Block.class);
-            BlockSoundType st = block != null && sounds.test(block) ? block.blockSoundType() : null;
+            BlockSoundSet st = block != null && sounds.test(block) ? FxEffect.soundSetOf(block) : null;
             if (st == null || st.placeSound() == null) return;
             ctx.emit(FxAudiences.predictedFor(Recipients.BLOCK_VIEWERS),
                     FxEffect.sound(st.placeSound(), Sound.Source.BLOCK, (st.volume() + 1.0f) / 2.0f, st.pitch() * 0.8f));
