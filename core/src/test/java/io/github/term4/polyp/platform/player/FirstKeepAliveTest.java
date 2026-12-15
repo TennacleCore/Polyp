@@ -2,7 +2,7 @@ package io.github.term4.polyp.platform.player;
 
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Pos;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +18,7 @@ class FirstKeepAliveTest extends HeadlessServerTest {
         FakePlayer p = FakePlayer.connect(instance, new Pos(0.5, 64, 950.5), "KaFirst");
         try {
             long sinceLast = System.nanoTime() - p.player.getLastKeepAlive();
-            long dueIn = TimeUnit.MILLISECONDS.toNanos(ServerFlag.KEEP_ALIVE_DELAY) - sinceLast;
+            long dueIn = TimeUnit.MILLISECONDS.toNanos(ServerProperties.KEEP_ALIVE_DELAY.get()) - sinceLast;
             long ms = TimeUnit.NANOSECONDS.toMillis(dueIn);
             assertTrue(ms > 500 && ms <= 2_000, "due in " + ms + "ms, wanted ~2s minus the connect time");
             assertTrue(p.player.didAnswerKeepAlive(), "the first one must still be allowed to go out");

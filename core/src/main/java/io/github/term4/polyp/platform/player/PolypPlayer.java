@@ -83,7 +83,7 @@ import org.jetbrains.annotations.Nullable;
 import java.time.Duration;
 import java.util.function.BooleanSupplier;
 import java.util.concurrent.TimeUnit;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.event.player.PlayerHandAnimationEvent;
 import net.minestom.server.item.component.SwingAnimation;
 import net.minestom.server.utils.time.Cooldown;
@@ -152,7 +152,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         // Minestom keep-alives on the tick a player joins; a 1.7 client that gets one inside the tick it switches to
         // play still holds the login handler (KeepAlive is netty-thread priority there) and dies with a
         // ClassCastException. Vanilla 1.8's first keep-alive comes 2s after join.
-        refreshKeepAlive(System.nanoTime() - TimeUnit.MILLISECONDS.toNanos(ServerFlag.KEEP_ALIVE_DELAY - FIRST_KEEP_ALIVE_MS));
+        refreshKeepAlive(System.nanoTime() - TimeUnit.MILLISECONDS.toNanos(ServerProperties.KEEP_ALIVE_DELAY.get() - FIRST_KEEP_ALIVE_MS));
         refreshAnswerKeepAlive(true);
     }
 
