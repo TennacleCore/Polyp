@@ -75,10 +75,7 @@ public interface FxEffect {
         };
     }
 
-    /**
-     * A hand swing (26.4 moved {@code SWING_MAIN_ARM}/{@code SWING_OFF_HAND} out of {@code EntityAnimationPacket}
-     * into {@code SwingAnimationPacket}): the held item's attack animation, as {@code LivingEntity.swingHand} plays it.
-     */
+    /** The held item's attack animation, as {@code LivingEntity.swingHand} plays it; 26.3 moved swings out of {@code EntityAnimationPacket}. */
     private static @NotNull FxEffect swing(boolean target, @NotNull PlayerHand hand) {
         return (ctx, to, at, seed) -> {
             var entity = target ? ctx.target() : ctx.source();
@@ -90,7 +87,6 @@ public interface FxEffect {
         };
     }
 
-    /** The {@code animation(name)} vocabulary: the swing names ride {@link #swing}, the rest are {@code EntityAnimationPacket} values. */
     private static @NotNull FxEffect animationOf(FieldFns.Args args, boolean target) {
         String name = args.arity(1).str(0).toUpperCase(Locale.ROOT).replace('-', '_');
         if (name.equals("SWING_MAIN_ARM")) return swing(target, PlayerHand.MAIN);
@@ -99,12 +95,7 @@ public interface FxEffect {
         return target ? targetAnimation(anim) : animation(anim);
     }
 
-    /**
-     * The block's sound set, resolved through the server registries - 26.4 made block sounds a dynamic
-     * registry, so {@code Block} now hands out a {@code RegistryKey} instead of the set itself. Null when
-     * the block plays no sounds, the key is unregistered, or no server process exists yet (the pre-26.4
-     * {@code blockSoundType()} answered null in all three without a running server).
-     */
+    /** Null with no server: block sound sets are a dynamic registry since 26.4. */
     static BlockSoundSet soundSetOf(Block block) {
         if (block == null) return null;
         var key = block.blockSoundSet();

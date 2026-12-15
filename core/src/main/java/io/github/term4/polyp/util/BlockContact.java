@@ -252,10 +252,9 @@ public final class BlockContact {
         return true;
     }
 
-    /** 26.4 dropped {@code Block.blocksMotion()}; the classification now lives in the {@code blocks_motion} tag. */
     private static final RegistryTag<Block> BLOCKS_MOTION = Block.staticRegistry().getTag(BlockTags.BLOCKS_MOTION);
 
-    /** Whether {@code block} blocks entity motion (26.4: membership in the {@code blocks_motion} tag). */
+    /** Vanilla's {@code blocksMotion}, a block tag since 26.4. */
     public static boolean blocksMotion(Block block) {
         return BLOCKS_MOTION != null && BLOCKS_MOTION.contains(block.registryKey());
     }

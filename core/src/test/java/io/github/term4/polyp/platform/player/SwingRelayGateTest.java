@@ -14,9 +14,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Vanilla relays a swing only once the last is half done: one every four ticks, plus a second click in the same tick.
- *  26.4: the client relay is {@code AnimationListener.punchListener} (gated through PlayerHandAnimationEvent),
- *  and server-initiated swings funnel through {@code swingHand} - both share the one gate. */
+/** Vanilla relays a swing only once the last is half done: one every four ticks, plus a second click in the same tick. */
 class SwingRelayGateTest extends HeadlessServerTest {
 
     @Test
@@ -57,9 +55,9 @@ class SwingRelayGateTest extends HeadlessServerTest {
             punch(op);
             assertEquals(2, swings(viewer, op), "haste: the third tick");
 
-            // server-initiated swings share the gate (the swingHand funnel)
+            // server swings share the gate
             viewer.sent.clear();
-            op.swingMainHand(); // second click in the relay's tick: the same-tick exception relays it
+            op.swingMainHand(); // same tick as the last punch
             op.tick(System.nanoTime());
             op.swingMainHand();
             assertEquals(1, swings(viewer, op), "server swing gated until half done");
@@ -73,7 +71,6 @@ class SwingRelayGateTest extends HeadlessServerTest {
         }
     }
 
-    /** One client punch through Minestom's own relay (PlayerHandAnimationEvent, then SwingAnimationPacket to viewers). */
     private static void punch(PolypPlayer op) {
         AnimationListener.punchListener(new ClientPunchPacket(), op);
     }
