@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.projectile;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ResolvedFlight;
@@ -16,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * Fired after a projectile entity is built and configured but before it enters the world. End of flight is
  * {@link ProjectileHitEvent}.
  */
-public class ProjectileLaunchEvent implements CancellableEvent {
+public class ProjectileLaunchEvent implements WorldEvent, CancellableEvent {
 
     private final ProjectileSnapshot snapshot;
     private final ProjectileEntity projectile;

@@ -59,7 +59,7 @@ public final class DamageEvent extends CancellableMechanicsEvent<DamageSnapshot>
     public DamageType type() { return finalSnap().type(); }
     public Entity target() { return finalSnap().target(); }
     /** The victim's gameplay world. */
-    public MechanicsWorld world() { return MechanicsWorld.of(target()); }
+    public MechanicsWorld world() { return MechanicsWorld.find(target()); }
     public @Nullable Entity source() { return finalSnap().source(); }
     /** The attacker's weapon, or {@code null}. */
     public @Nullable ItemStack item() { return finalSnap().item(); }

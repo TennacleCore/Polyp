@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.container;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.trait.CancellableEvent;
@@ -11,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
  * A click is moving {@code item} into the contents under {@code key}; cancelled, the click is refused. Only clicks:
  * a write through {@code ContainerSystem} fires nothing.
  */
-public final class ContainerInsertEvent implements PlayerInstanceEvent, CancellableEvent {
+public final class ContainerInsertEvent implements WorldEvent, PlayerInstanceEvent, CancellableEvent {
 
     private final MechanicsWorld world;
     private final String key;

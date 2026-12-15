@@ -72,7 +72,7 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
     public Entity attacker() { return finalSnap().attacker(); }
     public @Nullable Entity target() { return finalSnap().target(); }
     /** The attacker's gameplay world. */
-    public MechanicsWorld world() { return MechanicsWorld.of(attacker()); }
+    public MechanicsWorld world() { return MechanicsWorld.find(attacker()); }
 
     /** Vanilla's {@code fallDistance > 0}: moved down since last on the ground. */
     public boolean attackerFallen() {

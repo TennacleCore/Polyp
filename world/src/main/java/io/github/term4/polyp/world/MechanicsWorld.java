@@ -10,6 +10,8 @@ import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.event.Event;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.Weather;
 import net.minestom.server.instance.WorldBorder;
@@ -79,6 +81,14 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
     static @NotNull MechanicsWorld of(@NotNull Entity entity, @NotNull Instance instance) {
         MechanicsWorld bound = binding(entity);
         return bound != null ? bound : of(instance);
+    }
+
+    /** {@link #of(Entity)}, or null for an entity in no world. */
+    static @Nullable MechanicsWorld find(@NotNull Entity entity) {
+        MechanicsWorld bound = binding(entity);
+        if (bound != null) return bound;
+        Instance instance = entity.getInstance();
+        return instance != null ? of(instance) : null;
     }
 
     /** The entity's virtual-world binding, or {@code null} for the plain instance (never touches the instance). */
@@ -265,6 +275,9 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
 
     @NotNull Collection<@NotNull Entity> nearbyEntities(@NotNull Point point, double range);
 
+
+    /** This world's events, Polyp's and its entities': {@code instance.eventNode()} for a world. Not its children's. */
+    default @NotNull EventNode<Event> eventNode() { return WorldEvents.nodeOf(this); }
 
     /** Puts {@code entity} into this world at {@code position} (a virtual world also binds it). */
     @NotNull CompletableFuture<Void> spawn(@NotNull Entity entity, @NotNull Pos position);

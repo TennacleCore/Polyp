@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.blocking;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
@@ -12,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
  * Fired when a player blocks a hit (sword/shield), after the reduction is computed but before armor mitigation. Cancel
  * to veto the block - the hit takes its full {@link #originalAmount()}.
  */
-public final class BlockingDamageEvent implements CancellableEvent {
+public final class BlockingDamageEvent implements WorldEvent, CancellableEvent {
 
     private final Player defender;
     private final @Nullable Entity attacker;
@@ -32,7 +33,7 @@ public final class BlockingDamageEvent implements CancellableEvent {
 
     public Player defender() { return defender; }
     /** The defender's gameplay world. */
-    public MechanicsWorld world() { return MechanicsWorld.of(defender()); }
+    public MechanicsWorld world() { return MechanicsWorld.find(defender()); }
     public @Nullable Entity attacker() { return attacker; }
     /** Incoming damage before the block. */
     public float originalAmount() { return originalAmount; }

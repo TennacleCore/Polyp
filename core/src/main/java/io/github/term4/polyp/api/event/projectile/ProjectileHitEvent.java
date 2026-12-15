@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.projectile;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ResolvedHit;
@@ -20,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  * preview, and per-hit overrides (each unset = use resolved). Cancel suppresses everything and the projectile keeps
  * flying.
  */
-public class ProjectileHitEvent implements CancellableEvent {
+public class ProjectileHitEvent implements WorldEvent, CancellableEvent {
 
     private final ProjectileEntity projectile;
     private final ProjectileSnapshot snapshot;
@@ -59,7 +60,7 @@ public class ProjectileHitEvent implements CancellableEvent {
     /** The hit entity, or {@code null} for a block hit. */
     public @Nullable Entity target() { return target; }
     /** The projectile's world. */
-    public MechanicsWorld world() { return MechanicsWorld.of(projectile()); }
+    public MechanicsWorld world() { return MechanicsWorld.find(projectile()); }
     public @NotNull Point hitPoint() { return hitPoint; }
     public boolean isBlockHit() { return target == null; }
     public boolean isSelfHit() { return target != null && target == shooter; }

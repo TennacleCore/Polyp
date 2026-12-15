@@ -28,5 +28,5 @@ public final class PreAttackEvent extends CancellableMechanicsEvent<AttackSnapsh
     /** Target, or {@code null} for a target-less detection (swing miss). */
     public @Nullable Entity target() { return finalSnap().target(); }
     /** The attacker's gameplay world. */
-    public MechanicsWorld world() { return MechanicsWorld.of(attacker()); }
+    public MechanicsWorld world() { return MechanicsWorld.find(attacker()); }
 }

@@ -1,14 +1,15 @@
 package io.github.term4.polyp.api.event.consume;
 
+import io.github.term4.polyp.world.MechanicsWorld;
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.consumable.Consumable;
 import io.github.term4.polyp.mechanics.consumable.ConsumableConfigResolver.ConsumableContext;
 import net.minestom.server.entity.Player;
-import net.minestom.server.event.Event;
 import net.minestom.server.item.ItemStack;
 
 /** Fired after the behavior ran and the item was consumed - informational. */
-public final class ConsumeAppliedEvent implements Event {
+public final class ConsumeAppliedEvent implements WorldEvent {
 
     private final ConsumableContext snapshot;
     private final Services services;
@@ -24,4 +25,6 @@ public final class ConsumeAppliedEvent implements Event {
     public Player user() { return snapshot.user(); }
     public ItemStack item() { return snapshot.item(); }
     public Consumable consumable() { return snapshot.consumable(); }
+
+    public MechanicsWorld world() { return MechanicsWorld.find(user()); }
 }

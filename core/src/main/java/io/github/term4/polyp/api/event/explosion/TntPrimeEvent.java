@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.explosion;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.entity.PrimedTnt;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Point;
@@ -11,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  * Fired before primed TNT enters the world ({@link PrimedTnt#ignite}/{@link PrimedTnt#spawn}). The entity is
  * live - adjust its velocity here. Cancel to prime nothing; an ignited block then stays in place.
  */
-public final class TntPrimeEvent implements CancellableEvent {
+public final class TntPrimeEvent implements WorldEvent, CancellableEvent {
 
     public enum Cause { FLINT_AND_STEEL, FIRE_CHARGE, EXPLOSION, PLACEMENT, API }
 
