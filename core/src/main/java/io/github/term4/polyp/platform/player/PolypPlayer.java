@@ -6,6 +6,7 @@ import net.minestom.server.network.packet.server.play.JoinGamePacket;
 import io.github.term4.polyp.platform.compatibility.SpectatorHud;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.tracking.ClientVersion;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
@@ -48,6 +49,7 @@ import net.minestom.server.utils.PacketViewableUtils;
 import net.minestom.server.network.packet.server.play.EntityStatusPacket;
 import net.minestom.server.entity.EntityStatuses;
 import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.play.ClientPlayerBlockPlacementPacket;
 import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
@@ -124,6 +126,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     // vanilla's swing gate (EntityLivingBase.swingItem, LivingEntity.swing): the arm restarts only once half done,
     // so a relay at most every four ticks, plus a second click inside the same tick
     private boolean swinging;
+    private boolean punching;
     private int swingTick;
     private final CompatState compat = new CompatState();
     private final UseItemAimSync aimSync = new UseItemAimSync();
@@ -142,7 +145,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         super(connection, gameProfile);
         // a client punch relays straight from the event, never through swingHand
         if (eventNode() != null) eventNode().addListener(PlayerHandAnimationEvent.class, e -> {
-            if (!swingAccepted()) e.setCancelled(true);
+            if (doubledUseSwing(e.getHand()) || !swingAccepted()) e.setCancelled(true);
         });
         // vanilla scans item pickups every tick; Minestom's default 5-tick cooldown adds up to 250ms of pickup lag
         this.itemPickupCooldown = new Cooldown(Duration.ZERO);
@@ -223,10 +226,13 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         if (rank != null) batch.sort(java.util.Comparator.comparingInt(rank)); // stable: arrival order within a rank
         var manager = MinecraftServer.getPacketListenerManager();
         for (ClientPacket packet : batch) {
+            punching = packet instanceof ClientPunchPacket;
             try {
                 manager.processClientPacket(packet, getPlayerConnection());
             } catch (Throwable e) {
                 MinecraftServer.getExceptionManager().handleException(e);
+            } finally {
+                punching = false;
             }
         }
     }
@@ -240,6 +246,14 @@ public class PolypPlayer extends Player implements ExternallyTickable {
 
     @Override public void swingHand(PlayerHand hand, SwingAnimation animation) {
         if (swingAccepted()) super.swingHand(hand, animation);
+    }
+
+    // the server's own swing for a block use; a pre-26.3 client sends its own, which Via turns into a punch
+    private boolean doubledUseSwing(PlayerHand hand) {
+        if (punching || hand != PlayerHand.MAIN) return false;
+        Polyp polyp = Polyp.getInstance();
+        return polyp != null && polyp.isInitialized()
+                && polyp.clientInfo().protocolOrAssumed(this) <= ClientVersion.OWN_USE_SWING_PROTOCOL_MAX;
     }
 
     private boolean swingAccepted() {
