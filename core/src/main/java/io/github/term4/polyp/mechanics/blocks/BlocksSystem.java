@@ -17,7 +17,6 @@ import net.minestom.server.event.player.PlayerCancelDiggingEvent;
 import net.minestom.server.event.player.PlayerDisconnectEvent;
 import net.minestom.server.event.player.PlayerFinishDiggingEvent;
 import net.minestom.server.event.player.PlayerStartDiggingEvent;
-import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.timer.TaskSchedule;
 import net.minestom.server.utils.block.BlockBreakCalculation;
@@ -29,9 +28,12 @@ import net.minestom.server.instance.block.rule.BlockPlacementRule;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -47,6 +49,7 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
     private final EventNode<@NotNull PlayerEvent> node;
     private final Map<UUID, Dig> digs = new ConcurrentHashMap<>();
     private final Map<UUID, BlockVec> finishing = new ConcurrentHashMap<>();
+    private static final Set<PlayerBlockBreakEvent> TIMED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private BlocksSystem(Polyp polyp, BlocksConfig config) {
         super(polyp, MechanicsKeys.BLOCKS, config);
@@ -81,6 +84,11 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
     @Override
     public EventNode<@NotNull PlayerEvent> node() { return node; }
 
+    /** Cancelled by the dig-finish check, not refused: a short finish breaks later, a finish with no start never did. */
+    public static boolean digTimed(@NotNull PlayerBlockBreakEvent event) {
+        return TIMED.contains(event);
+    }
+
     /** {@code world}'s chest rule: its profile chain, else the install config. */
     public ChestPlacement chestPlacement(@Nullable MechanicsWorld world) {
         return resolved(world).chestPlacement();
@@ -103,6 +111,7 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
         if (share == null || share <= 0) return;
         if (dig == null || !dig.pos().equals(at)) { // vanilla breaks nothing for a finish it saw no start of
             event.setCancelled(true);
+            TIMED.add(event);
             return;
         }
         int ticks = BlockBreakCalculation.breakTicks(event.getBlock(), player);
@@ -110,15 +119,16 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
         long elapsed = TickSystem.tick(player) - dig.startTick();
         if ((elapsed + 1) / (double) ticks >= share) return;
         event.setCancelled(true);
+        TIMED.add(event);
         if (cfg.digFinishLate()) finishLater(player, at, event.getBlockFace(), event.getBlock(), Math.max(1, ticks - 1 - elapsed));
     }
 
     private static void finishLater(Player player, BlockVec at, BlockFace face, Block block, long delay) {
-        Instance instance = player.getInstance();
+        MechanicsWorld world = MechanicsWorld.viewed(player);
         MinecraftServer.getSchedulerManager().buildTask(() -> {
-            if (!player.isOnline() || player.getInstance() != instance || instance == null) return;
-            if (!instance.getBlock(at).compare(block)) return;
-            instance.breakBlock(player, at, face);
+            if (!player.isOnline() || MechanicsWorld.viewed(player) != world) return;
+            if (!world.getBlock(at).compare(block)) return;
+            world.breakBlock(player, at, face);
         }).delay(TaskSchedule.tick((int) delay)).schedule();
     }
 

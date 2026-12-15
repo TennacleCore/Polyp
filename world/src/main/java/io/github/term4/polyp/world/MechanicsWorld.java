@@ -16,6 +16,7 @@ import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.Weather;
 import net.minestom.server.instance.WorldBorder;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.tag.Tag;
 import net.minestom.server.tag.Taggable;
@@ -221,6 +222,11 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
      * already chains the base pipeline's rule updates; virtual worlds override.
      */
     default void applyPhysics(@NotNull Point pos) {}
+
+    /** {@code player} breaks the block at {@code pos} through the break event, as their dig would. */
+    default void breakBlock(@NotNull Player player, @NotNull Point pos, @NotNull BlockFace face) {
+        instance().breakBlock(player, pos, face);
+    }
 
     /** One batch; a virtual world groups the client updates per section. */
     default void setBlocks(@NotNull Map<Point, Block> blocks) {
