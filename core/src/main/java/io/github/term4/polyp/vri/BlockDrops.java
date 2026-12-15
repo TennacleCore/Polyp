@@ -85,7 +85,7 @@ public final class BlockDrops {
     /** The break of {@code block} by {@code player} holding {@code tool}, as the rules read it. */
     public static @NotNull DropContext context(@NotNull Player player, @NotNull Block block, @NotNull ItemStack tool) {
         Tool component = tool.get(DataComponents.TOOL);
-        boolean correct = !block.requiresTool() || (component != null && component.isCorrectForDrops(block.registryKey()));
+        boolean correct = !block.requiresTool() || (component != null && component.isCorrectForDrops(block.registryKey(), Block.staticRegistry()));
         return new DropContext(player, block, tool, Enchants.level(tool, FORTUNE), Enchants.level(tool, SILK_TOUCH) > 0, correct);
     }
 
