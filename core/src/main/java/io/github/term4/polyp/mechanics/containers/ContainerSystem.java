@@ -290,7 +290,13 @@ public final class ContainerSystem extends ScopedSystem<ContainersConfig> {
         if (window == null) return;
         Incoming in = incoming(e.getClick(), e.getInventory() == window.inventory(), p);
         if (in == null || in.item().isAir()) return;
-        String key = window.keys().get(Math.min(in.slot() / window.half(), window.keys().size() - 1));
+        int half = Math.min(in.slot() / window.half(), window.keys().size() - 1);
+        ResolvedContainer kind = kindAt(window.world(), window.cells().get(half), window.block(), p);
+        if (kind != null && !kind.fits(in.item())) {
+            e.setCancelled(true);
+            return;
+        }
+        String key = window.keys().get(half);
         ContainerInsertEvent insert = new ContainerInsertEvent(window.world(), key, in.item(), p);
         EventDispatcher.call(insert);
         if (insert.isCancelled()) e.setCancelled(true);

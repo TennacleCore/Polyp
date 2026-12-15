@@ -5,9 +5,11 @@ import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.containers.ContainersConfigResolver.ContainerContext;
 import net.kyori.adventure.text.Component;
+import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * One kind of container, held in a {@link ContainersConfig} by block: rows and title of the window, the
@@ -23,6 +25,10 @@ public final class ContainerTypeConfig extends Config<ContainerContext, Containe
     public final @Nullable FieldValue<ContainerContext, ContainerFill> fill;
     public final @Nullable FieldValue<ContainerContext, Spill> spill;
     public final @Nullable FieldValue<ContainerContext, Pairing> pairing;
+    /** How many container items deep an incoming item may be: 0 refuses any, as a shulker box does; unset is unlimited. */
+    public final @Nullable FieldValue<ContainerContext, Integer> nesting;
+    /** What {@link #nesting} counts as a container item; unset is a shulker box. */
+    public final @Nullable FieldValue<ContainerContext, Predicate<ItemStack>> nestable;
 
     /** Two side by side opening as one window, and which half takes the upper rows. */
     public enum Pairing {
@@ -41,6 +47,8 @@ public final class ContainerTypeConfig extends Config<ContainerContext, Containe
         this.fill = b.fill;
         this.spill = b.spill;
         this.pairing = b.pairing;
+        this.nesting = b.nesting;
+        this.nestable = b.nestable;
     }
 
     @Override

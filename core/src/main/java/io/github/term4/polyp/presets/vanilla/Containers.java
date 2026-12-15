@@ -20,7 +20,7 @@ public final class Containers {
                 .block(Block.TRAPPED_CHEST, chest)
                 .block(Block.BARREL, ContainerTypeConfig.builder().title(Component.translatable("container.barrel")).build());
         ContainerTypeConfig shulker = ContainerTypeConfig.builder()
-                .title(Component.translatable("container.shulkerBox")).spill(Spill.PACK).build();
+                .title(Component.translatable("container.shulkerBox")).spill(Spill.PACK).nesting(0).build();
         for (Block block : Block.values()) {
             if (block.key().value().endsWith("shulker_box")) b.block(block, shulker);
         }

@@ -4,10 +4,12 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.api.event.container.ContainerInsertEvent;
 import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
+import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.presets.vanilla18.Containers;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.world.MechanicsWorld;
+import net.minestom.server.component.DataComponents;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
@@ -359,6 +361,46 @@ class ContainerSystemTest extends HeadlessServerTest {
             instance.setBlock(pos, Block.AIR);
             p.player.remove();
         }
+    }
+
+    @Test
+    void shulkersRefuseShulkers() {
+        BlockVec box = new BlockVec(78, Y, Z), chest = new BlockVec(82, Y, Z);
+        FakePlayer p = FakePlayer.connect(instance, new Pos(80.5, Y, Z + 2.5), "ShulkerNest");
+        try {
+            instance.setBlock(box, Block.SHULKER_BOX);
+            containers.declare(world, box, ContainerTypeConfig.builder().nesting(0).build());
+            instance.setBlock(chest, Block.CHEST.withProperty("facing", "north"));
+            PlayerInventory inv = p.player.getInventory();
+            ItemStack packed = ItemStack.of(Material.RED_SHULKER_BOX)
+                    .with(DataComponents.CONTAINER, List.of(ItemStack.of(Material.STICK)));
+            click(p, box);
+            inv.setCursorItem(ItemStack.of(Material.SHULKER_BOX));
+            assertTrue(preClick(window(p), p, new Click.Left(0)).isCancelled(), "an empty one");
+            inv.setCursorItem(packed);
+            assertTrue(preClick(window(p), p, new Click.Left(0)).isCancelled(), "a packed one");
+            inv.setCursorItem(ItemStack.of(Material.STICK));
+            assertFalse(preClick(window(p), p, new Click.Left(0)).isCancelled());
+            inv.setCursorItem(ItemStack.AIR);
+            p.player.closeInventory();
+            click(p, chest);
+            inv.setCursorItem(packed);
+            assertFalse(preClick(window(p), p, new Click.Left(0)).isCancelled(), "a chest takes one");
+        } finally {
+            p.player.getInventory().setCursorItem(ItemStack.AIR);
+            p.player.closeInventory();
+            containers.undeclare(world, box);
+            instance.setBlock(box, Block.AIR);
+            instance.setBlock(chest, Block.AIR);
+            p.player.remove();
+        }
+    }
+
+    @Test
+    void modernShulkersNestNothing() {
+        var shulker = io.github.term4.polyp.presets.vanilla.Containers.config().typeConfig(Block.SHULKER_BOX);
+        assertNotNull(shulker);
+        assertEquals(0, FieldValue.resolve(shulker.nesting, null, Integer.MAX_VALUE));
     }
 
     private static InventoryPreClickEvent preClick(AbstractInventory inventory, FakePlayer p, Click click) {
