@@ -19,7 +19,7 @@ import io.github.term4.polyp.presets.vanilla18.Mobs;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.world.MechanicsWorld;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
@@ -94,7 +94,7 @@ class MobsTest extends HeadlessServerTest {
             assertTrue(golem.attack(zombie), "the swing landed");
             float dealt = 20 - zombie.getHealth();
             assertTrue(dealt >= 7 && dealt <= 21, "7 + rand(15), unscaled on a mob: " + dealt);
-            double up = zombie.getVelocity().y() / ServerFlag.SERVER_TICKS_PER_SECOND;
+            double up = zombie.getVelocity().y() / ServerProperties.SERVER_TICKS_PER_SECOND.get();
             assertTrue(up >= 0.75, "0.4 knockback plus the 0.4 lift: " + up);
         } finally {
             golem.remove();
