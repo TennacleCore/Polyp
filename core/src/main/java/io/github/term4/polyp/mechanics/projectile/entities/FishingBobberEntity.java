@@ -30,6 +30,7 @@ import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.server.play.EntityPositionSyncPacket;
+import net.minestom.server.network.packet.server.play.data.PositionPath;
 import net.minestom.server.network.packet.server.play.EntityTeleportPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.tag.Tag;
@@ -342,7 +343,7 @@ public class FishingBobberEntity extends ManagedProjectile {
             if (waterDense && (waterSyncedAt == null || pos.distanceSquared(waterSyncedAt) > 1.0e-8)) {
                 waterSyncedAt = pos;
                 var clientInfo = io.github.term4.polyp.Polyp.getInstance().clientInfo();
-                var sync = new EntityPositionSyncPacket(getEntityId(), pos, Vec.ZERO, pos.yaw(), pos.pitch(), isOnGround());
+                var sync = new EntityPositionSyncPacket(getEntityId(), new PositionPath.Linear(pos), pos.yaw(), pos.pitch(), pos.yaw(), isOnGround());
                 for (Player viewer : getViewers()) {
                     if (hookWater && clientInfo != null && clientInfo.has(viewer, ClientFact.LEGACY_HOOK) == !modernOrder) {
                         continue; // their client predicts this physics

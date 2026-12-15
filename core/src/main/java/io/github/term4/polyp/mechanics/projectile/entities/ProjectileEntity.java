@@ -1000,7 +1000,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         float offset;
         int count;
         if (type == EntityType.SNOWBALL) {
-            particle = Particle.ITEM_SNOWBALL;
+            particle = Particle.ITEM.withItem(ItemStack.of(Material.SNOWBALL));
             offset = 0f;
             count = 8;
         } else if (type == EntityType.EGG) {

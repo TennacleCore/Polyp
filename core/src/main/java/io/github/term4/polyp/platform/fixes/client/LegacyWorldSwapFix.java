@@ -73,8 +73,8 @@ public final class LegacyWorldSwapFix {
 
     private static RespawnPacket respawn(Player player, RegistryKey<DimensionType> type, String world) {
         int id = MinecraftServer.getDimensionTypeRegistry().getId(type);
-        return new RespawnPacket(new PlayerSpawnInfo(id, world, 0, player.getGameMode(), player.getGameMode(),
-                false, true, player.getDeathLocation(), player.getPortalCooldown(), SEA_LEVEL),
+        return new RespawnPacket(new PlayerSpawnInfo(id, world, player.getGameMode(), player.getGameMode(),
+                true, player.getDeathLocation(), player.getPortalCooldown(), SEA_LEVEL),
                 (byte) RespawnPacket.COPY_ALL);
     }
 
