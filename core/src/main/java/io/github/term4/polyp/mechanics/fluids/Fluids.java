@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.fluids;
 
 import net.kyori.adventure.key.Key;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.block.BlockTags;
 import net.minestom.server.registry.RegistryTag;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,6 +13,8 @@ public final class Fluids {
 
     private static final RegistryTag<Block> DOORS = tag("minecraft:doors");
     private static final RegistryTag<Block> SIGNS = tag("minecraft:all_signs");
+    /** 26.4 dropped {@code Block.blocksMotion()}; the classification now lives in the {@code blocks_motion} tag. */
+    private static final RegistryTag<Block> BLOCKS_MOTION = Block.staticRegistry().getTag(BlockTags.BLOCKS_MOTION);
 
     private Fluids() {}
 
@@ -24,7 +27,7 @@ public final class Fluids {
     }
 
     /** 1.8 BlockDynamicLiquid.isBlocked: what stops a flow and what it paths around. */
-    public static final Predicate<Block> BLOCKED_18 = block -> block.blocksMotion() || in(DOORS, block) || in(SIGNS, block)
+    public static final Predicate<Block> BLOCKED_18 = block -> (BLOCKS_MOTION != null && BLOCKS_MOTION.contains(block.registryKey())) || in(DOORS, block) || in(SIGNS, block)
             || block.compare(Block.LADDER) || block.compare(Block.SUGAR_CANE) || block.compare(Block.NETHER_PORTAL);
 
     /** 26.1 FlowingFluid.canHoldAnyFluid, inverted; a block holding water is never blocked. */
