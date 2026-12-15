@@ -1,5 +1,8 @@
 package io.github.term4.polyp.api.event.consume;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.entity.Entity;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.Services;
@@ -15,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * The consume main phase: fired when a use completes, before the behavior runs and the item is consumed. Cancel and
  * nothing applies (no effects, no restore, no item decrement).
  */
-public final class ConsumeEvent extends CancellableMechanicsEvent<ConsumableContext> {
+public final class ConsumeEvent extends CancellableMechanicsEvent<ConsumableContext> implements EntityEvent {
 
     private @Nullable ConsumableBehavior behavior;
 
@@ -33,4 +36,6 @@ public final class ConsumeEvent extends CancellableMechanicsEvent<ConsumableCont
     public void behavior(@Nullable ConsumableBehavior behavior) { this.behavior = behavior; }
 
     public MechanicsWorld world() { return MechanicsWorld.find(user()); }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().user(); }
 }

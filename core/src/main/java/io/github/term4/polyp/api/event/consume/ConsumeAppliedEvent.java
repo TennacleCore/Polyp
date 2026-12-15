@@ -1,5 +1,8 @@
 package io.github.term4.polyp.api.event.consume;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.entity.Entity;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.Services;
@@ -9,7 +12,7 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.item.ItemStack;
 
 /** Fired after the behavior ran and the item was consumed - informational. */
-public final class ConsumeAppliedEvent implements WorldEvent {
+public final class ConsumeAppliedEvent implements WorldEvent, EntityEvent {
 
     private final ConsumableContext snapshot;
     private final Services services;
@@ -27,4 +30,6 @@ public final class ConsumeAppliedEvent implements WorldEvent {
     public Consumable consumable() { return snapshot.consumable(); }
 
     public MechanicsWorld world() { return MechanicsWorld.find(user()); }
+
+    @Override public @NotNull Entity getEntity() { return user(); }
 }

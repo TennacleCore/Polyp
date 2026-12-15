@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.projectile;
 
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.mechanics.projectile.entities.PearlEntity;
@@ -13,7 +14,7 @@ import org.jetbrains.annotations.NotNull;
  * moving anyone - the arena-boundary rule (MineMen region-cancels out-of-bounds pearls); {@link #setTarget}
  * redirects instead.
  */
-public class PearlTeleportEvent implements WorldEvent, CancellableEvent {
+public class PearlTeleportEvent implements WorldEvent, CancellableEvent, EntityEvent {
 
     private final PearlEntity pearl;
     private final Entity shooter;
@@ -36,4 +37,6 @@ public class PearlTeleportEvent implements WorldEvent, CancellableEvent {
     @Override public void setCancelled(boolean cancel) { this.cancelled = cancel; }
 
     public MechanicsWorld world() { return MechanicsWorld.find(pearl); }
+
+    @Override public @NotNull Entity getEntity() { return pearl; }
 }

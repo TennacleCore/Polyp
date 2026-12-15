@@ -1,5 +1,8 @@
 package io.github.term4.polyp.api.event.blocking;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.entity.Entity;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.entity.Player;
@@ -11,7 +14,7 @@ import net.minestom.server.item.ItemStack;
  * Fired when a player raises a blockable item. Cancel to deny the block (the state is never entered). A shield only
  * becomes effective after its block-delay.
  */
-public final class BlockingStartEvent implements WorldEvent, CancellableEvent {
+public final class BlockingStartEvent implements WorldEvent, CancellableEvent, EntityEvent {
 
     private final Player player;
     private final PlayerHand hand;
@@ -32,4 +35,6 @@ public final class BlockingStartEvent implements WorldEvent, CancellableEvent {
 
     @Override public boolean isCancelled() { return cancelled; }
     @Override public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+
+    @Override public @NotNull Entity getEntity() { return player(); }
 }

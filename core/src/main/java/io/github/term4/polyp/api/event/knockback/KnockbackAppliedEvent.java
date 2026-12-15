@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.knockback;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
@@ -12,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * Fired after a knockback's velocity has been applied to the target - informational. The post-knockback counterpart to
  * {@link PreKnockbackEvent} / {@link KnockbackEvent}.
  */
-public final class KnockbackAppliedEvent implements WorldEvent {
+public final class KnockbackAppliedEvent implements WorldEvent, EntityEvent {
 
     private final KnockbackSnapshot snapshot;
     private final Services services;
@@ -35,4 +37,6 @@ public final class KnockbackAppliedEvent implements WorldEvent {
     public @Nullable Entity target() { return snapshot.target(); }
     /** The victim's gameplay world. */
     public @Nullable MechanicsWorld world() { return target() != null ? MechanicsWorld.find(target()) : null; }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().target(); }
 }

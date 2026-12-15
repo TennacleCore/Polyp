@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.damage;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * Cancelling drops the damage; a fresh, non-silent blow keeps its hurt flash and sound, a replacement none -
  * the respawn seam for rulesets, since {@code EntityDeathEvent} is not cancellable.
  */
-public final class FatalDamageEvent extends CancellableMechanicsEvent<DamageSnapshot> {
+public final class FatalDamageEvent extends CancellableMechanicsEvent<DamageSnapshot> implements EntityEvent {
 
     private final float amount;
 
@@ -35,4 +37,6 @@ public final class FatalDamageEvent extends CancellableMechanicsEvent<DamageSnap
     public @Nullable Object detail() { return finalSnap().detail(); }
 
     public MechanicsWorld world() { return MechanicsWorld.find(target()); }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().target(); }
 }

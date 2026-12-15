@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.knockback;
 
+import org.jetbrains.annotations.NotNull;
+import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
@@ -13,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * suppress the knockback entirely, or redirect the inputs (melee flag / config) via {@link #finalSnap}. The velocity
  * isn't computed yet - override it in {@link KnockbackEvent}.
  */
-public final class PreKnockbackEvent extends CancellableMechanicsEvent<KnockbackSnapshot> {
+public final class PreKnockbackEvent extends CancellableMechanicsEvent<KnockbackSnapshot> implements EntityEvent {
 
     public PreKnockbackEvent(KnockbackSnapshot snap, Services services) {
         super(snap, services);
@@ -30,4 +32,6 @@ public final class PreKnockbackEvent extends CancellableMechanicsEvent<Knockback
     public @Nullable Entity target() { return finalSnap().target(); }
     /** The victim's gameplay world. */
     public @Nullable MechanicsWorld world() { return target() != null ? MechanicsWorld.find(target()) : null; }
+
+    @Override public @NotNull Entity getEntity() { return snapshot().target(); }
 }

@@ -279,6 +279,9 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
     /** This world's events, Polyp's and its entities': {@code instance.eventNode()} for a world. Not its children's. */
     default @NotNull EventNode<Event> eventNode() { return WorldEvents.nodeOf(this); }
 
+    /** {@link #eventNode()} with every descendant's events too; nearer worlds' nodes run first. */
+    default @NotNull EventNode<Event> treeEventNode() { return WorldEvents.treeNodeOf(this); }
+
     /** Puts {@code entity} into this world at {@code position} (a virtual world also binds it). */
     @NotNull CompletableFuture<Void> spawn(@NotNull Entity entity, @NotNull Pos position);
 
