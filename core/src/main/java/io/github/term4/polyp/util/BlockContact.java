@@ -9,6 +9,8 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
+import net.minestom.server.instance.block.BlockTags;
+import net.minestom.server.registry.RegistryTag;
 import net.minestom.server.world.DimensionType;
 
 import java.util.function.Predicate;
@@ -237,9 +239,17 @@ public final class BlockContact {
         return true;
     }
 
+    /** 26.4 dropped {@code Block.blocksMotion()}; the classification now lives in the {@code blocks_motion} tag. */
+    private static final RegistryTag<Block> BLOCKS_MOTION = Block.staticRegistry().getTag(BlockTags.BLOCKS_MOTION);
+
+    /** Whether {@code block} blocks entity motion (26.4: membership in the {@code blocks_motion} tag). */
+    public static boolean blocksMotion(Block block) {
+        return BLOCKS_MOTION != null && BLOCKS_MOTION.contains(block.registryKey());
+    }
+
     /** Whether an entity can occupy {@code block}'s space - the inverse of Minecraft's {@code blocksMotion}. */
     public static boolean isPassable(Block block) {
-        return !block.blocksMotion();
+        return !blocksMotion(block);
     }
 
     /**
