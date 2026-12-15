@@ -16,7 +16,7 @@ class LegacyTabGridFixTest {
 
     private static JoinGamePacket join(int maxPlayers) {
         return new JoinGamePacket(7, false, List.of("minecraft:overworld"), maxPlayers, 8, 8, false, true, false,
-                new PlayerSpawnInfo(0, "minecraft:overworld", 0L, GameMode.SURVIVAL, null, false, false, null, 0, 63),
+                new PlayerSpawnInfo(0, "minecraft:overworld", GameMode.SURVIVAL, null, false, null, 0, 63),
                 false, false);
     }
 
