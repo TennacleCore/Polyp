@@ -40,7 +40,7 @@ class CriticalRuleTest extends HeadlessServerTest {
         FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 65, 8.5, 0f, 0f), "Ca" + tag);
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 10.5), "Cv" + tag);
         try {
-            attacker.player.addPacketToQueue(new ClientTeleportConfirmPacket(attacker.player.getLastSentTeleportId()));
+            attacker.player.addPacketToQueue(new ClientTeleportConfirmPacket(attacker.player.getLastSentTeleportId(), attacker.player.getPosition()));
             for (double y : moves) {
                 attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, y, 8.5), (byte) 0));
             }
