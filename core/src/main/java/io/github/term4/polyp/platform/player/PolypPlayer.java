@@ -79,6 +79,8 @@ import java.time.Duration;
 import java.util.function.BooleanSupplier;
 import java.util.concurrent.TimeUnit;
 import net.minestom.server.ServerFlag;
+import net.minestom.server.event.player.PlayerHandAnimationEvent;
+import net.minestom.server.item.component.SwingAnimation;
 import net.minestom.server.utils.time.Cooldown;
 import java.util.Map;
 import java.util.Objects;
@@ -133,6 +135,11 @@ public class PolypPlayer extends Player implements ExternallyTickable {
 
     public PolypPlayer(PlayerConnection connection, GameProfile gameProfile) {
         super(connection, gameProfile);
+        // 26.4 relays a client swing by sending SwingAnimationPacket after PlayerHandAnimationEvent, bypassing
+        // swingHand entirely - the gate cancels that event; server swings are gated in swingHand below
+        if (eventNode() != null) eventNode().addListener(PlayerHandAnimationEvent.class, e -> {
+            if (!swingAccepted()) e.setCancelled(true);
+        });
         // vanilla scans item pickups every tick; Minestom's default 5-tick cooldown adds up to 250ms of pickup lag
         this.itemPickupCooldown = new Cooldown(Duration.ZERO);
         // slot refreshes must reach sendPacket bare or the per-client item rewrite skips them (see PerViewerInventory)
@@ -173,12 +180,10 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         track();
     }
 
-    @Override public void swingMainHand(boolean fromClient) {
-        if (swingAccepted()) super.swingMainHand(fromClient);
-    }
-
-    @Override public void swingOffHand(boolean fromClient) {
-        if (swingAccepted()) super.swingOffHand(fromClient);
+    // 26.4 removed swingMainHand(boolean)/swingOffHand(boolean): swingMainHand()/swingOffHand() now funnel
+    // through swingHand(hand, animation), so the gate sits here (the client relay is gated via the event above)
+    @Override public void swingHand(PlayerHand hand, SwingAnimation animation) {
+        if (swingAccepted()) super.swingHand(hand, animation);
     }
 
     private boolean swingAccepted() {
