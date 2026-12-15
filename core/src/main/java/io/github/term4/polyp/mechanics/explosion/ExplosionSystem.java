@@ -46,6 +46,7 @@ import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.Explosion;
 import net.minestom.server.instance.ExplosionSupplier;
 import net.minestom.server.instance.Instance;
+import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.ExplosionPacket;
 import net.minestom.server.particle.Particle;
 import net.minestom.server.sound.SoundEvent;
@@ -54,9 +55,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Consumer;
@@ -185,6 +184,8 @@ public final class ExplosionSystem implements MechanicsModule {
     /**
      * One grouped explosion (single packet to everyone): cheaper, but the shared {@code knockback} is applied uniformly
      * by every client (pass {@code null} for none). Damage is still per-entity. Use {@link #explode} for falloff knockback.
+     * 26.4 dropped the knockback field from {@code ExplosionPacket}, so the uniform push now rides a velocity packet
+     * right behind the explosion packet.
      */
     public void explodeUniform(@NotNull Instance instance, @NotNull Point center, float power,
                                @Nullable Entity source, @Nullable Vec knockback) {
@@ -193,7 +194,15 @@ public final class ExplosionSystem implements MechanicsModule {
         ExplosionEvent event = computeAndFire(world, center, power, source, resolved);
         if (event == null) return;
         applyDamage(source, center, event.targets(), resolved.damageBypass());
-        world.broadcast(packet(center, power, knockback));
+        world.broadcast(packet(center, power));
+        if (knockback != null) {
+            Vec velocity = perSecond(knockback);
+            KnockbackSystem kb = services.knockback();
+            for (Player player : world.watchers()) {
+                if (kb != null) kb.deliver(player, velocity);
+                else player.sendPacket(new EntityVelocityPacket(player.getEntityId(), velocity));
+            }
+        }
         if (power >= 2.0f) Fx.play(services, Fx.EXPLOSION_EMITTER, FxContext.at(world, center, source));
     }
 
@@ -286,22 +295,21 @@ public final class ExplosionSystem implements MechanicsModule {
         DamageSystem damage = services.damage();
         KnockbackSystem knockback = services.knockback();
         // Two phases so the visual explosion packet reaches everyone BEFORE the knockback velocity (Hypixel's order).
-        Map<Player, Vec> packetPush = new HashMap<>();     // i-frame push, client-applied from each player's explosion packet
-        List<Runnable> velocitySends = new ArrayList<>();  // fresh-hit knockback, sent after the packets
+        List<Runnable> velocitySends = new ArrayList<>();  // knockback, sent after the packets
         // a held victim's damage and push are one hit; the explosion packet between them goes out at once (Hypixel)
         List<HitHold.Scope> holds = new ArrayList<>();
         try {
             for (ExplosionEvent.Target target : targets) {
                 HitHold.Scope hold = holdFor(damage, target, source, center, resolved);
                 if (hold == null) {
-                    affect(target, damage, power, source, directHit, center, resolved, knockback, packetPush, velocitySends::add);
+                    affect(target, damage, power, source, directHit, center, resolved, knockback, velocitySends::add);
                     continue;
                 }
                 holds.add(hold);
-                hold.run(() -> affect(target, damage, power, source, directHit, center, resolved, knockback, packetPush,
+                hold.run(() -> affect(target, damage, power, source, directHit, center, resolved, knockback,
                         send -> velocitySends.add(() -> hold.run(send))));
             }
-            for (Player player : world.watchers()) player.sendPacket(packet(center, power, packetPush.get(player)));
+            for (Player player : world.watchers()) player.sendPacket(packet(center, power));
             velocitySends.forEach(Runnable::run);
         } finally {
             holds.forEach(HitHold.Scope::close);
@@ -317,13 +325,13 @@ public final class ExplosionSystem implements MechanicsModule {
 
     private void affect(ExplosionEvent.Target target, @Nullable DamageSystem damage, float power, @Nullable Entity source,
                         @Nullable Entity directHit, Point center, ResolvedExplosionConfig resolved,
-                        @Nullable KnockbackSystem knockback, Map<Player, Vec> packetPush, Consumer<Runnable> velocitySends) {
+                        @Nullable KnockbackSystem knockback, Consumer<Runnable> velocitySends) {
         Entity entity = target.entity();
         Vec push = target.knockback();
         DamageSystem.DamageOutcome outcome = damageTarget(damage, target, source, center, resolved.damageBypass(), resolved);
         if (entity instanceof Player player) {
             if (DamageSystem.isImmune(player) || gatedByImpactFloor(player, directHit, target, power, resolved)) return;
-            queuePlayerKnockback(player, push, outcome, center, source, resolved, knockback, packetPush, velocitySends);
+            queuePlayerKnockback(player, push, outcome, center, source, resolved, knockback, velocitySends);
         } else if (push != null && knockback != null) {
             // vanilla ADDS the push; the ~0.7 seen on a landed TNT is its own ground friction, not a scale
             entity.setVelocity(entity.getVelocity().add(perSecond(push)));
@@ -361,7 +369,7 @@ public final class ExplosionSystem implements MechanicsModule {
     /** The push always reaches the player (bypasses i-frames); only the wire path differs per config. */
     private void queuePlayerKnockback(Player player, @Nullable Vec push, DamageSystem.DamageOutcome outcome, Point center,
                                       @Nullable Entity source, ResolvedExplosionConfig resolved, @Nullable KnockbackSystem knockback,
-                                      Map<Player, Vec> packetPush, Consumer<Runnable> velocitySends) {
+                                      Consumer<Runnable> velocitySends) {
         if (knockback != null && resolved.baseKnockback() > 0.0) {
             // Hypixel: radial base (toward feet+baseHeight) + push as one velocity; the explosion packet stays motion-less
             Vec base = radialBase(player.getPosition(), center, resolved.baseKnockback(), resolved.baseHeight(), baseScale(player, center, resolved));
@@ -373,7 +381,11 @@ public final class ExplosionSystem implements MechanicsModule {
                 Vec impulse = perSecond(push);
                 velocitySends.accept(() -> knockback.apply(new KnockbackSnapshot(player, false, source, null, null, damageKb), impulse)); // a() fold, then push
             } else if (resolved.packetPush()) {
-                packetPush.put(player, push); // i-frame: rides the explosion packet, not a velocity packet
+                // i-frame push: 26.4 dropped ExplosionPacket.playerKnockback, so the client-applied SET rides a
+                // velocity packet right behind the explosion packet (same wire moment the packet field landed)
+                Vec velocity = perSecond(push);
+                if (knockback != null) velocitySends.accept(() -> knockback.deliver(player, velocity));
+                else velocitySends.accept(() -> player.sendPacket(new EntityVelocityPacket(player.getEntityId(), velocity)));
             } else if (knockback != null && outcome != DamageSystem.DamageOutcome.BLOCKED) {
                 // velocity-only (MineMen): push ADDED to the tracked motion (a same-tick contact KB is already folded in)
                 velocitySends.accept(() -> knockback.deliver(player, perSecond(trackedMotion(player).add(push))));
@@ -420,8 +432,8 @@ public final class ExplosionSystem implements MechanicsModule {
         return bypass != null ? snap.withBypass(bypass) : snap;
     }
 
-    private static ExplosionPacket packet(Point center, float power, @Nullable Point knockback) {
-        return new ExplosionPacket(center, power, 0, knockback,
+    private static ExplosionPacket packet(Point center, float power) {
+        return new ExplosionPacket(center, power, 0,
                 Particle.EXPLOSION, SoundEvent.ENTITY_GENERIC_EXPLODE, WeightedList.of());
     }
 
