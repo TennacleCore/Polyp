@@ -10,7 +10,7 @@ import net.minestom.server.coordinate.Point;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
-import net.minestom.server.MinecraftServer;
+import net.minestom.server.registry.Registries;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockSoundSet;
 import net.minestom.server.item.component.SwingAnimation;
@@ -21,6 +21,7 @@ import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
 import net.minestom.server.particle.Particle;
 import net.minestom.server.sound.SoundEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -95,19 +96,21 @@ public interface FxEffect {
         return target ? targetAnimation(anim) : animation(anim);
     }
 
-    /** Null with no server: block sound sets are a dynamic registry since 26.4. */
-    static BlockSoundSet soundSetOf(Block block) {
-        if (block == null) return null;
-        var key = block.blockSoundSet();
-        if (key == null || MinecraftServer.process() == null) return null;
-        return key.resolve(MinecraftServer.getRegistries().blockSoundSet());
+    // a dynamic registry since 26.4: the world's own, which may differ from the server's
+    static @Nullable BlockSoundSet soundSetOf(FxContext ctx, @Nullable Block block) {
+        return soundSetOf(ctx.world().instance().registries(), block);
+    }
+
+    static @Nullable BlockSoundSet soundSetOf(Registries registries, @Nullable Block block) {
+        var key = block != null ? block.blockSoundSet() : null;
+        return key != null ? key.resolve(registries.blockSoundSet()) : null;
     }
 
     /** The context's block detail placed: its own place sound as vanilla {@code BlockItem.place} plays it. */
     static @NotNull FxEffect placeSound() {
         return (ctx, to, at, seed) -> {
             Block block = ctx.detail(Block.class);
-            BlockSoundSet st = soundSetOf(block);
+            BlockSoundSet st = soundSetOf(ctx, block);
             if (st == null || st.placeSound() == null) return;
             sound(st.placeSound(), Sound.Source.BLOCK, (st.volume() + 1.0f) / 2.0f, st.pitch() * 0.8f).send(ctx, to, at, seed);
         };

@@ -174,7 +174,7 @@ public final class Fx {
                 // vanilla Entity.playStepSound: volume soundType.volume * 0.15, pitch soundType.pitch
                 .register(STEP, ctx -> {
                     Block block = ctx.detail(Block.class);
-                    BlockSoundSet st = FxEffect.soundSetOf(block);
+                    BlockSoundSet st = FxEffect.soundSetOf(ctx, block);
                     if (st == null || st.stepSound() == null) return;
                     ctx.predictedSound(st.stepSound(), Sound.Source.PLAYER, st.volume() * 0.15f, st.pitch());
                 })
@@ -283,7 +283,7 @@ public final class Fx {
     private static @NotNull FxHandler placeSound(Predicate<Block> sounds) {
         return ctx -> {
             Block block = ctx.detail(Block.class);
-            BlockSoundSet st = block != null && sounds.test(block) ? FxEffect.soundSetOf(block) : null;
+            BlockSoundSet st = block != null && sounds.test(block) ? FxEffect.soundSetOf(ctx, block) : null;
             if (st == null || st.placeSound() == null) return;
             ctx.emit(FxAudiences.predictedFor(Recipients.BLOCK_VIEWERS),
                     FxEffect.sound(st.placeSound(), Sound.Source.BLOCK, (st.volume() + 1.0f) / 2.0f, st.pitch() * 0.8f));
