@@ -3,7 +3,7 @@ package io.github.term4.polyp.entity;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.world.ExternallyTickable;
 import io.github.term4.polyp.world.MechanicsWorld;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.PhysicsResult;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
@@ -27,7 +27,7 @@ public interface PolypEntity extends ExternallyTickable {
     /** Base for the library's hand-driven entities: the guards, the void, and the step-against-own-world movement tick. */
     abstract class Base extends Entity implements PolypEntity {
 
-        protected static final double TPS = ServerFlag.SERVER_TICKS_PER_SECOND;
+        protected static final double TPS = ServerProperties.SERVER_TICKS_PER_SECOND.get();
 
         protected PhysicsResult lastPhysics;
 
