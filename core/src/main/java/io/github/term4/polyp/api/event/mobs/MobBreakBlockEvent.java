@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.mobs;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.mechanics.mobs.MobEntity;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Point;
@@ -11,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
  * Fired for each block a mob is about to take out of the world (a dragon's flight through it), after the kind's
  * own {@code breaks} test let it. Cancel to keep the block; the mob treats it as it does bedrock.
  */
-public final class MobBreakBlockEvent implements CancellableEvent {
+public final class MobBreakBlockEvent implements WorldEvent, CancellableEvent {
 
     private final MechanicsWorld world;
     private final MobEntity mob;

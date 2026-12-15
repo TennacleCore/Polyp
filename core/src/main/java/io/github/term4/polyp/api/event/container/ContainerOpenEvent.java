@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.container;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.entity.Player;
@@ -8,7 +9,7 @@ import net.minestom.server.event.trait.PlayerInstanceEvent;
 import org.jetbrains.annotations.NotNull;
 
 /** {@code player} is opening the contents under {@code key}; cancelled, nothing opens and the click is still spent. */
-public final class ContainerOpenEvent implements PlayerInstanceEvent, CancellableEvent {
+public final class ContainerOpenEvent implements WorldEvent, PlayerInstanceEvent, CancellableEvent {
 
     private final MechanicsWorld world;
     private final BlockVec pos;

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.fluid;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.event.trait.CancellableEvent;
@@ -8,7 +9,7 @@ import net.minestom.server.utils.Direction;
 import org.jetbrains.annotations.NotNull;
 
 /** A fluid about to enter {@code to} from {@code from}; cancel and it stays out this tick. */
-public final class FluidSpreadEvent implements CancellableEvent {
+public final class FluidSpreadEvent implements WorldEvent, CancellableEvent {
 
     private final MechanicsWorld world;
     private final BlockVec from;

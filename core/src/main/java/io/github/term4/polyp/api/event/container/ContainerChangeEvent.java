@@ -1,12 +1,12 @@
 package io.github.term4.polyp.api.event.container;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
-import net.minestom.server.event.Event;
 import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /** One slot of a stored container changed; {@code key} is the store key, {@code slot} the index within it. */
-public final class ContainerChangeEvent implements Event {
+public final class ContainerChangeEvent implements WorldEvent {
 
     private final MechanicsWorld world;
     private final String key;

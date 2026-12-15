@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.damage;
 
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
@@ -32,4 +33,6 @@ public final class FatalDamageEvent extends CancellableMechanicsEvent<DamageSnap
     public @Nullable ItemStack item() { return finalSnap().item(); }
     /** Type-specific payload from the producer (the projectile that hit, a fall distance), or {@code null}. */
     public @Nullable Object detail() { return finalSnap().detail(); }
+
+    public MechanicsWorld world() { return MechanicsWorld.find(target()); }
 }

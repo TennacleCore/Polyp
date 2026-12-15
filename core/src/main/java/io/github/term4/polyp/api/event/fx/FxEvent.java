@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.fx;
 
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.fx.FxHandler;
@@ -31,4 +32,6 @@ public final class FxEvent extends CancellableMechanicsEvent<FxContext> {
     /** The fx that will play - the resolved override or built-in. */
     public @NotNull FxHandler fx() { return fx; }
     public void fx(@NotNull FxHandler fx) { this.fx = fx; }
+
+    public @NotNull MechanicsWorld world() { return context().world(); }
 }

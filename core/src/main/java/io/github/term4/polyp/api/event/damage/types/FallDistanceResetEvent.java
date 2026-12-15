@@ -1,5 +1,7 @@
 package io.github.term4.polyp.api.event.damage.types;
 
+import io.github.term4.polyp.world.MechanicsWorld;
+import io.github.term4.polyp.world.WorldEvent;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.trait.CancellableEvent;
@@ -9,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
  * Fired before a gamemode change zeroes the player's accumulated fall distance (vanilla 1.8 behavior; 26.1 dropped it).
  * Cancel to keep the distance - e.g. a mid-air adventure-to-survival switch.
  */
-public class FallDistanceResetEvent implements CancellableEvent {
+public class FallDistanceResetEvent implements WorldEvent, CancellableEvent {
 
     private final Player player;
     private final GameMode newGameMode;
@@ -30,4 +32,6 @@ public class FallDistanceResetEvent implements CancellableEvent {
 
     @Override public boolean isCancelled() { return cancelled; }
     @Override public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+
+    public MechanicsWorld world() { return MechanicsWorld.find(player); }
 }

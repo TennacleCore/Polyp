@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.consume;
 
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.consumable.Consumable;
@@ -23,4 +24,6 @@ public final class PreConsumeEvent extends CancellableMechanicsEvent<ConsumableC
     public PlayerHand hand() { return finalSnap().hand(); }
     /** A registered {@link Consumable} or the component-food floor. */
     public Consumable consumable() { return finalSnap().consumable(); }
+
+    public MechanicsWorld world() { return MechanicsWorld.find(user()); }
 }

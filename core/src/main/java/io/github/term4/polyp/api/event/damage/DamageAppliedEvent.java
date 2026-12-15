@@ -1,12 +1,12 @@
 package io.github.term4.polyp.api.event.damage;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.damage.DamageSystem.DamageOutcome;
 import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import net.minestom.server.entity.Entity;
-import net.minestom.server.event.Event;
 import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * Fired after a damage instance has been applied - informational. Carries the amount actually {@link #dealt()} and the
  * {@link #outcome()}. The post-damage counterpart to {@link PreDamageEvent} / {@link DamageEvent}.
  */
-public final class DamageAppliedEvent implements Event {
+public final class DamageAppliedEvent implements WorldEvent {
 
     private final DamageSnapshot snapshot;
     private final Services services;
@@ -64,7 +64,7 @@ public final class DamageAppliedEvent implements Event {
     public DamageType type() { return snapshot.type(); }
     public Entity target() { return snapshot.target(); }
     /** The victim's gameplay world. */
-    public MechanicsWorld world() { return MechanicsWorld.of(target()); }
+    public MechanicsWorld world() { return MechanicsWorld.find(target()); }
     public @Nullable Entity source() { return snapshot.source(); }
     /** The attacker's weapon, or {@code null}. */
     public @Nullable ItemStack item() { return snapshot.item(); }

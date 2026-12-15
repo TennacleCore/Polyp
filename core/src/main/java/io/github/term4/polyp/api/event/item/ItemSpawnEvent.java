@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.item;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Pos;
@@ -12,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
  * Fired before a VRI drop enters the world ({@link DroppedItemEntity#spawn}). The entity is live - adjust its
  * stack, pickup delay or velocity here. Cancel to drop nothing.
  */
-public final class ItemSpawnEvent implements CancellableEvent {
+public final class ItemSpawnEvent implements WorldEvent, CancellableEvent {
 
     public enum Cause { BLOCK_DROP, PLAYER_DROP, DEATH_DROP, SERVER }
 

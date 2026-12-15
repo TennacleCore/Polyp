@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.explosion;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Vec;
@@ -15,7 +16,7 @@ import java.util.List;
  * Fired after per-entity exposure/falloff is computed, before knockback + damage apply. Cancel to abort. Block
  * destruction is not run here: a listener handles it off {@link #center()} + {@link #power()}.
  */
-public class ExplosionEvent implements CancellableEvent {
+public class ExplosionEvent implements WorldEvent, CancellableEvent {
 
     /** One entity caught in the explosion: read-only distance/exposure, mutable knockback + damage. */
     public static final class Target {

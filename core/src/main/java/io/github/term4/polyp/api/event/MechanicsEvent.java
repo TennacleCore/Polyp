@@ -1,7 +1,7 @@
 package io.github.term4.polyp.api.event;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.Services;
-import net.minestom.server.event.Event;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * mutable {@link #finalSnap()} for processing. These four domains get Pre/main/Applied triads; projectiles and
  * explosions fire single events (their damage + KB route through the triads).
  */
-public abstract class MechanicsEvent<S> implements Event {
+public abstract class MechanicsEvent<S> implements WorldEvent {
 
     private final S snapshot;
     private final Services services;

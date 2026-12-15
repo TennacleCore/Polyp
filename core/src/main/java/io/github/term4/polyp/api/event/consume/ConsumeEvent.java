@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.consume;
 
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.consumable.Consumable;
@@ -30,4 +31,6 @@ public final class ConsumeEvent extends CancellableMechanicsEvent<ConsumableCont
     /** Per-consume override ({@code null} = the resolved behavior). */
     public @Nullable ConsumableBehavior behavior() { return behavior; }
     public void behavior(@Nullable ConsumableBehavior behavior) { this.behavior = behavior; }
+
+    public MechanicsWorld world() { return MechanicsWorld.find(user()); }
 }

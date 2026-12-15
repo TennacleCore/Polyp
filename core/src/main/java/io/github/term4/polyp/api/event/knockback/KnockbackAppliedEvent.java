@@ -1,18 +1,18 @@
 package io.github.term4.polyp.api.event.knockback;
 
+import io.github.term4.polyp.world.WorldEvent;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.knockback.KnockbackSnapshot;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
-import net.minestom.server.event.Event;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Fired after a knockback's velocity has been applied to the target - informational. The post-knockback counterpart to
  * {@link PreKnockbackEvent} / {@link KnockbackEvent}.
  */
-public final class KnockbackAppliedEvent implements Event {
+public final class KnockbackAppliedEvent implements WorldEvent {
 
     private final KnockbackSnapshot snapshot;
     private final Services services;
@@ -34,5 +34,5 @@ public final class KnockbackAppliedEvent implements Event {
     public @Nullable Entity source() { return snapshot.source(); }
     public @Nullable Entity target() { return snapshot.target(); }
     /** The victim's gameplay world. */
-    public @Nullable MechanicsWorld world() { return target() != null ? MechanicsWorld.of(target()) : null; }
+    public @Nullable MechanicsWorld world() { return target() != null ? MechanicsWorld.find(target()) : null; }
 }
