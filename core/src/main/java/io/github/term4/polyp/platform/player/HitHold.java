@@ -22,22 +22,24 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Hypixel's hit (melee captured 2026-10-01 and 2026-12-06, blasts 2026-12-13): viewers see the hurt flash and crits at
- * once, and every other packet the hit makes, and everything else sent to the victim after it, leaves when the victim's
- * next movement packet or ping answer arrives, from the read thread, so the victim takes the knockback one round trip
- * after sending it. Batched viewer relays ({@code PacketViewableUtils}) reach the socket without passing here.
+ * Hypixel's hit: viewers see the hurt flash and crits at once, and each player's share of the rest leaves when that
+ * player's next packet arrives, from the read thread. What else the victim is sent waits behind it. On Hypixel this is
+ * Nagle's algorithm against a 40 ms delayed ACK, and covers all it sends (captured 2026-12-06). Batched viewer relays
+ * ({@code PacketViewableUtils}) reach the socket without passing here.
  */
 public final class HitHold {
 
     /**
      * Where a network's tick runs its stages, in ms from the tick's start. A held hit leaves by the next tick's start;
-     * with {@link TickPing} on, a victim not heard from since the previous tick's flush gets it at once.
+     * with {@link TickPing} on, a player not heard from since the previous tick's flush gets it at once.
      */
     public record Stages(int attack, int flush) {
         /** Hypixel's, from packet phases (2026-12-06): attacks 10 ms in, tracker relays and keep-alives 11 ms later. */
@@ -58,12 +60,12 @@ public final class HitHold {
     private static final ScheduledExecutorService CUTOFF = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("polyp-hit-cutoff").factory());
 
-    private record Held(@Nullable PolypPlayer to, @Nullable SendablePacket packet, @Nullable Runnable send) {}
+    private record Held(@NotNull PolypPlayer to, @Nullable SendablePacket packet, @Nullable Runnable send) {}
 
-    private final PolypPlayer victim;
+    private final PolypPlayer victim; // of the hit opened here; what is armed here is for this player, from any hit
     private final List<Held> opening = new ArrayList<>(); // the hit in progress, tick thread only
     private final List<Held> armed = new ArrayList<>();
-    private volatile boolean armedAny;
+    private volatile boolean armedHit; // this player's own hit: all that follows waits behind it
     private long epoch; // bumped per release, so a stale cutoff can't release a later hit
     private boolean spoiled;
     private boolean dropOwnVelocity;
@@ -73,8 +75,8 @@ public final class HitHold {
     }
 
     /**
-     * Runs {@code hit} with its packets held for {@code victim}'s next movement packet or ping answer. Inside a hold
-     * already open for {@code victim}, it joins that one.
+     * Runs {@code hit} with its packets held for each recipient's next packet. Inside a hold already open for
+     * {@code victim}, it joins that one.
      */
     public static void hold(@NotNull PolypPlayer victim, @NotNull Stages stages, @NotNull Runnable hit) {
         if (OPEN.get() == victim.hitHold()) {
@@ -135,7 +137,7 @@ public final class HitHold {
     /** Sends {@code send} with the held hit when {@code victim}'s is open; {@code false}: nothing is held, send it now. */
     public static boolean defer(@NotNull Player victim, @NotNull Runnable send) {
         if (!holding(victim)) return false;
-        OPEN.get().opening.add(new Held(null, null, send));
+        OPEN.get().opening.add(new Held(OPEN.get().victim, null, send));
         return true;
     }
 
@@ -154,7 +156,8 @@ public final class HitHold {
             if (spoils(p)) {
                 // the hit became a death or a teleport: what it held goes first, then everything as it comes
                 hold.spoiled = true;
-                deliver(new ArrayList<>(hold.opening));
+                for (Held held : hold.opening) held.to().hitHold().release(-1);
+                deliver(hold.opening);
                 hold.opening.clear();
                 return false;
             }
@@ -182,7 +185,7 @@ public final class HitHold {
     // Hypixel sends the victim nothing until the release (2026-12-06), its tick transaction included: so only an
     // earlier one's answer can release the hit
     private boolean join(SendablePacket packet) {
-        if (!armedAny) return false;
+        if (!armedHit) return false;
         if (spoils(SendablePacket.extractServerPacket(ConnectionState.PLAY, packet))) {
             release(-1);
             return false;
@@ -194,28 +197,35 @@ public final class HitHold {
         }
     }
 
-    /** A movement packet or ping answer from the victim arrived (the read thread): a sealed hit leaves now. */
+    /** A packet from this player arrived (the read thread): what is armed for them leaves now. */
     void heard() {
         release(-1);
     }
 
     private void seal(Stages stages) {
-        List<Held> batch = opening.isEmpty() ? List.of() : staged(opening, victim.tickPing().claim());
-        boolean now = spoiled || victim.isDead() || victim.isRemoved()
-                || victim.tickPing().enabled() && System.nanoTime() - victim.lastHeard() >= stages.silenceNanos();
+        Map<PolypPlayer, List<Held>> shares = new LinkedHashMap<>();
+        for (Held held : opening) shares.computeIfAbsent(held.to(), to -> new ArrayList<>()).add(held);
         opening.clear();
         spoiled = false;
         dropOwnVelocity = false;
-        if (batch.isEmpty()) return;
-        if (now) {
-            deliver(batch);
-            return;
-        }
+        shares.forEach((to, share) -> {
+            if (to == victim) to.hitHold().arm(staged(share, to.tickPing().claim()), stages, true);
+            else to.hitHold().arm(share, stages, false);
+        });
+    }
+
+    private void arm(List<Held> batch, Stages stages, boolean ownHit) {
+        boolean now = victim.isDead() || victim.isRemoved()
+                || victim.tickPing().enabled() && System.nanoTime() - victim.lastHeard() >= stages.silenceNanos();
         long ticket;
         synchronized (this) {
             armed.addAll(batch);
-            armedAny = true;
+            armedHit |= ownHit;
             ticket = epoch;
+        }
+        if (now) {
+            release(-1);
+            return;
         }
         CUTOFF.schedule(() -> release(ticket), stages.cutoffNanos(), TimeUnit.NANOSECONDS);
         // Windows timers run late by up to 15.6 ms
@@ -228,7 +238,7 @@ public final class HitHold {
             if (armed.isEmpty() || ticket != -1 && ticket != epoch) return;
             List<Held> batch = new ArrayList<>(armed);
             armed.clear();
-            armedAny = false;
+            armedHit = false;
             epoch++;
             deliver(batch); // under the lock, so a send racing the release can't overtake it
         }

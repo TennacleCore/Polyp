@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Hypixel's hit (captured 2026-10-01, 2026-12-06): viewers see the flash at once, the victim takes it when next heard. */
+/** Hypixel's hit (captured 2026-10-01, 2026-12-06): viewers see the flash at once, each player takes the rest when next heard. */
 class HitHoldTest extends HeadlessServerTest {
 
     private static final long SILENT_MS = 45;
@@ -102,7 +102,44 @@ class HitHoldTest extends HeadlessServerTest {
             assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size(), "the knockback rides the move");
             assertEquals(1, d.victim().sent(DamageEventPacket.class).size(), "the hurt with it");
             assertFalse(d.victim().sent(UpdateHealthPacket.class).isEmpty(), "the health with it");
-            assertFalse(d.attacker().sent(SoundEffectPacket.class).isEmpty(), "the attacker hears it now");
+            assertTrue(d.attacker().sent(SoundEffectPacket.class).isEmpty(), "the attacker's share is not the victim's to release");
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void theAttackerWaitsAlone() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "Alone");
+        try {
+            d.attacker().player.sendPacket(new ChangeGameStatePacket(ChangeGameStatePacket.Reason.BEGIN_RAINING, 0f));
+            assertEquals(1, d.attacker().sent(ChangeGameStatePacket.class).size(), "nothing else of theirs waits");
+            assertTrue(d.attacker().sent(SoundEffectPacket.class).isEmpty());
+            d.attacker().player.addPacketToQueue(new ClientPlayerPositionStatusPacket(true, false));
+            assertFalse(d.attacker().sent(SoundEffectPacket.class).isEmpty(), "out with their own packet");
+            assertTrue(d.held(), "the victim still waits");
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void aStillAttackerStillHearsIt() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "StillA");
+        try {
+            d.attacker().player.scheduler().processTick();
+            assertFalse(d.attacker().sent(SoundEffectPacket.class).isEmpty());
+        } finally {
+            d.remove();
+        }
+    }
+
+    @Test
+    void anyPacketReleasesIt() throws InterruptedException {
+        Duo d = hit(HitHold.Stages.HYPIXEL, "AnyIn");
+        try {
+            d.victim().player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
+            assertFalse(d.held());
         } finally {
             d.remove();
         }

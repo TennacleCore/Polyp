@@ -50,10 +50,6 @@ import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.play.ClientPlayerBlockPlacementPacket;
 import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
-import net.minestom.server.network.packet.client.play.ClientPlayerPositionAndRotationPacket;
-import net.minestom.server.network.packet.client.play.ClientPlayerPositionPacket;
-import net.minestom.server.network.packet.client.play.ClientPlayerPositionStatusPacket;
-import net.minestom.server.network.packet.client.play.ClientPlayerRotationPacket;
 import io.github.term4.polyp.mechanics.fluids.FluidSystem;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfig;
 import net.minestom.server.entity.EquipmentSlot;
@@ -625,11 +621,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     public void addPacketToQueue(ClientPacket packet) {
         lastHeard = System.nanoTime();
         if (packet instanceof ClientPongPacket pong) tickPing.pong(pong.id());
-        if (packet instanceof ClientPlayerPositionPacket || packet instanceof ClientPlayerPositionAndRotationPacket
-                || packet instanceof ClientPlayerRotationPacket || packet instanceof ClientPlayerPositionStatusPacket
-                || packet instanceof ClientPongPacket) {
-            hitHold.heard();
-        }
+        hitHold.heard();
         packet = LegacyPlacementHalfFix.rewrite(packet, this, placementHalfGate);
         attackSync.intercept(packet, attackSyncGate, aimSyncStage);
     }
