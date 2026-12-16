@@ -44,6 +44,8 @@ public final class CompatCatalog {
         // server-shaped: an era's mechanics, applied to every client on the scope
         add("legacyHitbox", ClientRange.ANY, "1.8 server hitbox/eye, no crouch shrink - the server's model, for every client");
         add("restrictMovement", ClientRange.ANY, "the movement enforcer as a whole");
+        add("setbackMomentum", ClientRange.ANY, "with restrictMovement");
+        add("setbackClearance", ClientRange.ANY, "with restrictMovement");
         add("disableOffhand", ClientRange.ANY, "no offhand, 1.8 mechanics for everyone");
         add("restrictSprintSneak", ClientRange.ANY, "1.8 sprint rules");
         add("restrictSprintUse", ClientRange.ANY, "1.8 sprint rules");

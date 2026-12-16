@@ -874,6 +874,13 @@ public final class MotionTracker implements Tracker {
         return entity.getVelocity().div(ServerFlag.SERVER_TICKS_PER_SECOND);
     }
 
+    /** {@code moved} one travel step on: drag sideways, gravity then drag vertically. */
+    public static Vec carried(Player p, Vec moved, boolean onGround) {
+        Aerodynamics aero = aerodynamics(p);
+        double h = frictionPerTick(p, !onGround);
+        return new Vec(moved.x() * h, airStep(p, moved.y(), aero.gravity(), aero.verticalAirResistance()), moved.z() * h);
+    }
+
     public static boolean onGround(@Nullable Entity entity) {
         return onGround(entity, DEFAULT_GROUND_TICKS);
     }

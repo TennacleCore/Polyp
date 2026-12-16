@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import net.minestom.server.coordinate.Pos;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
@@ -107,6 +108,20 @@ public final class CompatState {
 
     public @NotNull Set<EntityPose> disabledPoses() { return or(policy.disabledPoses(ctx), Set.of()); }
     public boolean restrictMovement() { return on(policy.restrictMovement(ctx)); }
+    public boolean setbackMomentum() { return on(policy.setbackMomentum(ctx)); }
+    public double setbackClearance() { return or(policy.setbackClearance(ctx), 0.0); }
+
+    /** The setback the client has yet to answer. */
+    record Setback(@NotNull Pos to, long tick) {}
+    private @Nullable Setback setback;
+    @Nullable Setback setback() { return setback; }
+    void setSetback(@Nullable Setback v) { this.setback = v; }
+
+    /** The last move let through. */
+    record Step(@NotNull Pos from, @NotNull Pos to) {}
+    private @Nullable Step lastStep;
+    @Nullable Step lastStep() { return lastStep; }
+    void setLastStep(@Nullable Step v) { this.lastStep = v; }
     /** Server hitbox/eye height stay at 1.8 dimensions regardless of pose (no crouch shrink). */
     public boolean legacyHitbox() { return on(policy.legacyHitbox(ctx)); }
     /** {@code attack_range.hitbox_margin} for the client's view of held items; {@code null} = untouched. */

@@ -6,9 +6,13 @@ import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.tracking.SprintTracker;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
+import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.util.BlockContact;
 import net.minestom.server.collision.BoundingBox;
+import net.minestom.server.coordinate.BlockVec;
+import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.GameMode;
@@ -37,6 +41,8 @@ import org.jetbrains.annotations.Nullable;
 public final class CompatMovement {
 
     private static final double MIN_MOVE_SQ = 1.0e-8;
+    /** An unanswered setback is dropped after this, as 1.8 re-teleports. */
+    private static final int SETBACK_TICKS = 20;
 
     /** Foreign-provider players' state; Animatium natives stay empty (undetectable without the provider). */
     private static final Tag<CompatState> FALLBACK_COMPAT = Tag.Transient("polyp:compat-movement-fallback");
@@ -79,21 +85,27 @@ public final class CompatMovement {
         if (player.getGameMode() == GameMode.SPECTATOR || player.getVehicle() != null) return;
         Pos from = player.getPosition();
         Pos to = event.getNewPosition();
+        if (collision && awaitsSetback(player, c, from, to)) return;
         if (to.samePoint(from)) return; // look-only change: the hitbox didn't move
         if (player.getInstance() == null) return;
         MechanicsWorld world = MechanicsWorld.viewed(player); // the blocks the CLIENT renders, not the base world
         // a view-only observer (block view != binding) can legitimately disagree mid-resync - never bounce them
         if (collision && world != MechanicsWorld.of(player)) collision = false;
 
-        if (collision && entersNewCollision(world, player.getBoundingBox(), from, to)) {
-            boolean rotated = to.yaw() != from.yaw() || to.pitch() != from.pitch();
-            // a non-rotating revert-to-from has no view delta to trip the early-out, so nudge the yaw one ULP (invisible)
-            float yaw = rotated ? to.yaw() : Math.nextUp(from.yaw());
-            Pos pos = from.withView(yaw, to.pitch());
-            player.refreshPosition(pos, false, false);
+        Point entered = collision ? enteredBlock(world, player.getBoundingBox(), from, to) : null;
+        if (entered != null) {
+            Pos back = clearOf(world, player.getBoundingBox(), entered, from, c);
+            Pos pos = hold(player, back, to);
+            c.setSetback(new CompatState.Setback(back, TickSystem.tick(player)));
+            c.setLastStep(null);
             player.sendPacket(new PlayerPositionAndLookPacket(-1, pos, Vec.ZERO, 0f, 0f, RelativeFlags.VIEW));
+            if (c.setbackMomentum()) {
+                Vec carried = MotionTracker.carried(player, to.sub(from).asVec(), event.isOnGround());
+                player.sendPacket(new EntityVelocityPacket(player.getEntityId(), carried));
+            }
             return;
         }
+        if (collision) c.setLastStep(new CompatState.Step(from, to));
 
         // skip the knockback i-frame window: a hit's velocity would be clamped away
         if (!speed || clientInfo.isLegacy(player) || DamageSystem.isInvulnerableToDamage(player)) return;
@@ -104,6 +116,35 @@ public final class CompatMovement {
             return;
         }
         restrictSprint(player, c, sprintTracker);
+    }
+
+    /** Moves sent before the client took its setback: refused unanswered, as a second one would throw it back again. */
+    private static boolean awaitsSetback(Player player, CompatState c, Pos from, Pos to) {
+        CompatState.Setback pending = c.setback();
+        if (pending == null) return false;
+        long waited = TickSystem.tick(player) - pending.tick();
+        if (to.samePoint(pending.to()) || !from.samePoint(pending.to()) || waited < 0 || waited > SETBACK_TICKS) {
+            c.setSetback(null);
+            return false;
+        }
+        hold(player, from, to);
+        return true;
+    }
+
+    /** Stands the player at {@code at} with {@code to}'s view. The yaw is one ULP off: an identical one reads as no move at all. */
+    private static Pos hold(Player player, Pos at, Pos to) {
+        Pos pos = at.withView(Math.nextUp(to.yaw()), to.pitch());
+        player.refreshPosition(pos, false, false);
+        return pos;
+    }
+
+    /** {@code from}, or the move before it when {@code from} is within the setback clearance of {@code block}. */
+    private static Pos clearOf(MechanicsWorld world, BoundingBox box, Point block, Pos from, CompatState c) {
+        double clearance = c.setbackClearance();
+        CompatState.Step last = c.lastStep();
+        if (clearance <= 0 || last == null || !last.to().samePoint(from)) return from;
+        var shape = world.getBlock(block).collisionShape();
+        return shape.intersectBox(from.sub(block), box.growSymmetrically(clearance, clearance, clearance)) ? last.from() : from;
     }
 
     /**
@@ -139,10 +180,10 @@ public final class CompatMovement {
 
 
     /**
-     * Whether the move newly puts {@code box} into a solid block it wasn't already overlapping at {@code from} - a block it
-     * already overlaps is ignored, so a player stuck in a block can still slide out.
+     * The solid block the move newly puts {@code box} into, or null. One it already overlaps at {@code from} is ignored,
+     * so a player stuck in a block can still slide out.
      */
-    private static boolean entersNewCollision(MechanicsWorld world, BoundingBox box, Pos from, Pos to) {
+    private static @Nullable Point enteredBlock(MechanicsWorld world, BoundingBox box, Pos from, Pos to) {
         var blocks = box.getBlocks(to);
         while (blocks.hasNext()) {
             var bp = blocks.next();
@@ -158,8 +199,8 @@ public final class CompatMovement {
             var shape = block.collisionShape();
             if (!shape.intersectBox(to.sub(bp.blockX(), bp.blockY(), bp.blockZ()), box)) continue;
             if (shape.intersectBox(from.sub(bp.blockX(), bp.blockY(), bp.blockZ()), box)) continue; // already inside -> allow sliding out
-            return true;
+            return new BlockVec(bp.blockX(), bp.blockY(), bp.blockZ());
         }
-        return false;
+        return null;
     }
 }

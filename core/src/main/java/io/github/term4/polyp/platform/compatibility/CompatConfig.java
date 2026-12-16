@@ -34,6 +34,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Integer> blindnessGateTicks;
     /** Reject a move that newly places the SERVER hitbox in block collision - a client rendering itself crawling can't traverse a gap its server hitbox can't fit. */
     public final @Nullable FieldValue<CompatContext, Boolean> restrictMovement;
+    /** A {@link #restrictMovement} setback sends the refused move's momentum back as a velocity; off = a dead stop. */
+    public final @Nullable FieldValue<CompatContext, Boolean> setbackMomentum;
+    /** A {@link #restrictMovement} setback skips a position nearer than this to the block entered, for the move before it; {@code null} = 0. */
+    public final @Nullable FieldValue<CompatContext, Double> setbackClearance;
     /** Server box stays at standing dimensions (no crouch shrink) + 1.8 eye heights (1.54 sneaking); the client still renders its own pose. */
     public final @Nullable FieldValue<CompatContext, Boolean> legacyHitbox;
     /** {@code attack_range.hitbox_margin} (1.8 = {@code 0.1f}, modern 0.3). Held-item only - bare-hand hardcodes 0
@@ -111,6 +115,8 @@ public final class CompatConfig {
         suppressSprint = b.suppressSprint;
         blindnessGateTicks = b.blindnessGateTicks;
         restrictMovement = b.restrictMovement;
+        setbackMomentum = b.setbackMomentum;
+        setbackClearance = b.setbackClearance;
         legacyHitbox = b.legacyHitbox;
         attackHitboxMargin = b.attackHitboxMargin;
         disableOffhand = b.disableOffhand;
@@ -159,6 +165,8 @@ public final class CompatConfig {
     public @Nullable SprintGate suppressSprint(CompatContext ctx) { return FieldValue.resolve(suppressSprint, ctx); }
     public @Nullable Integer blindnessGateTicks(CompatContext ctx) { return FieldValue.resolve(blindnessGateTicks, ctx); }
     public @Nullable Boolean restrictMovement(CompatContext ctx) { return FieldValue.resolve(restrictMovement, ctx); }
+    public @Nullable Boolean setbackMomentum(CompatContext ctx) { return FieldValue.resolve(setbackMomentum, ctx); }
+    public @Nullable Double setbackClearance(CompatContext ctx) { return FieldValue.resolve(setbackClearance, ctx); }
     public @Nullable Boolean legacyHitbox(CompatContext ctx) { return FieldValue.resolve(legacyHitbox, ctx); }
     public @Nullable Float attackHitboxMargin(CompatContext ctx) { return FieldValue.resolve(attackHitboxMargin, ctx); }
     public @Nullable Boolean disableOffhand(CompatContext ctx) { return FieldValue.resolve(disableOffhand, ctx); }
