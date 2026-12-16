@@ -20,9 +20,9 @@ public enum Preset {
     HYPIXEL(Hypixel::profile, Compat::config),
     /** {@link #HYPIXEL} with the BedWars-only quirks (the game-wide pearl landing). */
     HYPIXEL_BEDWARS(Hypixel::bedwars, Compat::config),
-    MMC18(Mmc18::profile, Compat18::config),
+    MMC18(Mmc18::profile, io.github.term4.polyp.presets.mmc18.Compat::config),
     /** {@link #MMC18} with the combo-duel vertical, {@code 0.3614 + min(VY, 0)} with no hold, and no hit delay. */
-    MMC18_COMBO(Mmc18::combo, Compat18::config),
+    MMC18_COMBO(Mmc18::combo, io.github.term4.polyp.presets.mmc18.Compat::config),
     SCRIMS18(Scrims18::profile, Compat18::config);
 
     private final Supplier<MechanicsProfile> profile;

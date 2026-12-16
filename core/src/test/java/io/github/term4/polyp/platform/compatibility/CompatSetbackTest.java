@@ -5,10 +5,15 @@ import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.presets.Preset;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
+import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.player.PlayerPacketEvent;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.network.packet.client.ClientPacket;
+import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionAndRotationPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionPacket;
 import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
@@ -43,12 +48,25 @@ class CompatSetbackTest extends HeadlessServerTest {
         send(p, new ClientPlayerPositionPacket(m.pos(), m.ground(), false));
     }
 
+    // the event alone: the stock listener would break it
+    private static void finishDig(FakePlayer p, BlockVec at) {
+        var packet = new ClientPlayerActionPacket(ClientPlayerActionPacket.Status.FINISHED_DIGGING, at, BlockFace.TOP, 0);
+        EventDispatcher.call(new PlayerPacketEvent(p.player, packet));
+    }
+
     private interface Check {
         void run(FakePlayer p);
     }
 
     /** Walks {@code path}, the block landing before the last {@code blind} moves. */
     private static void replay(String name, Preset preset, int blockX, int blind, List<Move> path, Check check) {
+        replay(name, preset, blockX, blind, path, false, check);
+    }
+
+    /** {@code dug}: the player finishes a dig on the cell first; with two blind moves the block never left it. */
+    private static void replay(String name, Preset preset, int blockX, int blind, List<Move> path, boolean dug, Check check) {
+        BlockVec at = new BlockVec(blockX, FLOOR + 1, 0);
+        boolean stands = dug && blind == 2;
         var before = polyp.profiles().global();
         FakePlayer p = null;
         for (int x = -6; x <= 6; x++) instance.setBlock(x, FLOOR, 0, Block.STONE);
@@ -59,9 +77,15 @@ class CompatSetbackTest extends HeadlessServerTest {
             polyp.clientInfo().setProtocol(p.player, 47);
             p.player.teleport(path.getFirst().pos()).join();
             send(p, new ClientTeleportConfirmPacket(p.player.getLastSentTeleportId()));
+            if (dug) instance.setBlock(at, Block.WHITE_TERRACOTTA);
+            if (dug && !stands) {
+                finishDig(p, at);
+                instance.setBlock(at, Block.AIR);
+            }
             for (Move m : path.subList(1, path.size() - blind)) move(p, m);
+            if (stands) finishDig(p, at);
             p.sent.clear();
-            instance.setBlock(blockX, FLOOR + 1, 0, Block.WHITE_TERRACOTTA);
+            instance.setBlock(at, Block.WHITE_TERRACOTTA);
             for (Move m : path.subList(path.size() - blind, path.size())) move(p, m);
             check.run(p);
         } finally {
@@ -148,5 +172,32 @@ class CompatSetbackTest extends HeadlessServerTest {
             move(p, ground(-2.1));
             assertEquals(2, p.sent(PlayerPositionAndLookPacket.class).size(), "and is held out again");
         });
+    }
+
+    private static final List<Move> FALLS_IN = List.of(new Move(0.2, TOP, true), new Move(0.5, TOP, true), air(0.5, TOP - 0.0784),
+            air(0.5, TOP - 0.2336));
+    private static final List<Move> WALKS_IN = List.of(ground(-2.5), ground(-2.3), ground(-2.2021), ground(-2.0214));
+
+    /** The block stood all along: the client took it away itself, and the server keeps it. */
+    private static void refused(String name, Preset preset, int blockX, List<Move> path, Check check) {
+        replay(name, preset, blockX, 2, path, true, check);
+    }
+
+    @Test
+    void aRefusedBreakStandsYouBack() {
+        refused("SbRef", Preset.HYPIXEL, 0, FALLS_IN, back(FALLS_IN.get(1), new Vec(0, -627 / 8000.0, 0)));
+        refused("SbRefW", Preset.HYPIXEL, -2, WALKS_IN, back(WALKS_IN.get(1), new Vec(0, -627 / 8000.0, 0)));
+    }
+
+    @Test
+    void mineMenLetsYouIn() {
+        Check in = p -> assertEquals(0, p.sent(PlayerPositionAndLookPacket.class).size());
+        refused("SbRefM", Preset.MMC18, 0, FALLS_IN, in);
+        refused("SbRefN", Preset.MMC18, -2, WALKS_IN, in);
+    }
+
+    @Test
+    void aBlockInTheHoleIsNotARefusedBreak() {
+        replay("SbHole", Preset.MMC18, -2, 1, WALK, true, back(WALK.get(1), null));
     }
 }

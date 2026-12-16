@@ -19,15 +19,21 @@ import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.RelativeFlags;
 import net.minestom.server.event.EventFilter;
+import net.minestom.server.event.EventListener;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerMoveEvent;
+import net.minestom.server.event.player.PlayerPacketEvent;
 import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacket;
 import net.minestom.server.tag.Tag;
+import net.minestom.server.utils.block.BlockBreakCalculation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Set;
 
 /**
  * The {@code PlayerMoveEvent} home for the compat movement restrictions. Speed restrictions are modern-clients-only and
@@ -41,6 +47,8 @@ import org.jetbrains.annotations.Nullable;
 public final class CompatMovement {
 
     private static final double MIN_MOVE_SQ = 1.0e-8;
+    /** How long the client may go without the server's block back. */
+    private static final int DUG_TICKS = 20;
     /** An unanswered setback is dropped after this, as 1.8 re-teleports. */
     private static final int SETBACK_TICKS = 20;
 
@@ -53,6 +61,9 @@ public final class CompatMovement {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:compat-movement", EventFilter.PLAYER);
         // resolve the trackers lazily - install runs before they're created in init()
         node.addListener(PlayerMoveEvent.class, e -> onMove(polyp, e));
+        // a world that routes its own digs cancels the packet
+        node.addListener(EventListener.builder(PlayerPacketEvent.class).ignoreCancelled(false)
+                .handler(e -> trackDug(polyp, e)).build());
         polyp.install(node);
     }
 
@@ -68,6 +79,28 @@ public final class CompatMovement {
         }
         c.apply(cfg, player);
         return c;
+    }
+
+    private static void trackDug(Polyp polyp, PlayerPacketEvent event) {
+        Player player = event.getPlayer();
+        ClientPlayerActionPacket dig = event.getPacket() instanceof ClientPlayerActionPacket p ? p : null;
+        CompatState c = dig != null ? compatOf(polyp, player)
+                : player instanceof PolypPlayer op ? op.compat() : player.getTag(FALLBACK_COMPAT);
+        if (c == null || (dig == null && c.dug().isEmpty()) || player.getInstance() == null) return;
+        MechanicsWorld world = MechanicsWorld.viewed(player);
+        long now = TickSystem.tick(player);
+        c.dug().entrySet().removeIf(e -> now < e.getValue().tick() || now - e.getValue().tick() > DUG_TICKS
+                || !player.getInstance().isChunkLoaded(e.getKey())
+                || world.getBlock(e.getKey()).stateId() != e.getValue().block().stateId());
+        if (dig == null || !c.restrictMovement() || !player.getInstance().isChunkLoaded(dig.blockPosition())) return;
+        BlockVec at = dig.blockPosition().asBlockVec();
+        Block block = world.getBlock(at);
+        boolean broken = switch (dig.status()) {
+            case FINISHED_DIGGING -> true;
+            case STARTED_DIGGING -> BlockBreakCalculation.breakTicks(block, player) == 0;
+            default -> false;
+        };
+        if (broken && block.solid()) c.dug().put(at, new CompatState.Dug(block, now));
     }
 
     private static void onMove(Polyp polyp, PlayerMoveEvent event) {
@@ -92,15 +125,21 @@ public final class CompatMovement {
         // a view-only observer (block view != binding) can legitimately disagree mid-resync - never bounce them
         if (collision && world != MechanicsWorld.of(player)) collision = false;
 
-        Point entered = collision ? enteredBlock(world, player.getBoundingBox(), from, to) : null;
+        BoundingBox box = player.getBoundingBox();
+        Set<BlockVec> open = c.setbackRefusedBreak() ? Set.of() : c.dug().keySet();
+        BlockVec entered = collision ? enteredBlock(world, box, from, to, open) : null;
         if (entered != null) {
-            Pos back = clearOf(world, player.getBoundingBox(), entered, from, c);
+            boolean stood = c.dug().containsKey(entered); // the server never lost it, so the player was already up against it
+            Pos back = stood ? from : clearOf(world, box, entered, from, c);
             Pos pos = hold(player, back, to);
             c.setSetback(new CompatState.Setback(back, TickSystem.tick(player)));
             c.setLastStep(null);
             player.sendPacket(new PlayerPositionAndLookPacket(-1, pos, Vec.ZERO, 0f, 0f, RelativeFlags.VIEW));
             if (c.setbackMomentum()) {
-                Vec carried = MotionTracker.carried(player, to.sub(from).asVec(), event.isOnGround());
+                Vec moved = to.sub(from).asVec();
+                Vec kept = stood ? clipped(world, box, entered, from, moved) : moved;
+                boolean landed = event.isOnGround() || (moved.y() < 0 && kept.y() == 0);
+                Vec carried = MotionTracker.carried(player, kept, landed);
                 player.sendPacket(new EntityVelocityPacket(player.getEntityId(), carried));
             }
             return;
@@ -136,6 +175,15 @@ public final class CompatMovement {
         Pos pos = at.withView(Math.nextUp(to.yaw()), to.pitch());
         player.refreshPosition(pos, false, false);
         return pos;
+    }
+
+    /** {@code moved} without the axes {@code block} stops. */
+    private static Vec clipped(MechanicsWorld world, BoundingBox box, BlockVec block, Pos from, Vec moved) {
+        var shape = world.getBlock(block).collisionShape();
+        Point rel = from.sub(block);
+        return new Vec(shape.intersectBox(rel.add(moved.x(), 0, 0), box) ? 0 : moved.x(),
+                shape.intersectBox(rel.add(0, moved.y(), 0), box) ? 0 : moved.y(),
+                shape.intersectBox(rel.add(0, 0, moved.z()), box) ? 0 : moved.z());
     }
 
     /** {@code from}, or the move before it when {@code from} is within the setback clearance of {@code block}. */
@@ -181,9 +229,9 @@ public final class CompatMovement {
 
     /**
      * The solid block the move newly puts {@code box} into, or null. One it already overlaps at {@code from} is ignored,
-     * so a player stuck in a block can still slide out.
+     * so a player stuck in a block can still slide out; {@code open} cells count as air.
      */
-    private static @Nullable Point enteredBlock(MechanicsWorld world, BoundingBox box, Pos from, Pos to) {
+    private static @Nullable BlockVec enteredBlock(MechanicsWorld world, BoundingBox box, Pos from, Pos to, Set<BlockVec> open) {
         var blocks = box.getBlocks(to);
         while (blocks.hasNext()) {
             var bp = blocks.next();
@@ -199,7 +247,9 @@ public final class CompatMovement {
             var shape = block.collisionShape();
             if (!shape.intersectBox(to.sub(bp.blockX(), bp.blockY(), bp.blockZ()), box)) continue;
             if (shape.intersectBox(from.sub(bp.blockX(), bp.blockY(), bp.blockZ()), box)) continue; // already inside -> allow sliding out
-            return new BlockVec(bp.blockX(), bp.blockY(), bp.blockZ());
+            BlockVec cell = new BlockVec(bp.blockX(), bp.blockY(), bp.blockZ());
+            if (open.contains(cell)) continue;
+            return cell;
         }
         return null;
     }

@@ -46,6 +46,7 @@ public final class CompatCatalog {
         add("restrictMovement", ClientRange.ANY, "the movement enforcer as a whole");
         add("setbackMomentum", ClientRange.ANY, "with restrictMovement");
         add("setbackClearance", ClientRange.ANY, "with restrictMovement");
+        add("setbackRefusedBreak", ClientRange.ANY, "with restrictMovement");
         add("disableOffhand", ClientRange.ANY, "no offhand, 1.8 mechanics for everyone");
         add("restrictSprintSneak", ClientRange.ANY, "1.8 sprint rules");
         add("restrictSprintUse", ClientRange.ANY, "1.8 sprint rules");

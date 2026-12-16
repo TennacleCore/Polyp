@@ -51,6 +51,7 @@ public final class Compat18 {
                 .disabledPoses()
                 .restrictMovement(false)
                 .setbackMomentum(false)
+                .setbackRefusedBreak(false)
                 .legacyHitbox(false)
                 .disableOffhand(false)
                 .restrictSprintSneak(false)

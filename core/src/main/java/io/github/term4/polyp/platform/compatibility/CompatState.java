@@ -6,8 +6,10 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
 import io.github.term4.polyp.Polyp;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.coordinate.BlockVec;
 import io.github.term4.polyp.tracking.ClientVersion;
 import net.minestom.server.entity.EntityPose;
+import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.AttackRange;
@@ -26,6 +28,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -110,6 +113,13 @@ public final class CompatState {
     public boolean restrictMovement() { return on(policy.restrictMovement(ctx)); }
     public boolean setbackMomentum() { return on(policy.setbackMomentum(ctx)); }
     public double setbackClearance() { return or(policy.setbackClearance(ctx), 0.0); }
+    public boolean setbackRefusedBreak() { return or(policy.setbackRefusedBreak(ctx), true); }
+
+    /** A block the client broke on its own screen. */
+    record Dug(@NotNull Block block, long tick) {}
+    /** By cell, until the server's block there changes. */
+    private final Map<BlockVec, Dug> dug = new HashMap<>();
+    @NotNull Map<BlockVec, Dug> dug() { return dug; }
 
     /** The setback the client has yet to answer. */
     record Setback(@NotNull Pos to, long tick) {}

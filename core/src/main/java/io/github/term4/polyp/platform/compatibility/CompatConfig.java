@@ -38,6 +38,8 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> setbackMomentum;
     /** A {@link #restrictMovement} setback skips a position nearer than this to the block entered, for the move before it; {@code null} = 0. */
     public final @Nullable FieldValue<CompatContext, Double> setbackClearance;
+    /** Whether {@link #restrictMovement} holds a player out of a block whose break the server refused; {@code null} = true. */
+    public final @Nullable FieldValue<CompatContext, Boolean> setbackRefusedBreak;
     /** Server box stays at standing dimensions (no crouch shrink) + 1.8 eye heights (1.54 sneaking); the client still renders its own pose. */
     public final @Nullable FieldValue<CompatContext, Boolean> legacyHitbox;
     /** {@code attack_range.hitbox_margin} (1.8 = {@code 0.1f}, modern 0.3). Held-item only - bare-hand hardcodes 0
@@ -117,6 +119,7 @@ public final class CompatConfig {
         restrictMovement = b.restrictMovement;
         setbackMomentum = b.setbackMomentum;
         setbackClearance = b.setbackClearance;
+        setbackRefusedBreak = b.setbackRefusedBreak;
         legacyHitbox = b.legacyHitbox;
         attackHitboxMargin = b.attackHitboxMargin;
         disableOffhand = b.disableOffhand;
@@ -167,6 +170,7 @@ public final class CompatConfig {
     public @Nullable Boolean restrictMovement(CompatContext ctx) { return FieldValue.resolve(restrictMovement, ctx); }
     public @Nullable Boolean setbackMomentum(CompatContext ctx) { return FieldValue.resolve(setbackMomentum, ctx); }
     public @Nullable Double setbackClearance(CompatContext ctx) { return FieldValue.resolve(setbackClearance, ctx); }
+    public @Nullable Boolean setbackRefusedBreak(CompatContext ctx) { return FieldValue.resolve(setbackRefusedBreak, ctx); }
     public @Nullable Boolean legacyHitbox(CompatContext ctx) { return FieldValue.resolve(legacyHitbox, ctx); }
     public @Nullable Float attackHitboxMargin(CompatContext ctx) { return FieldValue.resolve(attackHitboxMargin, ctx); }
     public @Nullable Boolean disableOffhand(CompatContext ctx) { return FieldValue.resolve(disableOffhand, ctx); }
