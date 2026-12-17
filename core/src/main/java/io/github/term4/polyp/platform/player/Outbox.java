@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.player;
 
+import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.network.ConnectionState;
@@ -22,12 +23,12 @@ import net.minestom.server.network.packet.server.play.JoinGamePacket;
 import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacket;
 import net.minestom.server.network.packet.server.play.RespawnPacket;
 import net.minestom.server.network.packet.server.play.StartConfigurationPacket;
-import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -45,6 +46,9 @@ final class Outbox {
     // Minestom runs the whole tick in one burst, so a timeout inside the tick needs its own clock
     private static final ScheduledExecutorService TIMEOUTS = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("polyp-packet-delay").factory());
+    // Windows wakes a thread milliseconds late: wake ahead and watch the clock
+    private static final long WAKE_EARLY_NANOS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT)
+            .startsWith("windows") ? TimeUnit.MILLISECONDS.toNanos(2) : 0;
 
     /** One full TCP segment (Ethernet's, with timestamps): at that much waiting, Nagle's algorithm sends. */
     private static final int SEGMENT_BYTES = 1448;
@@ -57,11 +61,14 @@ final class Outbox {
     private volatile @Nullable PacketDelay stream;
     private volatile boolean active; // sticky: a player nothing ever delayed stays off the lock
     private @Nullable PacketDelay behindHit; // this player's own hit waits: all that follows joins it
-    private long epoch; // bumped per flush, so a stale timeout can't release a later batch
+    private volatile long epoch; // bumped per flush, so a stale timeout can't release a later batch
     // the acknowledgment clock: what left at sentAt is unacknowledged; past a timeout the far end acknowledges at once
     private boolean inFlight;
     private boolean ackingAtOnce;
     private long sentAt;
+    private long sentTick;
+    private boolean endsWithTick; // what waits leaves once the player's clock is past waitTick
+    private long waitTick;
     private boolean delivering; // a stand-in sends through the player again
     private volatile boolean droppingVelocity;
 
@@ -88,8 +95,9 @@ final class Outbox {
         if (droppingVelocity && p instanceof EntityVelocityPacket v && v.entityId() == player.getEntityId()) return true;
         synchronized (this) {
             if (delivering) return false;
-            PacketDelay delay = stream != null ? stream : behindHit;
             long now = System.nanoTime();
+            expire(now);
+            PacketDelay delay = stream != null ? stream : behindHit;
             if (delay == null) {
                 sent(now);
                 return false;
@@ -118,6 +126,7 @@ final class Outbox {
                 active = true;
                 if (own) sent(now); // nothing was watching: a hit follows its swing
             }
+            expire(now);
             if (player.isDead() || player.isRemoved() || silent(delay, now)) flush(now);
             for (Held held : share) {
                 boolean waits = !player.isDead() && !player.isRemoved() && admits(delay, held)
@@ -169,6 +178,14 @@ final class Outbox {
         }
     }
 
+    /** The clock that ticks this player began a tick. */
+    void tickStarted() {
+        if (!active) return;
+        synchronized (this) {
+            expire(System.nanoTime());
+        }
+    }
+
     /** What waits leaves now, ahead of a send that goes straight to the connection. */
     void release() {
         if (!active) return;
@@ -185,7 +202,7 @@ final class Outbox {
 
     private boolean waits(PacketDelay delay, long now) {
         if (delay.rule() == PacketDelay.Rule.NEXT_PACKET) return !silent(delay, now);
-        if (inFlight && now - sentAt >= delay.timeoutNanos()) {
+        if (inFlight && (delay.endsWithTick() ? clock() != sentTick : now - sentAt >= delay.timeoutNanos())) {
             inFlight = false;
             ackingAtOnce = true;
         }
@@ -201,6 +218,23 @@ final class Outbox {
         if (inFlight || ackingAtOnce) return;
         inFlight = true;
         sentAt = now;
+        sentTick = clock();
+    }
+
+    private long clock() {
+        long shard = MechanicsWorld.externalTick(player);
+        return shard >= 0 ? shard : InputOrder.serverTick();
+    }
+
+    // checked on every send too: this tick's first hit can land before this player's own turn to start it
+    private void expire(long now) {
+        if (endsWithTick && !waiting.isEmpty() && clock() != waitTick) timedOut(now);
+    }
+
+    private void timedOut(long now) {
+        inFlight = false;
+        ackingAtOnce = true;
+        flush(now);
     }
 
     private void add(Held held, PacketDelay delay, long now) {
@@ -211,29 +245,19 @@ final class Outbox {
             return;
         }
         if (waiting.size() > 1) return;
+        boolean afterSend = delay.rule() == PacketDelay.Rule.UNACKNOWLEDGED;
+        endsWithTick = delay.endsWithTick();
+        waitTick = afterSend ? sentTick : clock();
         long ticket = epoch;
-        long from = delay.rule() == PacketDelay.Rule.UNACKNOWLEDGED ? sentAt : now;
-        long deadline = from + delay.timeoutNanos();
-        TIMEOUTS.schedule(() -> timeout(ticket), deadline - now, TimeUnit.NANOSECONDS);
-        // Windows timers run late by up to 15.6 ms. By the clock: a hit handled at the tick's start would meet a
-        // one-tick task in the player's own update, the same tick
-        player.scheduler().submitTask(() -> {
-            if (System.nanoTime() < deadline) return stale(ticket) ? TaskSchedule.stop() : TaskSchedule.tick(1);
-            timeout(ticket);
-            return TaskSchedule.stop();
-        });
+        // under nextTick only for a player nothing ticks, hence a tick to spare
+        long deadline = (afterSend ? sentAt : now) + delay.timeoutNanos() * (endsWithTick ? 2 : 1);
+        TIMEOUTS.schedule(() -> timeout(ticket, deadline), deadline - now - WAKE_EARLY_NANOS, TimeUnit.NANOSECONDS);
     }
 
-    private synchronized boolean stale(long ticket) {
-        return ticket != epoch;
-    }
-
-    private void timeout(long ticket) {
+    private void timeout(long ticket, long deadline) {
+        while (ticket == epoch && System.nanoTime() < deadline) Thread.onSpinWait();
         synchronized (this) {
-            if (waiting.isEmpty() || ticket != epoch) return;
-            inFlight = false;
-            ackingAtOnce = true;
-            flush(System.nanoTime());
+            if (!waiting.isEmpty() && ticket == epoch) timedOut(System.nanoTime());
         }
     }
 

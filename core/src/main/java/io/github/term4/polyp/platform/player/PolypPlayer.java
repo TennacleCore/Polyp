@@ -194,6 +194,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
             if (tick >= 0) {
                 if (tick == drainedTick) return;
                 drainedTick = tick;
+                outbox.tickStarted();
             } else if (updating && drainedServerTick == InputOrder.serverTick()) {
                 return;
             }

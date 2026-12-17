@@ -258,6 +258,39 @@ class PacketDelayTest extends HeadlessServerTest {
     }
 
     @Test
+    void theNextTickEndsTheWaiting() {
+        for (PacketDelay delay : new PacketDelay[]{PacketDelay.NEXT_PACKET.nextTick(), PacketDelay.NAGLE.nextTick()}) {
+            FakePlayer p = join(delay, "PdNext" + delay.rule().ordinal());
+            try {
+                MinecraftServer.getSchedulerManager().processTick();
+                velocity(p); // NAGLE: in flight
+                health(p, 20f);
+                p.player.update(System.currentTimeMillis());
+                p.player.scheduler().processTick();
+                assertEquals(0, healths(p), delay.rule() + " outlasts its own tick");
+                MinecraftServer.getSchedulerManager().processTick();
+                assertEquals(1, healths(p), delay.rule() + " ends at the next one's start");
+            } finally {
+                p.player.remove();
+            }
+        }
+    }
+
+    @Test
+    void aTimeoutIsOnTime() throws InterruptedException {
+        FakePlayer p = join(PacketDelay.NEXT_PACKET, "PdExact");
+        try {
+            long sent = System.nanoTime();
+            health(p, 20f);
+            while (healths(p) == 0 && System.nanoTime() - sent < 1_000_000_000L) Thread.onSpinWait();
+            long waited = System.nanoTime() - sent;
+            assertTrue(waited >= 40_000_000L && waited < 100_000_000L, "40 ms, not " + waited / 1e6);
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    @Test
     void aFullSegmentSendsTheLine() {
         FakePlayer p = join(PacketDelay.NAGLE.timeout(LONG), "PdFull");
         try {
@@ -340,6 +373,8 @@ class PacketDelayTest extends HeadlessServerTest {
         PathEdits.apply(b, null, "player/packetDelay", "except(update_health, entity_velocity)");
         PathEdits.apply(b, null, "player/packetDelay", "timeout(60)");
         assertEquals(PacketDelay.NAGLE.except(UpdateHealthPacket.class, EntityVelocityPacket.class).timeout(60), delay(b));
+        PathEdits.apply(b, null, "player/packetDelay", "next_tick()");
+        assertEquals(PacketDelay.NAGLE.except(UpdateHealthPacket.class, EntityVelocityPacket.class).nextTick(), delay(b));
         PathEdits.apply(b, null, "player/packetDelay", "next_packet");
         assertEquals(KeySet.ALL, delay(b).packets(), "naming a rule starts over");
     }

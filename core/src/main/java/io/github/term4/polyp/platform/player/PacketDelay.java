@@ -3,6 +3,7 @@ package io.github.term4.polyp.platform.player;
 import io.github.term4.polyp.config.FieldFns;
 import io.github.term4.polyp.config.KeySet;
 import net.kyori.adventure.key.Key;
+import net.minestom.server.ServerFlag;
 import net.minestom.server.network.packet.server.ServerPacket;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -12,7 +13,8 @@ import java.util.concurrent.TimeUnit;
 /**
  * How a player's outgoing packets wait for that player's next packet. On {@link PlayerConfig#packetDelay} it covers
  * all they are sent, on {@code DamageConfig.hitHold} what a hit sends. {@code packets} picks by {@link #key}; one it
- * leaves out overtakes those waiting. Nothing waits longer than {@code timeoutMs}.
+ * leaves out overtakes those waiting. Nothing waits longer than {@code timeoutMs}, or at {@link #NEXT_TICK} past the
+ * next tick's start on the clock that ticks the player.
  */
 public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeoutMs) {
 
@@ -27,6 +29,7 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
         NEXT_PACKET
     }
 
+    public static final int NEXT_TICK = 0;
     private static final int DELAYED_ACK_MS = 40; // Linux's
 
     /** 1.7's: a tick's first packet leaves at once, the rest follow the player's next. */
@@ -44,7 +47,7 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
     };
 
     public PacketDelay {
-        if (timeoutMs <= 0) throw new IllegalArgumentException("timeoutMs must be positive: " + timeoutMs);
+        if (timeoutMs < 0) throw new IllegalArgumentException("timeoutMs must not be negative: " + timeoutMs);
     }
 
     /** The class name in snake case: {@code EntityVelocityPacket} is {@code entity_velocity}. */
@@ -67,7 +70,13 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
     }
 
     public @NotNull PacketDelay timeout(int ms) {
+        if (ms <= 0) throw new IllegalArgumentException("timeout must be positive: " + ms);
         return new PacketDelay(rule, packets, ms);
+    }
+
+    /** {@link #NEXT_TICK} in place of a timeout: follows the tick rate. */
+    public @NotNull PacketDelay nextTick() {
+        return new PacketDelay(rule, packets, NEXT_TICK);
     }
 
     private static Key[] keys(Class<? extends ServerPacket>[] packets) {
@@ -85,8 +94,13 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
         return packets.admits(key(packet));
     }
 
+    boolean endsWithTick() {
+        return timeoutMs == NEXT_TICK;
+    }
+
     long timeoutNanos() {
-        return TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+        return endsWithTick() ? TimeUnit.SECONDS.toNanos(1) / ServerFlag.SERVER_TICKS_PER_SECOND
+                : TimeUnit.MILLISECONDS.toNanos(timeoutMs);
     }
 
     public static void registerFactories() {
@@ -98,6 +112,11 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
                 (base, args) -> base(base).packets(KeySet.except(listed(args))));
         FieldFns.registerMutation(PacketDelay.class, "timeout(ms)", "the longest wait",
                 (base, args) -> base(base).timeout(args.arity(1).integer(0)));
+        FieldFns.registerMutation(PacketDelay.class, "next_tick()", "wait until the next tick at the longest",
+                (base, args) -> {
+                    args.arity(0);
+                    return base(base).nextTick();
+                });
     }
 
     private static PacketDelay base(@Nullable PacketDelay inherited) {

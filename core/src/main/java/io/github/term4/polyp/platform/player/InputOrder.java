@@ -78,6 +78,7 @@ public record InputOrder(@NotNull Drain drain, @Nullable ToIntFunction<ClientPac
         serverTick++;
         for (Player p : MinecraftServer.getConnectionManager().getOnlinePlayers()) {
             if (!(p instanceof PolypPlayer op)) continue;
+            if (!MechanicsWorld.externallyTicked(op)) op.outbox().tickStarted();
             InputOrder order = op.inputOrder();
             if (order == null || order.drain() != Drain.TICK_START) continue;
             if (MechanicsWorld.externallyTicked(op) || op.getInstance() == null || op.isRemoved()) continue;
