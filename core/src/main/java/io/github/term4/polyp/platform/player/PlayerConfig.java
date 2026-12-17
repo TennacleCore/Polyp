@@ -30,6 +30,8 @@ public final class PlayerConfig {
     public final @Nullable FieldValue<PlayerContext, CursorOnClose> cursorOnClose;
     /** A ping every tick after its hits, as Hypixel's per-tick transaction ({@link TickPing}). Unset sends none. */
     public final @Nullable FieldValue<PlayerContext, Boolean> tickPing;
+    /** How everything the player is sent waits for their next packet ({@link PacketDelay}). Unset, nothing waits. */
+    public final @Nullable FieldValue<PlayerContext, PacketDelay> packetDelay;
     /** When and in what order the player's packets are handled. Unset = Minestom's: arrival order, in the update. */
     public final @Nullable FieldValue<PlayerContext, InputOrder> inputOrder;
 
@@ -63,6 +65,7 @@ public final class PlayerConfig {
         countChangeEndsUse = b.countChangeEndsUse;
         cursorOnClose = b.cursorOnClose;
         tickPing = b.tickPing;
+        packetDelay = b.packetDelay;
         inputOrder = b.inputOrder;
     }
 

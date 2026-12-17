@@ -113,15 +113,24 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
 
     @Test
     void onlyHypixelHoldsTheHit() {
-        for (Preset preset : new Preset[]{Preset.HYPIXEL, Preset.HYPIXEL_BEDWARS, Preset.SCRIMS18}) {
-            assertEquals(io.github.term4.polyp.platform.player.HitHold.Stages.HYPIXEL, holds(preset), preset + " holds a hit");
+        for (Preset preset : new Preset[]{Preset.HYPIXEL, Preset.HYPIXEL_BEDWARS}) {
+            assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NAGLE, holds(preset), preset + " holds a hit");
+            assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NAGLE, delays(preset), preset + " holds everything");
         }
+        assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NEXT_PACKET, holds(Preset.SCRIMS18));
+        assertEquals(null, delays(Preset.SCRIMS18), "Scrims holds its hits alone");
         for (Preset preset : new Preset[]{Preset.VANILLA18, Preset.MMC18}) {
             assertEquals(null, holds(preset), preset + " lands it at once");
+            assertEquals(null, delays(preset), preset + " sends at once");
         }
     }
 
-    private static io.github.term4.polyp.platform.player.HitHold.Stages holds(Preset preset) {
+    private static io.github.term4.polyp.platform.player.PacketDelay delays(Preset preset) {
+        var player = preset.profile().get(io.github.term4.polyp.MechanicsKeys.PLAYER);
+        return player == null || player.packetDelay == null ? null : player.packetDelay.constantOrNull();
+    }
+
+    private static io.github.term4.polyp.platform.player.PacketDelay holds(Preset preset) {
         var hold = preset.profile().get(io.github.term4.polyp.MechanicsKeys.DAMAGE).hitHold;
         return hold == null ? null : hold.constantOrNull();
     }

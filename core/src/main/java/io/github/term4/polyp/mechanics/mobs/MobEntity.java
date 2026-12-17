@@ -24,6 +24,7 @@ import io.github.term4.polyp.entity.PolypEntity;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import net.kyori.adventure.key.Key;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.ServerFlag;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.BoundingBox;
@@ -341,6 +342,11 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
     }
 
     // bail on a foreign clock, or state advances on both and drifts
+    @Override
+    public boolean hasPredictableViewers() {
+        return super.hasPredictableViewers() && !PolypPlayer.viewersDelayed(this);
+    }
+
     @Override
     public void tick(long time) {
         if (!MechanicsWorld.ownsCurrentTick(this)) return;

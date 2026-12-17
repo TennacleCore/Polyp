@@ -7,6 +7,7 @@ import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.tracking.motion.GroundCheck;
+import io.github.term4.polyp.platform.player.PacketDelay;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.fx.FxRegistry;
 import io.github.term4.polyp.MechanicsProfile;
@@ -36,6 +37,7 @@ public final class Hypixel {
                 .mutate(MechanicsKeys.PLAYER, p -> PlayerConfig.builder(p)
                         .positionRelay(PlayerConfig.PositionRelay.LEGACY.withGroundSync(false))
                         .tickPing(true)
+                        .packetDelay(PacketDelay.NAGLE) // capture 2026-12-16: every packet, every mode
                         .build())
                 // an invisible player shows no swirl at all (Bed Wars, the user 2026-09-28); vanilla shows a rare one
                 .mutate(MechanicsKeys.ATTRIBUTES, a -> a.toBuilder().swirlWhileInvisible(false).build())

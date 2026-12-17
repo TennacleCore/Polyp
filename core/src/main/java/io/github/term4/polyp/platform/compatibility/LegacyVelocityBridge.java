@@ -115,12 +115,7 @@ public final class LegacyVelocityBridge {
                         player.scheduleNextTick(en -> { en.removeTag(SUPPRESS_SELF_VELOCITY); en.setVelocity(snappedBps); });
                     }
                 });
-        if (HitHold.holding(player)) {
-            HitHold.dropOwnVelocity(player);
-            target.setVelocity(snappedBps);
-            HitHold.defer(player, exact);
-            return true;
-        }
+        if (HitHold.replaceOwnVelocity(player, () -> target.setVelocity(snappedBps), exact)) return true;
         Runnable disarm = arm(); // the echo to suppress is this tick's; nothing listens outside the window
         player.setTag(SUPPRESS_SELF_VELOCITY, true);
         target.setVelocity(snappedBps); // viewers get the (imperceptible) LP value; the self echo is suppressed above

@@ -30,6 +30,7 @@ public final class Vocabulary {
             io.github.term4.polyp.mechanics.explosion.ExplosionExposure.Rays.registerFactories();
             io.github.term4.polyp.mechanics.explosion.ExplosionExposure.Grid.registerFactories();
             io.github.term4.polyp.platform.player.InputOrder.registerFactories();
+            io.github.term4.polyp.platform.player.PacketDelay.registerFactories();
             io.github.term4.polyp.tracking.motion.GroundCheck.registerFactories();
             io.github.term4.polyp.api.event.attack.AttackEvent.CriticalRule.registerFactories();
             io.github.term4.polyp.entity.DroppedItemEntity.Model.registerFactories();

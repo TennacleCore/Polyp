@@ -37,6 +37,7 @@ import net.minestom.server.event.EventDispatcher;
 import io.github.term4.polyp.api.event.explosion.TntPrimeEvent;
 import io.github.term4.polyp.entity.PrimedTnt;
 import io.github.term4.polyp.platform.player.HitHold;
+import io.github.term4.polyp.platform.player.PacketDelay;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.event.player.PlayerBlockPlaceEvent;
 import net.minestom.server.item.ItemStack;
@@ -310,8 +311,8 @@ public final class ExplosionSystem implements MechanicsModule {
     private @Nullable HitHold.Scope holdFor(@Nullable DamageSystem damage, ExplosionEvent.Target target,
                                             @Nullable Entity source, Point center, ResolvedExplosionConfig resolved) {
         if (damage == null || !(target.entity() instanceof PolypPlayer player)) return null;
-        HitHold.Stages stages = damage.holdFor(explosionDamage(player, source, center, target.damage(), resolved.damageBypass()));
-        return stages != null ? HitHold.open(player, stages) : null;
+        PacketDelay delay = damage.holdFor(explosionDamage(player, source, center, target.damage(), resolved.damageBypass()));
+        return delay != null ? HitHold.open(player, delay) : null;
     }
 
     private void affect(ExplosionEvent.Target target, @Nullable DamageSystem damage, float power, @Nullable Entity source,

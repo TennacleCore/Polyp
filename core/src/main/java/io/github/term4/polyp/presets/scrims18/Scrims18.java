@@ -5,6 +5,8 @@ import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
+import io.github.term4.polyp.platform.player.PacketDelay;
+import io.github.term4.polyp.platform.player.PlayerConfig;
 
 /**
  * <b>Scrims 1.8</b> preset - {@link Hypixel} with a 10-tick invul window, a reach gate wider still, motY on
@@ -20,6 +22,7 @@ public final class Scrims18 {
                 .mutate(MechanicsKeys.ATTACK, attack -> AttackConfig.builder(attack)
                         .reachPadding(AttackConfig.SCRIMS_REACH_PADDING)
                         .suppressSprintResetEcho(true).build())
+                .mutate(MechanicsKeys.PLAYER, p -> PlayerConfig.builder(p).packetDelay((PacketDelay) null).build()) // unmeasured here
                 .mutate(MechanicsKeys.DAMAGE, Damage::config)
                 .set(MechanicsKeys.VELOCITY, Movement.velocity())
                 .set(MechanicsKeys.PROJECTILES, Projectiles.config())

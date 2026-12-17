@@ -7,7 +7,7 @@ import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.mechanics.damage.DamageConfigResolver.DamageContext;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
-import io.github.term4.polyp.platform.player.HitHold;
+import io.github.term4.polyp.platform.player.PacketDelay;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,8 +42,8 @@ public final class DamageConfig extends Config<DamageContext, DamageConfig> {
      * zero-impulse config whose velocity fold is the broadcast (default {@code Vanilla18.hurtKb()}). Keeps one send path.
      */
     public final FieldValue<DamageContext, KnockbackConfig> hurtKnockback;
-    /** The network's tick stages a hit on a player is held on; unset lands it at once. A type opts out with {@link DamageTypeConfig#held}. */
-    public final @Nullable FieldValue<DamageContext, HitHold.Stages> hitHold;
+    /** How what a hit on a player sends waits ({@link PacketDelay}); unset lands it at once. A type opts out with {@link DamageTypeConfig#held}. */
+    public final @Nullable FieldValue<DamageContext, PacketDelay> hitHold;
 
     /** Per-type config overrides, keyed by {@link DamageTypeConfig#key()}. Unset knobs fall back to this config. */
     public final Map<Key, DamageTypeConfig> typeConfigs;

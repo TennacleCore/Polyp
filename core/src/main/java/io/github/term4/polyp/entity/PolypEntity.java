@@ -3,6 +3,7 @@ package io.github.term4.polyp.entity;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.world.ExternallyTickable;
 import io.github.term4.polyp.world.MechanicsWorld;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.ServerFlag;
 import net.minestom.server.collision.PhysicsResult;
 import net.minestom.server.coordinate.Vec;
@@ -55,6 +56,11 @@ public interface PolypEntity extends ExternallyTickable {
                 return;
             }
             super.refreshCurrentChunk(chunk);
+        }
+
+        @Override
+        public boolean hasPredictableViewers() {
+            return super.hasPredictableViewers() && !PolypPlayer.viewersDelayed(this);
         }
 
         /** One {@link MechanicsWorld#step} with the standard commit (velocity, onGround, silent position refresh). */

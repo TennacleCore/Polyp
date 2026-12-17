@@ -15,6 +15,7 @@ import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.kyori.adventure.nbt.DoubleBinaryTag;
 import net.kyori.adventure.nbt.ListBinaryTag;
 import net.kyori.adventure.sound.Sound;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.ServerFlag;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.PhysicsResult;
@@ -59,6 +60,11 @@ public class DroppedItemEntity extends ItemEntity implements PolypEntity {
             return;
         }
         super.refreshCurrentChunk(chunk);
+    }
+
+    @Override
+    public boolean hasPredictableViewers() {
+        return super.hasPredictableViewers() && !PolypPlayer.viewersDelayed(this);
     }
 
     @Override public void tick(long time) {

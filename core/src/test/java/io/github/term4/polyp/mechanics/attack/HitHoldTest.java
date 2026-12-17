@@ -2,7 +2,7 @@ package io.github.term4.polyp.mechanics.attack;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
-import io.github.term4.polyp.platform.player.HitHold;
+import io.github.term4.polyp.platform.player.PacketDelay;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
@@ -66,8 +66,8 @@ class HitHoldTest extends HeadlessServerTest {
 
     private enum Before { HEARD, SILENT }
 
-    private static Duo hit(@Nullable HitHold.Stages stages, boolean tickPing, Before before, String tag) throws InterruptedException {
-        return hit(DamageConfig.builder(Vanilla18.damage()).hitHold(stages).build(), tickPing, before, tag);
+    private static Duo hit(@Nullable PacketDelay delay, boolean tickPing, Before before, String tag) throws InterruptedException {
+        return hit(DamageConfig.builder(Vanilla18.damage()).hitHold(delay).build(), tickPing, before, tag);
     }
 
     private static Duo hit(DamageConfig damage, boolean tickPing, Before before, String tag) throws InterruptedException {
@@ -86,13 +86,13 @@ class HitHoldTest extends HeadlessServerTest {
         return new Duo(attacker, victim);
     }
 
-    private static Duo hit(@Nullable HitHold.Stages stages, String tag) throws InterruptedException {
-        return hit(stages, false, Before.HEARD, tag);
+    private static Duo hit(@Nullable PacketDelay delay, String tag) throws InterruptedException {
+        return hit(delay, false, Before.HEARD, tag);
     }
 
     @Test
     void theVictimWaitsToMove() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "Wait");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "Wait");
         try {
             assertEquals(1, d.attacker().sent(DamageEventPacket.class).size(), "the attacker sees the flash at once");
             assertTrue(d.attacker().sent(SoundEffectPacket.class).isEmpty(), "the hurt sound waits");
@@ -110,7 +110,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void theAttackerWaitsAlone() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "Alone");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "Alone");
         try {
             d.attacker().player.sendPacket(new ChangeGameStatePacket(ChangeGameStatePacket.Reason.BEGIN_RAINING, 0f));
             assertEquals(1, d.attacker().sent(ChangeGameStatePacket.class).size(), "nothing else of theirs waits");
@@ -125,9 +125,9 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void aStillAttackerStillHearsIt() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "StillA");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "StillA");
         try {
-            d.attacker().player.scheduler().processTick();
+            lateTick(d.attacker());
             assertFalse(d.attacker().sent(SoundEffectPacket.class).isEmpty());
         } finally {
             d.remove();
@@ -136,7 +136,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void anyPacketReleasesIt() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "AnyIn");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "AnyIn");
         try {
             d.victim().player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
             assertFalse(d.held());
@@ -147,7 +147,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void aPingAnswerReleasesIt() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "Pong");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "Pong");
         try {
             assertTrue(d.held());
             d.victim().player.addPacketToQueue(new ClientPongPacket(-7));
@@ -159,7 +159,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void theCutoffBeatsTheTick() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "Cut");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "Cut");
         try {
             long start = System.nanoTime();
             assertTrue(d.held());
@@ -173,11 +173,11 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void aStillVictimStillGetsIt() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "Still");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "Still");
         try {
             assertTrue(d.held());
-            d.victim().player.scheduler().processTick();
-            assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size(), "one tick at most");
+            lateTick(d.victim());
+            assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size(), "the next tick at most");
         } finally {
             d.remove();
         }
@@ -185,7 +185,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void aSilentVictimGetsItNow() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, true, Before.SILENT, "Quiet");
+        Duo d = hit(PacketDelay.NEXT_PACKET, true, Before.SILENT, "Quiet");
         try {
             assertFalse(d.held());
         } finally {
@@ -195,7 +195,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void aHeardVictimWaits() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, true, Before.HEARD, "Heard");
+        Duo d = hit(PacketDelay.NEXT_PACKET, true, Before.HEARD, "Heard");
         try {
             assertTrue(d.held());
         } finally {
@@ -205,7 +205,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void silenceNeedsTheTickPing() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, false, Before.SILENT, "NoPing");
+        Duo d = hit(PacketDelay.NEXT_PACKET, false, Before.SILENT, "NoPing");
         try {
             assertTrue(d.held());
         } finally {
@@ -215,7 +215,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void thePingSitsInTickOrder() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, true, Before.HEARD, "Ride");
+        Duo d = hit(PacketDelay.NEXT_PACKET, true, Before.HEARD, "Ride");
         try {
             assertTrue(d.victim().sent(PingPacket.class).isEmpty(), "held with the hit");
             d.victim().player.addPacketToQueue(new ClientPlayerPositionStatusPacket(true, false));
@@ -234,7 +234,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void aStateChangeFlushesIt() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "Flush");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "Flush");
         try {
             d.victim().player.sendPacket(new ChangeGameStatePacket(ChangeGameStatePacket.Reason.BEGIN_RAINING, 0f));
             assertFalse(d.held());
@@ -246,7 +246,7 @@ class HitHoldTest extends HeadlessServerTest {
 
     @Test
     void anythingSentWaits() throws InterruptedException {
-        Duo d = hit(HitHold.Stages.HYPIXEL, "Any");
+        Duo d = hit(PacketDelay.NEXT_PACKET, "Any");
         try {
             d.victim().player.sendPacket(new SoundEffectPacket(SoundEvent.BLOCK_NOTE_BLOCK_BELL, Sound.Source.BLOCK, new Vec(0, 64, 0), 1f, 1f, 0));
             assertTrue(d.victim().sent(SoundEffectPacket.class).isEmpty(), "held behind the hit");
@@ -272,7 +272,7 @@ class HitHoldTest extends HeadlessServerTest {
     @Test
     void aTypeOptsOut() throws InterruptedException {
         DamageConfig base = Vanilla18.damage();
-        DamageConfig damage = DamageConfig.builder(base).hitHold(HitHold.Stages.HYPIXEL)
+        DamageConfig damage = DamageConfig.builder(base).hitHold(PacketDelay.NEXT_PACKET)
                 .typeConfig(((MeleeDamageConfig) base.typeConfig(MeleeDamage.KEY)).toBuilder().held(false).build())
                 .build();
         Duo d = hit(damage, false, Before.HEARD, "Type");
@@ -286,7 +286,7 @@ class HitHoldTest extends HeadlessServerTest {
     @Test
     void aSourceOptsOut() throws InterruptedException {
         DamageConfig base = Vanilla18.damage();
-        DamageConfig damage = DamageConfig.builder(base).hitHold(HitHold.Stages.HYPIXEL)
+        DamageConfig damage = DamageConfig.builder(base).hitHold(PacketDelay.NEXT_PACKET)
                 .typeConfig(((MeleeDamageConfig) base.typeConfig(MeleeDamage.KEY)).toBuilder()
                         .held(ctx -> !(ctx.snap().source() instanceof Player p && p.getUsername().equals("HaSrc")))
                         .build())
@@ -302,7 +302,7 @@ class HitHoldTest extends HeadlessServerTest {
     @Test
     void otherDamageWaits() {
         Instance inst = flatInstance(MechanicsProfile.builder().set(MechanicsKeys.DAMAGE,
-                DamageConfig.builder(Vanilla18.damage()).hitHold(HitHold.Stages.HYPIXEL).build()).build());
+                DamageConfig.builder(Vanilla18.damage()).hitHold(PacketDelay.NEXT_PACKET).build()).build());
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "HvGen");
         try {
             victim.player.setHealth(20f);
@@ -320,7 +320,7 @@ class HitHoldTest extends HeadlessServerTest {
     @Test
     void theBlastGoesFirst() {
         Instance inst = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.DAMAGE, DamageConfig.builder(Vanilla18.damage()).hitHold(HitHold.Stages.HYPIXEL).build())
+                .set(MechanicsKeys.DAMAGE, DamageConfig.builder(Vanilla18.damage()).hitHold(PacketDelay.NEXT_PACKET).build())
                 .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.hypixel.Explosion.config())
                 .build());
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "HvBlast");
@@ -338,6 +338,11 @@ class HitHoldTest extends HeadlessServerTest {
         } finally {
             victim.player.remove();
         }
+    }
+
+    private static void lateTick(FakePlayer p) throws InterruptedException {
+        Thread.sleep(45);
+        p.player.scheduler().processTick();
     }
 
     private static int indexOf(FakePlayer p, Class<?> type) {

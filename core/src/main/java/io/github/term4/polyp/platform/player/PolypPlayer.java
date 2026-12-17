@@ -52,6 +52,7 @@ import net.minestom.server.network.packet.client.play.ClientPlayerBlockPlacement
 import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
 import io.github.term4.polyp.mechanics.fluids.FluidSystem;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfig;
+import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.network.packet.server.play.EntityEquipmentPacket;
 import net.minestom.server.network.packet.server.play.EntityAttributesPacket;
@@ -60,6 +61,7 @@ import net.minestom.server.network.packet.server.play.EntityMetaDataPacket;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.attribute.AttributeModifier;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.concurrent.ArrayBlockingQueue;
 import net.kyori.adventure.text.Component;
@@ -100,6 +102,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     private boolean processingClientInput = false;
     private boolean velocityToSelfOnly;
     private final HitHold hitHold = new HitHold(this);
+    private final Outbox outbox = new Outbox(this);
     private final TickPing tickPing = new TickPing(this);
     private volatile long lastHeard; // nanoTime of the last packet's arrival
     private static final Key SPRINTING = Key.key("sprinting"); // LivingEntity's, private there
@@ -290,6 +293,29 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         return hitHold;
     }
 
+    Outbox outbox() {
+        return outbox;
+    }
+
+    /** How this player's packets wait, or {@code null}: they leave as they come. */
+    public @Nullable PacketDelay packetDelay() {
+        return outbox.stream();
+    }
+
+    public void packetDelay(@Nullable PacketDelay delay) {
+        outbox.stream(delay);
+    }
+
+    /** Whether a viewer of {@code entity} has a {@link #packetDelay}: Minestom's batched relays would pass it by. */
+    public static boolean viewersDelayed(@NotNull Entity entity) {
+        return Outbox.anyDelayed(entity.getViewers());
+    }
+
+    @Override
+    public boolean hasPredictableViewers() {
+        return super.hasPredictableViewers() && !viewersDelayed(this);
+    }
+
     public TickPing tickPing() {
         return tickPing;
     }
@@ -401,18 +427,37 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         // not gated on the client: join lands before the protocol is known, and 1.8+ ignores the field
         if (p instanceof JoinGamePacket) p = LegacyTabGridFix.rewrite(p, tabSlots());
         UseItemInterruptFix.onOutgoing(this, p); // a slot rewrite under the using hand ends the use, as vanilla does
-        if (HitHold.capture(this, p)) return;
-        super.sendPacket(p);
+        if (!HitHold.capture(this, p)) super.sendPacket(p);
         EffectResyncFix.afterSpawn(this, p); // a spawn owes this viewer the effects that entity already carries
         // a respawn or join carries the real game mode; the spoof follows it
         if ((p instanceof RespawnPacket || p instanceof JoinGamePacket) && SpectatorHud.hidden(this)) {
-            super.sendPacket(SpectatorHud.spoof(this));
+            SendablePacket spoof = SpectatorHud.spoof(this);
+            if (!HitHold.capture(this, spoof)) super.sendPacket(spoof);
         }
         // the client's player entity is recreated here, not sprinting and never saying so: a stale flag lands a w-tap
         if (p instanceof RespawnPacket) {
             SprintTracker.clearTransient(this);
             if (isSprinting()) setSprinting(false);
         }
+    }
+
+    @Override
+    public void sendPackets(@NotNull SendablePacket... packets) {
+        outbox.release();
+        super.sendPackets(packets);
+    }
+
+    @Override
+    public void sendPackets(@NotNull Collection<SendablePacket> packets) {
+        outbox.release();
+        super.sendPackets(packets);
+    }
+
+    // a skin refresh writes the new body to the viewer's connection: past their waiting tab entry, it is never drawn
+    @Override
+    protected void showPlayer(@NotNull PlayerConnection connection) {
+        if (connection.getPlayer() instanceof PolypPlayer viewer) viewer.outbox.release();
+        super.showPlayer(connection);
     }
 
     // bulk equipment resends (respawn/teleport) group into a CachedPacket the per-viewer transform can't unwrap,
@@ -621,7 +666,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     public void addPacketToQueue(ClientPacket packet) {
         lastHeard = System.nanoTime();
         if (packet instanceof ClientPongPacket pong) tickPing.pong(pong.id());
-        hitHold.heard();
+        outbox.heard();
         packet = LegacyPlacementHalfFix.rewrite(packet, this, placementHalfGate);
         attackSync.intercept(packet, attackSyncGate, aimSyncStage);
     }

@@ -41,6 +41,7 @@ import io.github.term4.polyp.util.tick.TickState;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.world.Recipients;
 import io.github.term4.polyp.platform.player.HitHold;
+import io.github.term4.polyp.platform.player.PacketDelay;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
@@ -228,22 +229,22 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         public boolean landed() { return this == OVERDAMAGE || this == FRESH_DAMAGE; }
     }
 
-    /** The stages a hit of {@code snap} waits on for its victim's client, or {@code null}: it lands at once. */
-    public @Nullable HitHold.Stages holdFor(DamageSnapshot snap) {
+    /** The delay a hit of {@code snap} waits on for its victim's client, or {@code null}: it lands at once. */
+    public @Nullable PacketDelay holdFor(DamageSnapshot snap) {
         if (!(snap.target() instanceof PolypPlayer)) return null;
         DamageConfig effective = snap.config() != null ? snap.config() : configFor(snap.target());
         if (effective == null) return null;
         DamageContext ctx = DamageContext.of(snap.config() != null ? snap : snap.withConfig(effective), services);
-        HitHold.Stages stages = FieldValue.resolve(effective.withOverlay(ctx).hitHold, ctx);
-        return stages != null && ctx.typeConfig().held(ctx) ? stages : null;
+        PacketDelay delay = FieldValue.resolve(effective.withOverlay(ctx).hitHold, ctx);
+        return delay != null && ctx.typeConfig().held(ctx) ? delay : null;
     }
 
     /** Runs {@code landing} as one hit on {@code snap}'s victim, held per {@link #holdFor}: the damage and the producer's knockback leave together. */
     public <T> T land(DamageSnapshot snap, Supplier<T> landing) {
-        HitHold.Stages stages = holdFor(snap);
-        if (stages == null) return landing.get();
+        PacketDelay delay = holdFor(snap);
+        if (delay == null) return landing.get();
         List<T> out = new ArrayList<>(1);
-        HitHold.hold((PolypPlayer) snap.target(), stages, () -> out.add(landing.get()));
+        HitHold.hold((PolypPlayer) snap.target(), delay, () -> out.add(landing.get()));
         return out.getFirst();
     }
 
