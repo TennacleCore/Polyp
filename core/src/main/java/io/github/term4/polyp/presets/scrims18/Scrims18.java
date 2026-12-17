@@ -22,7 +22,7 @@ public final class Scrims18 {
                 .mutate(MechanicsKeys.ATTACK, attack -> AttackConfig.builder(attack)
                         .reachPadding(AttackConfig.SCRIMS_REACH_PADDING)
                         .suppressSprintResetEcho(true).build())
-                .mutate(MechanicsKeys.PLAYER, p -> PlayerConfig.builder(p).packetDelay((PacketDelay) null).build()) // unmeasured here
+                .mutate(MechanicsKeys.PLAYER, p -> PlayerConfig.builder(p).packetDelay((PacketDelay) null).build()) // the user, 2026-12-16: nothing waits here
                 .mutate(MechanicsKeys.DAMAGE, Damage::config)
                 .set(MechanicsKeys.VELOCITY, Movement.velocity())
                 .set(MechanicsKeys.PROJECTILES, Projectiles.config())

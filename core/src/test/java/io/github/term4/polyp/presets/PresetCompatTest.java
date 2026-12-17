@@ -117,9 +117,7 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
             assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NAGLE, holds(preset), preset + " holds a hit");
             assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NAGLE, delays(preset), preset + " holds everything");
         }
-        assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NEXT_PACKET, holds(Preset.SCRIMS18));
-        assertEquals(null, delays(Preset.SCRIMS18), "Scrims holds its hits alone");
-        for (Preset preset : new Preset[]{Preset.VANILLA18, Preset.MMC18}) {
+        for (Preset preset : new Preset[]{Preset.VANILLA18, Preset.MMC18, Preset.SCRIMS18}) {
             assertEquals(null, holds(preset), preset + " lands it at once");
             assertEquals(null, delays(preset), preset + " sends at once");
         }
