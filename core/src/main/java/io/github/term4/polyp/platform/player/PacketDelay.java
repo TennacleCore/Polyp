@@ -20,7 +20,7 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
         /**
          * Only while an earlier send is unacknowledged: Nagle's algorithm, which 1.7 servers leave on
          * ({@code TCP_NODELAY} false) and 1.8 turned off. The player's next packet acknowledges, or the timeout; after
-         * a timeout nothing waits until the player is heard again.
+         * a timeout nothing waits until the player is heard again. A full TCP segment waiting sends them all.
          */
         UNACKNOWLEDGED,
         /** Always. With {@link TickPing} on, a player not heard from for the timeout gets it at once. */

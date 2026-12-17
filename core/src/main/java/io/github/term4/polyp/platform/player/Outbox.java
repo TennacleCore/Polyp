@@ -1,7 +1,13 @@
 package io.github.term4.polyp.platform.player;
 
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.network.ConnectionState;
+import net.minestom.server.network.NetworkBuffer;
+import net.minestom.server.network.packet.PacketWriting;
+import net.minestom.server.network.packet.server.BufferedPacket;
+import net.minestom.server.network.packet.server.CachedPacket;
+import net.minestom.server.network.packet.server.FramedPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.network.packet.server.common.DisconnectPacket;
@@ -40,7 +46,13 @@ final class Outbox {
     private static final ScheduledExecutorService TIMEOUTS = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("polyp-packet-delay").factory());
 
+    /** One full TCP segment (Ethernet's, with timestamps): at that much waiting, Nagle's algorithm sends. */
+    private static final int SEGMENT_BYTES = 1448;
+    private static final ThreadLocal<NetworkBuffer> SCRATCH = ThreadLocal.withInitial(
+            () -> NetworkBuffer.resizableBuffer(SEGMENT_BYTES, MinecraftServer.getRegistries()));
+
     private final PolypPlayer player;
+    private int waitingBytes;
     private final List<Held> waiting = new ArrayList<>();
     private volatile @Nullable PacketDelay stream;
     private volatile boolean active; // sticky: a player nothing ever delayed stays off the lock
@@ -84,6 +96,7 @@ final class Outbox {
             }
             if (stream == null && endsHit(p) || changesState(p) || fillsSegment(p, delay)
                     || player.getPlayerConnection().getServerState() != ConnectionState.PLAY) {
+                if (fillsSegment(p, delay)) inFlight = false;
                 flush(now);
                 sent(now);
                 return false;
@@ -192,6 +205,11 @@ final class Outbox {
 
     private void add(Held held, PacketDelay delay, long now) {
         waiting.add(held);
+        if (delay.rule() == PacketDelay.Rule.UNACKNOWLEDGED && (waitingBytes += bytes(held)) >= SEGMENT_BYTES) {
+            inFlight = false; // past a full segment the far end acknowledges at once; the line's end is what is in flight
+            flush(now);
+            return;
+        }
         if (waiting.size() > 1) return;
         long ticket = epoch;
         long from = delay.rule() == PacketDelay.Rule.UNACKNOWLEDGED ? sentAt : now;
@@ -226,6 +244,7 @@ final class Outbox {
         epoch++;
         List<Held> batch = new ArrayList<>(waiting);
         waiting.clear();
+        waitingBytes = 0;
         batch.forEach(this::deliver);
         sent(now);
     }
@@ -255,7 +274,23 @@ final class Outbox {
                 || p instanceof ChangeGameStatePacket || p instanceof DeathCombatEventPacket;
     }
 
-    // Nagle's algorithm never holds a full TCP segment
+    private static int bytes(Held held) {
+        return switch (held.packet()) {
+            case null -> 0;
+            case BufferedPacket buffered -> (int) buffered.length();
+            case FramedPacket framed -> (int) framed.body().capacity();
+            case CachedPacket cached when cached.body(ConnectionState.PLAY) instanceof NetworkBuffer body -> (int) body.capacity();
+            case SendablePacket packet -> {
+                NetworkBuffer scratch = SCRATCH.get();
+                scratch.clear();
+                PacketWriting.writeFramedPacket(scratch, ConnectionState.PLAY,
+                        SendablePacket.extractServerPacket(ConnectionState.PLAY, packet), 0); // 1.7 has no compression
+                yield (int) scratch.writeIndex();
+            }
+        };
+    }
+
+    // a chunk is always past a segment; not worth writing twice to know
     private static boolean fillsSegment(@Nullable ServerPacket p, PacketDelay delay) {
         return delay.rule() == PacketDelay.Rule.UNACKNOWLEDGED && p instanceof ChunkDataPacket;
     }

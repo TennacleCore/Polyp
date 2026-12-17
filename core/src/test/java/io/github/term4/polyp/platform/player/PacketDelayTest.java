@@ -10,12 +10,15 @@ import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.kyori.adventure.text.Component;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.instance.Instance;
+import net.minestom.server.listener.common.KeepAliveListener;
 import net.minestom.server.network.ConnectionState;
+import net.minestom.server.network.packet.client.common.ClientKeepAlivePacket;
 import net.minestom.server.network.packet.client.play.ClientAnimationPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.play.DamageEventPacket;
@@ -25,6 +28,7 @@ import net.minestom.server.network.packet.server.play.PlayerInfoUpdatePacket;
 import net.minestom.server.network.packet.server.play.RespawnPacket;
 import net.minestom.server.network.packet.server.play.SetTimePacket;
 import net.minestom.server.network.packet.server.play.SoundEffectPacket;
+import net.minestom.server.network.packet.server.play.SystemChatPacket;
 import net.minestom.server.network.packet.server.play.UpdateHealthPacket;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,6 +68,10 @@ class PacketDelayTest extends HeadlessServerTest {
 
     private static void health(FakePlayer p, float health) {
         p.player.sendPacket(new UpdateHealthPacket(health, 20, 5f));
+    }
+
+    private static void chat(FakePlayer p, int bytes) {
+        p.player.sendPacket(new SystemChatPacket(Component.text("x".repeat(bytes)), false));
     }
 
     private static void velocity(FakePlayer p) {
@@ -244,6 +252,39 @@ class PacketDelayTest extends HeadlessServerTest {
             p.player.scheduler().processTick();
             boolean held = healths(p) == 0;
             if (System.nanoTime() - start < 30_000_000L) assertTrue(held, "still waiting when its tick is over");
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    @Test
+    void aFullSegmentSendsTheLine() {
+        FakePlayer p = join(PacketDelay.NAGLE.timeout(LONG), "PdFull");
+        try {
+            velocity(p); // in flight
+            for (int i = 0; i < 20; i++) health(p, 20f);
+            assertEquals(0, healths(p));
+            chat(p, 1000);
+            assertEquals(0, healths(p), "under a segment: still waiting");
+            chat(p, 300);
+            assertEquals(20, healths(p));
+            assertEquals(2, p.sent(SystemChatPacket.class).size(), "the whole line, its end too");
+            health(p, 20f);
+            assertEquals(20, healths(p), "its end is in flight");
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    @Test
+    void aKeepAliveAnswerReleases() {
+        FakePlayer p = join(PacketDelay.NAGLE.timeout(LONG), "PdAlive");
+        try {
+            velocity(p); // in flight
+            health(p, 20f);
+            assertEquals(0, healths(p));
+            KeepAliveListener.listener(new ClientKeepAlivePacket(p.player.getLastKeepAlive()), p.player);
+            assertEquals(1, healths(p));
         } finally {
             p.player.remove();
         }

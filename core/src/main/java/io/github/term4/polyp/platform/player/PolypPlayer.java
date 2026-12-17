@@ -671,6 +671,15 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         attackSync.intercept(packet, attackSyncGate, aimSyncStage);
     }
 
+    // a keep-alive's answer skips addPacketToQueue
+    @Override
+    public void refreshAnswerKeepAlive(boolean answered) {
+        super.refreshAnswerKeepAlive(answered);
+        if (!answered || outbox == null) return; // Player's constructor calls this
+        lastHeard = System.nanoTime();
+        outbox.heard();
+    }
+
     /** {@link FixesConfig#legacyTabSlots} from this player's scope chain, or null before the module is up. */
     private @Nullable Integer tabSlots() {
         Polyp polyp = Polyp.getInstance();
