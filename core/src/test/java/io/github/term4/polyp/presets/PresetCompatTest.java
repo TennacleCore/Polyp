@@ -112,15 +112,14 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
     }
 
     @Test
-    void onlyHypixelHoldsTheHit() {
+    void onlyHypixelDelaysTheStream() {
         for (Preset preset : new Preset[]{Preset.HYPIXEL, Preset.HYPIXEL_BEDWARS}) {
-            assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NAGLE, holds(preset), preset + " holds a hit");
             assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NAGLE, delays(preset), preset + " holds everything");
         }
         for (Preset preset : new Preset[]{Preset.VANILLA18, Preset.MMC18, Preset.SCRIMS18}) {
-            assertEquals(null, holds(preset), preset + " lands it at once");
             assertEquals(null, delays(preset), preset + " sends at once");
         }
+        for (Preset preset : Preset.values()) assertEquals(null, holds(preset), preset + " holds no hit on its own");
     }
 
     private static io.github.term4.polyp.platform.player.PacketDelay delays(Preset preset) {

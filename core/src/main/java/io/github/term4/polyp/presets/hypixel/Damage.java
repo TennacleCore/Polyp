@@ -1,10 +1,9 @@
 package io.github.term4.polyp.presets.hypixel;
 
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
-import io.github.term4.polyp.platform.player.PacketDelay;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 
-/** Hypixel damage: the vanilla 1.8 base with silent overdamage, a 9-tick invul window, and every hit held. */
+/** Hypixel damage: the vanilla 1.8 base with silent overdamage and a 9-tick invul window. */
 public final class Damage {
 
     private Damage() {}
@@ -14,7 +13,6 @@ public final class Damage {
         return DamageConfig.builder(Vanilla18.damage())
                 .overdamageSilent(true)
                 .invulTicks(9)
-                .hitHold(PacketDelay.NAGLE) // Hypixel.profile's, over the hit's own packet order
                 .build();
     }
 }
