@@ -94,6 +94,11 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
         return packets.admits(key(packet));
     }
 
+    /** {@code only()} with nothing listed: no delay at all, the switch a path edit can reach. */
+    public boolean holdsNothing() {
+        return packets instanceof KeySet.Listed listed && !listed.except() && listed.keys().isEmpty();
+    }
+
     boolean endsWithTick() {
         return timeoutMs == NEXT_TICK;
     }

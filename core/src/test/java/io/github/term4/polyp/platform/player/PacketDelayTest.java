@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PacketDelayTest extends HeadlessServerTest {
@@ -273,6 +274,16 @@ class PacketDelayTest extends HeadlessServerTest {
             } finally {
                 p.player.remove();
             }
+        }
+    }
+
+    @Test
+    void holdingNothingIsNoDelay() {
+        FakePlayer p = join(PacketDelay.NAGLE.only(), "PdNone");
+        try {
+            assertNull(((PolypPlayer) p.player).packetDelay());
+        } finally {
+            p.player.remove();
         }
     }
 

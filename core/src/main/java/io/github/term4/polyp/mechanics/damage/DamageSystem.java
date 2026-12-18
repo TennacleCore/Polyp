@@ -235,7 +235,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         if (effective == null) return null;
         DamageContext ctx = DamageContext.of(snap.config() != null ? snap : snap.withConfig(effective), services);
         PacketDelay delay = FieldValue.resolve(effective.withOverlay(ctx).hitHold, ctx);
-        return delay != null && ctx.typeConfig().held(ctx) ? delay : null;
+        return delay != null && !delay.holdsNothing() && ctx.typeConfig().held(ctx) ? delay : null;
     }
 
     /** Runs {@code landing} as one hit on {@code snap}'s victim, held per {@link #holdFor}: the damage and the producer's knockback leave together. */

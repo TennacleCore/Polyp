@@ -81,6 +81,7 @@ final class Outbox {
     }
 
     void stream(@Nullable PacketDelay delay) {
+        if (delay != null && delay.holdsNothing()) delay = null;
         synchronized (this) {
             stream = delay;
             if (delay != null) active = true;
