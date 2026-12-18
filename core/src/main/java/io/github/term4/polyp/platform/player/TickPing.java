@@ -1,21 +1,25 @@
 package io.github.term4.polyp.platform.player;
 
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.util.tick.TickContext;
+import io.github.term4.polyp.util.tick.TickPhase;
+import io.github.term4.polyp.util.tick.TickSystem;
+import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.network.packet.server.common.PingPacket;
-import net.minestom.server.timer.ExecutionType;
-import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 
 /**
- * A ping to the player at the end of every tick, after the tick's hits: Hypixel's per-tick transaction (captured
+ * A ping to the player every tick, after the tick's inputs and ahead of its tracker: Hypixel's per-tick transaction (captured
  * 2026-12-06). A pre-1.17 client answers it itself only through ViaBackwards' {@code handle-pings-as-inv-acknowledgements}.
  */
 public final class TickPing {
@@ -26,13 +30,14 @@ public final class TickPing {
     // positive and in the short range Via maps to 1.8 transactions; InventorySync's fences count down from -1
     private static final int IDS = 128;
     private static final AtomicBoolean INSTALLED = new AtomicBoolean();
+    private static final AtomicLong MAIN_TICK = new AtomicLong(-1);
     private static final List<BiConsumer<PolypPlayer, Pong>> LISTENERS = new CopyOnWriteArrayList<>();
 
     private final PolypPlayer player;
     private final long[] sentAt = new long[IDS + 1];
     private volatile boolean enabled;
     private volatile long rttNanos = -1;
-    private volatile boolean claimed;
+    private long pingedTick = Long.MIN_VALUE;
     private int lastId;
 
     TickPing(PolypPlayer player) {
@@ -42,8 +47,7 @@ public final class TickPing {
     /** Called by {@code Polyp.init()} when installPlayerProvider is on. */
     public static void install(Polyp polyp) {
         if (!INSTALLED.compareAndSet(false, true)) return;
-        MinecraftServer.getSchedulerManager().buildTask(TickPing::sendAll)
-                .executionType(ExecutionType.TICK_END).repeat(TaskSchedule.tick(1)).schedule();
+        TickSystem.register(TickPhase.PRE_DISPATCH, TickPing::pass);
     }
 
     /** Runs {@code listener} on the read thread for every answered tick ping; the returned handle removes it. */
@@ -56,13 +60,32 @@ public final class TickPing {
         return id > 0 && id <= IDS;
     }
 
-    private static void sendAll() {
-        for (Player p : MinecraftServer.getConnectionManager().getOnlinePlayers()) {
-            if (!(p instanceof PolypPlayer op)) continue;
-            TickPing ping = op.tickPing();
-            if (ping.claimed) ping.claimed = false;
-            else if (ping.enabled) ping.send();
+    // 1.8: packets, then the plugin scheduler, then the worlds and their trackers
+    private static void pass(TickContext ctx) {
+        if (!ctx.external()) {
+            long tick = InputOrder.serverTick();
+            if (MAIN_TICK.getAndSet(tick) == tick) return; // a main pass per instance: the first serves all
         }
+        Collection<? extends Player> players = ctx.external() ? ctx.world().players()
+                : MinecraftServer.getConnectionManager().getOnlinePlayers();
+        for (Player p : players) {
+            if (p instanceof PolypPlayer op && ctx.owns(op)) op.tickPing().tick();
+        }
+    }
+
+    private void tick() {
+        if (!enabled || !take()) return;
+        int id = nextId();
+        sent(id);
+        player.sendPacket(new PingPacket(id));
+    }
+
+    private boolean take() {
+        long shard = MechanicsWorld.externalTick(player);
+        long tick = shard >= 0 ? shard : InputOrder.serverTick();
+        if (tick == pingedTick) return false;
+        pingedTick = tick;
+        return true;
     }
 
     public boolean enabled() {
@@ -79,13 +102,11 @@ public final class TickPing {
     }
 
     /**
-     * This tick's ping for the caller to send in its own place, or null when off or already taken; the tick end then
+     * This tick's ping for the caller to send in its own place, or null when off or already sent; the tick then
      * sends none. The trip is timed from {@link #sent}.
      */
     @Nullable PingPacket claim() {
-        if (!enabled || claimed) return null;
-        claimed = true;
-        return new PingPacket(nextId());
+        return enabled && take() ? new PingPacket(nextId()) : null;
     }
 
     void sent(int id) {
@@ -95,12 +116,6 @@ public final class TickPing {
     private int nextId() {
         lastId = lastId % IDS + 1;
         return lastId;
-    }
-
-    private void send() {
-        int id = nextId();
-        sent(id);
-        player.sendPacket(new PingPacket(id));
     }
 
     void pong(int id) {

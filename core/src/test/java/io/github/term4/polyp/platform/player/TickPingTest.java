@@ -19,9 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TickPingTest extends HeadlessServerTest {
 
-    // a new task waits in Minestom's queue until a tick starts
-    private static void tick() {
+    // the ping rides the instance tick, after the scheduler's tick start drains inputs
+    private static void tick(FakePlayer p) {
         MinecraftServer.getSchedulerManager().processTick();
+        p.player.getInstance().tick(System.currentTimeMillis());
         MinecraftServer.getSchedulerManager().processTickEnd();
     }
 
@@ -39,8 +40,8 @@ class TickPingTest extends HeadlessServerTest {
         FakePlayer on = join(true, "TpOn");
         FakePlayer off = join(false, "TpOff");
         try {
-            tick();
-            tick();
+            tick(on);
+            tick(on);
             List<PingPacket> pings = on.sent(PingPacket.class);
             assertEquals(2, pings.size());
             assertTrue(pings.get(0).id() != pings.get(1).id(), "fresh id each tick");
@@ -57,7 +58,7 @@ class TickPingTest extends HeadlessServerTest {
         List<TickPing.Pong> heard = new ArrayList<>();
         Runnable stop = TickPing.onPong((player, pong) -> { if (player == on.player) heard.add(pong); });
         try {
-            tick();
+            tick(on);
             int id = on.sent(PingPacket.class).getFirst().id();
             on.player.addPacketToQueue(new ClientPongPacket(id));
             on.player.addPacketToQueue(new ClientPongPacket(id));

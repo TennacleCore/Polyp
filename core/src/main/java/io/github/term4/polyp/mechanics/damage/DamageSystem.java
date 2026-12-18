@@ -138,10 +138,9 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             SoundEvent sound = e.getSound();
             if (sound == null || !e.shouldAnimate()) return;
             e.setSound(null);
-            Pos at = victim.getPosition();
-            Sound.Source category = victim instanceof Player ? Sound.Source.PLAYER : Sound.Source.HOSTILE;
-            victim.sendPacketToViewers(AdventurePacketConvertor.createSoundPacket(
-                    Sound.sound(sound, category, 1.0f, 1.0f), at.x(), at.y(), at.z()));
+            HurtSound pending = HURT_SOUND.get();
+            if (pending != null && pending.victim == victim) pending.sound = sound;
+            else hurtSound(victim, sound);
         });
         if (CLOCK_RESET.compareAndSet(false, true)) {
             TickSystem.onClockChange(e -> {
@@ -498,8 +497,21 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         }
         Entity source = snap.source();
         Damage damage = new Damage(type.minecraftType(), source, source, snap.point(), amount);
-        if (fresh) {
+        if (fresh && wouldKill(living, amount)) {
             living.damage(damage);
+            return true;
+        }
+        if (fresh) {
+            // 1.8 sends the hurt, then its sound; the event's listeners run ahead of Minestom's hurt packet
+            HurtSound pending = new HurtSound(living);
+            HurtSound outer = HURT_SOUND.get();
+            HURT_SOUND.set(pending);
+            try {
+                living.damage(damage);
+            } finally {
+                HURT_SOUND.set(outer);
+            }
+            if (pending.sound != null) hurtSound(living, pending.sound);
             return true;
         }
         living.setTag(REPLACEMENT, true);
@@ -509,6 +521,24 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             living.removeTag(REPLACEMENT);
         }
         return true;
+    }
+
+    private static final ThreadLocal<HurtSound> HURT_SOUND = new ThreadLocal<>();
+
+    private static final class HurtSound {
+        final Entity victim;
+        @Nullable SoundEvent sound;
+
+        HurtSound(Entity victim) {
+            this.victim = victim;
+        }
+    }
+
+    private static void hurtSound(Entity victim, SoundEvent sound) {
+        Pos at = victim.getPosition();
+        Sound.Source category = victim instanceof Player ? Sound.Source.PLAYER : Sound.Source.HOSTILE;
+        victim.sendPacketToViewers(AdventurePacketConvertor.createSoundPacket(
+                Sound.sound(sound, category, 1.0f, 1.0f), at.x(), at.y(), at.z()));
     }
 
     /** Mirrors Minestom's {@code damage()}: absorption hearts absorb first, then health. */
