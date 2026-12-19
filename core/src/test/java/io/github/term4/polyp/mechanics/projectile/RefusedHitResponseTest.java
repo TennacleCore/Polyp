@@ -69,7 +69,7 @@ class RefusedHitResponseTest extends HeadlessServerTest {
     private int[] shot(Pos victimAt, Pos from, boolean refused) {
         int[] heard = {0, 0};
         MechanicsProfile previous = Polyp.getInstance().profiles().global();
-        Polyp.getInstance().profiles().setGlobal(previous.toBuilder().set(MechanicsKeys.FX, FxRegistry.empty()
+        Polyp.getInstance().profiles().setGlobal((previous != null ? previous.toBuilder() : MechanicsProfile.builder()).set(MechanicsKeys.FX, FxRegistry.empty()
                 .register(Fx.ARROW_HIT, ctx -> heard[0]++)
                 .register(Fx.ARROW_HIT_PLAYER, ctx -> heard[1]++)).build());
         LivingEntity victim = zombie(victimAt);
