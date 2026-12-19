@@ -39,6 +39,7 @@ public final class CompatCatalog {
         add("suppressThrowSwing", ClientRange.from(ClientVersion.ITEM_MODEL_PROTOCOL), "the throwable reskin; without item_model it renders as paper");
         add("swordBlockingPose", ClientRange.from(ClientVersion.BLOCKS_ATTACKS_PROTOCOL), "1.8 blocks natively; the pose stamps blocks_attacks");
         add("disableElytraFlight", ClientRange.MODERN, "the glider strip; a 1.8 client cannot glide");
+        add("legacySounds", ClientRange.MODERN, "sounds a modern client plays for itself that 1.8 never made");
         add("blockPlaceReach", ClientRange.MODERN, "only a modern survival client can sneak-bridge past 1.8 reach");
         add("legacySelfPlace", ClientRange.LEGACY, "stairs into a legacy placer's own body, as on Paper; nothing else lands there");
 

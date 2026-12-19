@@ -17,6 +17,7 @@ import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.shootables.Bow;
 import io.github.term4.polyp.mechanics.projectile.shootables.FishingRod;
 import io.github.term4.polyp.mechanics.projectile.shootables.Shootable;
+import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.Egg;
 import io.github.term4.polyp.mechanics.projectile.types.Fireball;
@@ -24,6 +25,7 @@ import io.github.term4.polyp.mechanics.projectile.types.FishingBobber;
 import io.github.term4.polyp.mechanics.projectile.types.Pearl;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
+import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.PhysicsOrder;
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
@@ -129,6 +131,15 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
     public ResolvedFlight resolveFlight(ProjectileSnapshot snap) {
         ProjectileContext ctx = contextFor(snap);
         return ProjectileConfigResolver.resolveFlight(ctx.typeConfig(), ctx);
+    }
+
+    /** Whether hooks cast in {@code player}'s scope move through water as 1.8's do. */
+    public boolean legacyHook(Player player) {
+        if (!armed(FishingBobber.KEY, player)) return false;
+        ProjectileContext ctx = contextFor(ProjectileSnapshot.of(player, FishingBobber.INSTANCE));
+        ProjectileTypeConfig config = ctx.typeConfig();
+        return FieldValue.resolve(config.hookWater, ctx, Boolean.TRUE)
+                && FieldValue.resolve(config.physicsOrder, ctx, PhysicsOrder.DRAG_AFTER_MOVE) == PhysicsOrder.DRAG_AFTER_MOVE;
     }
 
     private ProjectileContext contextFor(ProjectileSnapshot snap) {

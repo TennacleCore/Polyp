@@ -5,6 +5,7 @@ import io.github.term4.polyp.entity.Corpses;
 import java.util.List;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.tracking.motion.VelocityContext;
 import io.github.term4.polyp.entity.PolypEntity;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -445,7 +446,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
             return;
         }
         if (!isRemoved()) updateProjectile(time);
-        if (!isRemoved()) anchorLegacyViewersUnderDilation();
+        if (!isRemoved()) anchorViewersUnderDilation();
     }
 
     // removeViewer no-ops on an auto-viewable entity: drive the destroy + spawn, a fresh spawn restarts the client's count
@@ -458,16 +459,16 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         }
     }
 
-    /** A 1.8 client runs NATIVE local physics on a dilated projectile (it can't be told the tick rate), so its arc
-     *  diverges from the server's between the sparse syncs and snaps each one. Pin legacy viewers to the server
+    /** A client without {@link ClientFact#TICK_RATE} runs its own physics on a dilated projectile, so its arc
+     *  diverges from the server's between the sparse syncs and snaps each one. Pin those viewers to the server
      *  position every tick (the replay's legSets doctrine); a no-op off dilation, where their physics already matches. */
-    private void anchorLegacyViewersUnderDilation() {
+    private void anchorViewersUnderDilation() {
         if (isStuck() || TickScaler.stepsPerTick(scopeSubject()) == 1.0) return;
         Pos pos = getPosition();
-        Vec step = legacyVelocityForPacket();
+        Vec step = undilatedVelocityForPacket();
         var clientInfo = Polyp.getInstance().clientInfo();
         for (Player viewer : getViewers()) {
-            if (clientInfo.isLegacy(viewer)) viewer.sendPacket(new EntityTeleportPacket(getEntityId(), pos, step, 0, onGround));
+            if (!clientInfo.has(viewer, ClientFact.TICK_RATE)) viewer.sendPacket(new EntityTeleportPacket(getEntityId(), pos, step, 0, onGround));
         }
     }
 
@@ -848,34 +849,34 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         return VelocityRule.wireFloored(rule, vctx) ? VelocityRule.wireFloor(rule, vctx, v) : v;
     }
 
-    /** MODERN scope-rated wire velocity (ZERO while stuck); a 1.8 client needs {@link #legacyVelocityForPacket}. */
+    /** Scope-rated wire velocity (ZERO while stuck); a client without {@link ClientFact#TICK_RATE} needs {@link #undilatedVelocityForPacket}. */
     @Override
     protected Vec getVelocityForPacket() {
         return isStuck() ? Vec.ZERO : wireFloor(TickScaler.wireVelocity(scopeSubject(), displacementBt()));
     }
 
-    /** 1.8 clients tick at the server rate regardless of dilation, so they take the raw step; the scope-rated
-     *  {@link #getVelocityForPacket} would overshoot them by 20/clientTps in slow motion. Equal off dilation. */
-    private Vec legacyVelocityForPacket() {
+    /** For a client without {@link ClientFact#TICK_RATE}: it ticks at the server rate, so the scope-rated
+     *  {@link #getVelocityForPacket} would overshoot it by 20/clientTps in slow motion. Equal off dilation. */
+    private Vec undilatedVelocityForPacket() {
         return isStuck() ? Vec.ZERO : wireFloor(displacementBt());
     }
 
     protected Vec wireVelocityFor(@NotNull Player viewer) {
-        return Polyp.getInstance().clientInfo().isLegacy(viewer)
-                ? legacyVelocityForPacket() : getVelocityForPacket();
+        return Polyp.getInstance().clientInfo().has(viewer, ClientFact.TICK_RATE)
+                ? getVelocityForPacket() : undilatedVelocityForPacket();
     }
 
     @FunctionalInterface
     private interface WirePacket { SendablePacket build(int entityId, Vec velocity); }
 
     /** Per-viewer velocity send: the sim advances once per server tick but each viewer reads it at its own tick rate,
-     *  so a 1.8 client gets the raw step and a modern one the scope-rated step. Bare, not a shared CachedPacket that
+     *  the raw step without {@link ClientFact#TICK_RATE}, else the scope-rated one. Bare, not a shared CachedPacket that
      *  would drop the per-viewer split ([[grouped-packet-defeats-per-viewer-rewrites]]). */
     private void sendPerViewerVelocity(WirePacket packet) {
-        Vec modern = getVelocityForPacket(), legacy = legacyVelocityForPacket();
+        Vec scoped = getVelocityForPacket(), raw = undilatedVelocityForPacket();
         var clientInfo = Polyp.getInstance().clientInfo();
         for (Player viewer : getViewers()) {
-            viewer.sendPacket(packet.build(getEntityId(), clientInfo.isLegacy(viewer) ? legacy : modern));
+            viewer.sendPacket(packet.build(getEntityId(), clientInfo.has(viewer, ClientFact.TICK_RATE) ? scoped : raw));
         }
     }
 
@@ -1020,9 +1021,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         // recorded FX re-broadcasts reach twins, whose starved sims never collide
         var clientInfo = io.github.term4.polyp.Polyp.getInstance().clientInfo();
         for (var viewer : getViewers()) {
-            if (clientInfo.isLegacy(viewer)) continue;
-            if (viewer instanceof io.github.term4.polyp.platform.player.PolypPlayer op
-                    && op.compat().mods().defers(io.github.term4.polyp.platform.clientmods.Capability.IMPACT_PARTICLES)) continue;
+            if (clientInfo.has(viewer, ClientFact.IMPACT_PARTICLES)) continue;
             viewer.sendPacket(packet);
         }
     }

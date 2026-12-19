@@ -11,6 +11,7 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.RodDurability;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.RodPull;
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.tick.TickScaler;
 import net.minestom.server.ServerFlag;
@@ -343,8 +344,8 @@ public class FishingBobberEntity extends ManagedProjectile {
                 var clientInfo = io.github.term4.polyp.Polyp.getInstance().clientInfo();
                 var sync = new EntityPositionSyncPacket(getEntityId(), pos, Vec.ZERO, pos.yaw(), pos.pitch(), isOnGround());
                 for (Player viewer : getViewers()) {
-                    if (hookWater && clientInfo != null && clientInfo.isLegacy(viewer) == !modernOrder) {
-                        continue; // their generation predicts this physics
+                    if (hookWater && clientInfo != null && clientInfo.has(viewer, ClientFact.LEGACY_HOOK) == !modernOrder) {
+                        continue; // their client predicts this physics
                     }
                     if (viewer instanceof io.github.term4.polyp.platform.player.PolypPlayer op
                             && !op.compat().hookPredictionEscort()) continue;

@@ -32,6 +32,7 @@ public final class Compat18 {
                 .oldPhysics(true)          // our mod (planned): momentum threshold, no bed bounce, no honey/bubble
                 .disableEntityPush(true)   // all clients: the shared no-push collision team; disable if the app runs its own teams
                 .oldPlacement(true)        // our mod (planned): no same-tick break+place refill
+                .legacySounds(true)        // our mod (planned): no bucket sounds
                 .nativeShortVelocity(true) // our mod (planned): gated on the advertised decoder
                 .removeAttackCooldown(true) // server-side, any client
                 .suppressThrowSwing(true)  // modern only: 1.8 doesn't swing on use
@@ -73,6 +74,7 @@ public final class Compat18 {
                 .oldPlacement(false)
                 .legacySelfPlace(true) // legacy-native mechanic, not a modern-client knob: off keeps 1.8 placement
                 .hookPredictionEscort(false)
+                .legacySounds(false)
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)
                 .suppressThrowSwing(false)

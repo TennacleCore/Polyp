@@ -18,6 +18,7 @@ import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.event.trait.PlayerEvent;
 import io.github.term4.polyp.util.tick.TickScalingConfig;
 import net.minestom.server.network.packet.server.play.SetTickStatePacket;
+import io.github.term4.polyp.tracking.ClientFact;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.NotNull;
@@ -114,9 +115,9 @@ public final class PlayerConfigApplier {
     private static final Tag<Float> SENT_TICK_RATE = Tag.Transient("polyp:sent-tick-rate");
 
     /** Puts the client's own sim on the scope's {@code clientTps}. Only an EXPLICIT baseline pushes, so the
-     *  default stays a no-op at any server TPS; legacy clients have no such packet and can only spectate. */
+     *  default stays a no-op at any server TPS; a client without {@link ClientFact#TICK_RATE} can only spectate. */
     private static void applyTickRate(Polyp polyp, Player player, @Nullable TickScalingConfig cfg) {
-        if (polyp.clientInfo().isLegacy(player)) return;
+        if (!polyp.clientInfo().has(player, ClientFact.TICK_RATE)) return;
         int baseline = cfg != null ? cfg.clientTps() : TickScalingConfig.SERVER_TPS;
         float want = baseline == TickScalingConfig.SERVER_TPS
                 ? TickScalingConfig.VANILLA_CLIENT_TPS : baseline;

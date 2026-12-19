@@ -1,6 +1,7 @@
 package io.github.term4.polyp.tracking;
 
 import net.minestom.server.MinecraftServer;
+import io.github.term4.polyp.platform.clientmods.ClientModState;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.platform.player.PlayerConfigApplier;
 import net.minestom.server.entity.Player;
@@ -148,6 +149,13 @@ public final class ClientInfoTracker implements Tracker {
     public ClientProfile of(Player player) {
         return new ClientProfile(player, this);
     }
+
+    /** Whether {@code player}'s client does {@code fact} itself, by its version or through a mod. */
+    public boolean has(Player player, ClientFact fact) {
+        return fact.holds(protocolOrAssumed(player), player instanceof PolypPlayer op ? op.compat().mods() : NO_MODS);
+    }
+
+    private static final ClientModState NO_MODS = new ClientModState();
 
     /** Reads the unknown window as {@link #protocolWhenUnknown}; {@link #getProtocol} distinguishes it. */
     public boolean isLegacy(Player player) {

@@ -221,6 +221,8 @@ public final class Polyp {
             clientMods.debug(p -> p instanceof PolypPlayer op && op.compat().modDebug());
             clientMods.demand(p -> io.github.term4.polyp.platform.compatibility.SpectatorHud.wanted(p)
                     ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.HUD_BARS_OFF) : java.util.Set.of());
+            clientMods.demand(p -> services().projectiles() != null && services().projectiles().legacyHook(p)
+                    ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.LEGACY_HOOK_PHYSICS) : java.util.Set.of());
             clientModAdapters.forEach(clientMods::register);
             if (installViaBridge) ViaBridgeRpc.install(this);
             LegacyVelocityBridge.install(this); // mod shorts need no proxy; the 1.8 route checks the bridge

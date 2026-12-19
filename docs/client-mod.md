@@ -1,7 +1,8 @@
 # Our client mod (planned), Atoll for now
 
 Polyp hands work to client mods through `platform/clientmods`. A system asks `compat().lever(effect)` (which way an
-effect reaches this client) or `compat().mods().defers(capability)` (a fact about the client), never which mod a client
+effect reaches this client), `clientInfo().has(player, fact)` (what a client does itself, by its version or through a
+mod: `ClientFact`) or `compat().mods().defers(capability)` (whether a mod took something over), never which mod a client
 runs. Each mod is one `ClientMod` adapter. Polyp ships two in `Polyp.clientModAdapters`: `AnimatiumMod`, and
 `ProtocolMod.atoll()`, ours. "Atoll" is a placeholder name (`ProtocolMod.ATOLL`).
 
@@ -43,9 +44,9 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `hud_bars_off` | switch | nothing on a modern client (a 1.8 client is told game mode -1) | yes |
 | `velocity_shorts` | wire | lossy LpVec3 velocity | yes |
 | `impact_particles` | trait | particle packets on impact | yes |
-| `legacy_hook_physics` | switch | a dense velocity escort while the hook is in water | no |
+| `legacy_hook_physics` | switch | a dense velocity escort while the hook is in water | yes |
 | `server_crits` | switch | nothing: the client predicts vanilla crits whatever the server's rule | no |
-| `legacy_sounds` | switch | nothing: a modern client predicts sounds 1.8 never made (buckets) | no |
+| `legacy_sounds` | switch | nothing: a modern client predicts sounds 1.8 never made (buckets) | yes |
 | `zero_counts` | trait | the stack shows as a lone icon | no |
 | `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5; nothing before | no |
 

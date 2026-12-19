@@ -34,6 +34,9 @@ public final class ClientProfile {
     /** {@link ClientInfoTracker#setProtocol}: mark from the app's own source of truth; outranks Via detection. */
     public void protocol(int protocolVersion) { tracker.setProtocol(player, protocolVersion); }
 
+    /** {@link ClientInfoTracker#has}. */
+    public boolean has(ClientFact fact) { return tracker.has(player, fact); }
+
     public ClientModState mods() {
         return player instanceof PolypPlayer op ? op.compat().mods() : new ClientModState();
     }

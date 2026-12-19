@@ -2,7 +2,8 @@ package io.github.term4.polyp.platform.compatibility;
 
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.player.PolypPlayer;
-import io.github.term4.polyp.tracking.ClientVersion;
+import io.github.term4.polyp.tracking.ClientFact;
+import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.EntityPose;
@@ -30,27 +31,23 @@ public final class ClientEye {
      * {@link Capability#LEGACY_SNEAK_HEIGHT} rewrites the real crouch dimensions client-side, which feed the pick
      * raytrace, so such a client's crouch candidate is {@link #LEGACY_SNEAKING}, not {@link #MODERN_CROUCH}.
      */
-    public static double[] candidates(Player player, int protocol) {
-        if (ClientVersion.isLegacy(protocol)) return new double[]{STANDING, LEGACY_SNEAKING};
-        return new double[]{STANDING, oldSneakHeight(player) ? LEGACY_SNEAKING : MODERN_CROUCH, POSE_EYE};
+    public static double[] candidates(Player player, ClientInfoTracker clientInfo) {
+        if (clientInfo.isLegacy(player)) return new double[]{STANDING, LEGACY_SNEAKING};
+        return new double[]{STANDING, clientInfo.has(player, ClientFact.LEGACY_SNEAK_EYE) ? LEGACY_SNEAKING : MODERN_CROUCH, POSE_EYE};
     }
 
-    /** Single best-guess client-perceived eye for {@code player} from its protocol + the pose the client believes it's in. */
-    public static double perceived(Player player, int protocol) {
-        if (ClientVersion.isLegacy(protocol)) return player.isSneaking() ? LEGACY_SNEAKING : STANDING; // 1.8 has no lower pose
+    /** Single best-guess client-perceived eye for {@code player} from its version + the pose the client believes it's in. */
+    public static double perceived(Player player, ClientInfoTracker clientInfo) {
+        if (clientInfo.isLegacy(player)) return player.isSneaking() ? LEGACY_SNEAKING : STANDING; // 1.8 has no lower pose
         // believed pose: the disabled pose we intercepted, even though the server pose is forced to STANDING
         EntityPose pose = player instanceof PolypPlayer op ? op.compat().clientPose(op.getPose()) : player.getPose();
         return switch (pose) {
             case FALL_FLYING, SWIMMING, SPIN_ATTACK -> POSE_EYE; // crawl / elytra / riptide
-            case SNEAKING -> oldSneakHeight(player) ? LEGACY_SNEAKING : MODERN_CROUCH;
+            case SNEAKING -> clientInfo.has(player, ClientFact.LEGACY_SNEAK_EYE) ? LEGACY_SNEAKING : MODERN_CROUCH;
             // Minestom never computes the swim pose (no client signal), so detect sprint-swimming directly
             default -> player.isSprinting() && player.getInstance() != null
                     && swimDepth(player, MechanicsWorld.viewed(player)) ? POSE_EYE : STANDING;
         };
-    }
-
-    private static boolean oldSneakHeight(Player player) {
-        return player instanceof PolypPlayer op && op.compat().mods().defers(Capability.LEGACY_SNEAK_HEIGHT);
     }
 
     /** Feet cell (not eye): 1.8 slows wading too. */

@@ -6,11 +6,14 @@ import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.shootables.FishingRod;
 import io.github.term4.polyp.mechanics.projectile.types.FishingBobber;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.presets.mmc18.Projectiles;
 import io.github.term4.polyp.presets.mmc18.PseudoHook;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.testsupport.TestMods;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.util.tick.TickScalingConfig;
@@ -740,6 +743,8 @@ class FishingBobberTest extends HeadlessServerTest {
         var modern = FakePlayer.connect(instance, new Pos(905.5, 70, 143.5), "ModernRodViewer");
         var legacy = FakePlayer.connect(instance, new Pos(905.5, 70, 141.5), "LegacyRodViewer");
         Polyp.getInstance().clientInfo().setConnectionDetails(legacy.player, "{\"version\":47}");
+        var modded = FakePlayer.connect(instance, new Pos(905.5, 70, 139.5), "ModdedRodViewer");
+        TestMods.defer(((PolypPlayer) modded.player).compat(), Capability.LEGACY_HOOK_PHYSICS);
 
         // cast DOWN into the hook-water pool (y 58..64): air first, water contact within a few ticks
         LivingEntity shooter = angler(new Pos(905.5, 70, 145.5, 0, 35));
@@ -747,6 +752,7 @@ class FishingBobberTest extends HeadlessServerTest {
         int id = bobber.getEntityId();
         modern.sent.clear();
         legacy.sent.clear();
+        modded.sent.clear();
         bobber.tick(50L); // first flight tick: still in the air
         long airSyncs = countSyncs(modern, id);
         for (int t = 2; t <= 14 && !bobber.isRemoved(); t++) bobber.tick(t * 50L);
@@ -757,9 +763,11 @@ class FishingBobberTest extends HeadlessServerTest {
         assertTrue(airSyncs == 0, "the air flight stays on the silent contract for everyone (" + airSyncs + ")");
         assertTrue(modernSyncs >= 3, "modern viewers ride the escort from the water window (" + modernSyncs + ")");
         assertTrue(legacySyncs == 0, "1.8 viewers predict this physics exactly - never escorted (" + legacySyncs + ")");
+        assertEquals(0, countSyncs(modded, id), "nor a modern client whose mod does");
         if (!bobber.isRemoved()) bobber.remove();
         shooter.remove();
         modern.player.remove();
         legacy.player.remove();
+        modded.player.remove();
     }
 }

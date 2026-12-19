@@ -76,7 +76,7 @@ public final class AttackLog {
         Aabb prev = Aabb.of(bb, target.getPreviousPosition(), pad);
         Pos base = attacker.getPosition();
         double best = Double.POSITIVE_INFINITY;
-        for (double eye : ClientEye.candidates(attacker, clientInfo.protocolOrAssumed(attacker))) {
+        for (double eye : ClientEye.candidates(attacker, clientInfo)) {
             double ey = base.y() + eye;
             best = Math.min(best, Math.min(
                     now.nearestDistance(base.x(), ey, base.z()), prev.nearestDistance(base.x(), ey, base.z())));
