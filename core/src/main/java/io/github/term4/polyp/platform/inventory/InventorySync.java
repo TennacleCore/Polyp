@@ -13,6 +13,7 @@ import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventNode;
+import net.minestom.server.event.inventory.CreativeInventoryActionEvent;
 import net.minestom.server.event.inventory.InventoryCloseEvent;
 import net.minestom.server.event.inventory.InventoryPreClickEvent;
 import net.minestom.server.event.player.PlayerSpawnEvent;
@@ -97,6 +98,8 @@ public final class InventorySync {
     private ItemStack usedStack = ItemStack.AIR;
     private boolean recounting;
     private boolean useCut;
+    private ItemStack refusedDrop = ItemStack.AIR;
+    private long refusedDropAt;
     private @Nullable PlayerConfig.CursorOnClose cursorOnClose;
     /** The ping a 1.8 client has to answer before its clicks count again; 0 when none is out. */
     private int fence;
@@ -151,9 +154,18 @@ public final class InventorySync {
         });
         PlayListeners.wrap(ClientCreativeInventoryActionPacket.class, CreativeInventoryActionListener::listener,
                 (packet, player, next) -> {
-                    if (player instanceof PolypPlayer op) op.inventorySync().creative(packet.slot(), packet.item());
-                    next.accept(packet, player);
-                    if (player instanceof PolypPlayer op) op.inventorySync().broadcast();
+                    if (!(player instanceof PolypPlayer op)) {
+                        next.accept(packet, player);
+                        return;
+                    }
+                    InventorySync sync = op.inventorySync();
+                    if (packet.slot() == -1) {
+                        sync.creativeDrop(packet.item());
+                    } else if (!sync.keepsRefusedDrop(packet.slot(), packet.item())) {
+                        sync.creative(packet.slot(), packet.item());
+                        next.accept(packet, player);
+                    }
+                    sync.broadcast();
                 });
         PlayListeners.wrap(ClientPlayerActionPacket.class, PlayerActionListener::playerActionListener,
                 (packet, player, next) -> {
@@ -366,6 +378,32 @@ public final class InventorySync {
         if (click.clickType() != ClientClickWindowPacket.ClickType.QUICK_CRAFT) return false;
         int stage = click.button() & 3;
         return stage == 0 || stage == 1;
+    }
+
+    /** Minestom's own slot -1 branch, which does not say that a drop was refused. */
+    private void creativeDrop(@NotNull ItemStack sent) {
+        if (player.getGameMode() != GameMode.CREATIVE || sent.isAir()) return;
+        CreativeInventoryActionEvent event = new CreativeInventoryActionEvent(player, -1, sent);
+        EventDispatcher.call(event);
+        if (!event.isCancelled() && player.dropItem(event.getClickedItem())) return;
+        synchronized (this) {
+            refusedDrop = event.getClickedItem();
+            refusedDropAt = player.getAliveTicks();
+            inventoryWindow.resyncAll = true;
+        }
+    }
+
+    /** A creative screen throws from a slot in two packets, the drop and then what the slot has left: refused together. */
+    private synchronized boolean keepsRefusedDrop(short windowSlot, @NotNull ItemStack left) {
+        ItemStack dropped = refusedDrop;
+        refusedDrop = ItemStack.AIR;
+        if (dropped.isAir() || player.getAliveTicks() - refusedDropAt > 1) return false;
+        if (windowSlot < 1 || windowSlot > PlayerInventoryUtils.OFFHAND_SLOT) return false;
+        ItemStack held = player.getInventory().getItemStack(PlayerInventoryUtils.convertWindow0SlotToMinestomSlot(windowSlot));
+        if (held.material() != dropped.material() || held.amount() - left.amount() != dropped.amount()) return false;
+        if (!left.isAir() && left.material() != held.material()) return false;
+        inventoryWindow.resyncAll = true;
+        return true;
     }
 
     void creative(short windowSlot, @NotNull ItemStack shown) {

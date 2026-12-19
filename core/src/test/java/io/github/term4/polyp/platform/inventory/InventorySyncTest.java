@@ -670,6 +670,42 @@ class InventorySyncTest extends HeadlessServerTest {
     }
 
     @Test
+    void aRefusedCreativeDropKeepsTheItem() {
+        for (int protocol : new int[]{LEGACY, MODERN}) {
+            FakePlayer p = join("SyncToss" + protocol, protocol);
+            boolean[] refusing = {true};
+            List<ItemStack> dropped = new ArrayList<>();
+            EventListener<ItemDropEvent> drops = EventListener.of(ItemDropEvent.class, e -> {
+                if (e.getPlayer() != p.player) return;
+                if (refusing[0]) e.setCancelled(true);
+                else dropped.add(e.getItemStack());
+            });
+            MinecraftServer.getGlobalEventHandler().addListener(drops);
+            try {
+                p.player.setGameMode(GameMode.CREATIVE);
+                ItemStack stack = ItemStack.of(Material.STONE, 5);
+                give(p, 0, stack);
+                feed(p, new ClientCreativeInventoryActionPacket((short) -1, stack.withAmount(1)));
+                feed(p, new ClientCreativeInventoryActionPacket(HOTBAR_0, stack.withAmount(4)));
+                assertEquals(stack, p.player.getInventory().getItemStack(0), "refused: still all there");
+                assertTrue(!p.sent(WindowItemsPacket.class).isEmpty(), "and the client is told");
+
+                feed(p, new ClientCreativeInventoryActionPacket(HOTBAR_0, stack.withAmount(4)));
+                assertEquals(4, p.player.getInventory().getItemStack(0).amount(), "a plain edit still lands");
+
+                refusing[0] = false;
+                feed(p, new ClientCreativeInventoryActionPacket((short) -1, stack.withAmount(4)));
+                feed(p, new ClientCreativeInventoryActionPacket(HOTBAR_0, ItemStack.AIR));
+                assertEquals(List.of(stack.withAmount(4)), dropped);
+                assertTrue(p.player.getInventory().getItemStack(0).isAir());
+            } finally {
+                MinecraftServer.getGlobalEventHandler().removeListener(drops);
+                p.player.remove();
+            }
+        }
+    }
+
+    @Test
     void aLegacyCreativeClearIsEchoed() {
         FakePlayer p = join("SyncCClear", LEGACY);
         try {
