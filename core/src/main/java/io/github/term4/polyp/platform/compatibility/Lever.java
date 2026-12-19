@@ -1,6 +1,7 @@
 package io.github.term4.polyp.platform.compatibility;
 
 import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.tracking.ClientFact;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,6 +26,11 @@ public final class Lever {
     /** Taken once the arbiter gave {@code capability} to one of the client's mods. */
     public static @NotNull Lever mod(@NotNull Capability capability) {
         return new Lever("mod:" + capability.id(), capability, s -> false);
+    }
+
+    /** Nothing to do: the client does {@code fact} itself. Its mod is not asked for it here. */
+    public static @NotNull Lever has(@NotNull String id, @NotNull ClientFact fact) {
+        return new Lever(id, null, s -> s.has(fact));
     }
 
     public static @NotNull Lever server(@NotNull String id, @NotNull Predicate<CompatState> takes) {

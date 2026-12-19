@@ -1,6 +1,7 @@
 package io.github.term4.polyp.platform.compatibility;
 
 import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.tracking.ClientFact;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.config.SubjectContext;
@@ -110,14 +111,24 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> removeAttackCooldown;
     /** No arm-swing when a modern client throws a projectile: its inventory VIEW shows a non-usable reskin; the server item stays the real snowball/egg/pearl. */
     public final @Nullable FieldValue<CompatContext, Boolean> suppressThrowSwing;
-    public static final Lever THROW_RESKIN = Lever.server("throw_reskin");
+    // below 1.21.2 there is no item_model to carry the look: it renders as paper
+    public static final Lever THROW_RESKIN = Lever.server("throw_reskin",
+            s -> s.protocolAtLeast(io.github.term4.polyp.tracking.ClientVersion.ITEM_MODEL_PROTOCOL));
     /** A legacy_animations mod keys its animations off the real item, so it gets no reskin. */
     public static final Effect THROW_SWING_OFF = Effect.knob("throw_swing_off", CompatConfig::suppressThrowSwing,
             Lever.NATIVE, Lever.mod(Capability.THROW_SWING_OFF), Lever.mod(Capability.LEGACY_ANIMATIONS), THROW_RESKIN);
     /** Server-side ray fill for a modern client's bare-fist swings: {@link #attackHitboxMargin} only rides items, so an empty hand still picks with margin 0. */
     public final @Nullable FieldValue<CompatContext, Boolean> fistRayHits;
+    public static final Lever FIST_RAY_FILL = Lever.server("fist_ray_fill");
+    public static final Effect FIST_BORDER = Effect.knob("fist_border", CompatConfig::fistRayHits,
+            Lever.has("pick_border", ClientFact.PICK_BORDER), FIST_RAY_FILL);
     /** {@code blocks_attacks} stamped on swords in a modern client's VIEW, so a right-click hold shows the native block animation; the server's blocking system stays damage-authoritative. */
     public final @Nullable FieldValue<CompatContext, Boolean> swordBlockingPose;
+    public static final Lever BLOCKS_ATTACKS_STAMP = Lever.server("blocks_attacks",
+            s -> s.protocolAtLeast(io.github.term4.polyp.tracking.ClientVersion.BLOCKS_ATTACKS_PROTOCOL));
+    /** The stamp ahead of the mod: {@code sword_block_pose} is for the clients that cannot read it. */
+    public static final Effect SWORD_BLOCK_POSE = Effect.knob("sword_block_pose", CompatConfig::swordBlockingPose,
+            Lever.NATIVE, BLOCKS_ATTACKS_STAMP, Lever.mod(Capability.SWORD_BLOCK_POSE));
     /** {@code use_cooldown} stripped from a modern client's item VIEW - the client self-applies it (ender pearl 1s) even without server packets. */
     public final @Nullable FieldValue<CompatContext, Boolean> removeUseCooldowns;
 

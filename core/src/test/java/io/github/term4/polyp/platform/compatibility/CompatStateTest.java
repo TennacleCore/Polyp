@@ -265,7 +265,7 @@ class CompatStateTest extends HeadlessServerTest {
         }
     }
 
-    /** Nothing reads the pose knob server-side, so its floor is the catalog range. */
+    /** Below 1.21.5 the stamp is unreadable: only a mod can pose it. */
     @Test
     void blockPoseFloor() {
         FakePlayer old = FakePlayer.connect(instance, new Pos(0.5, 65, 1240.5), "PoseOld");
@@ -278,10 +278,14 @@ class CompatStateTest extends HeadlessServerTest {
             before.apply(Compat18.config(), old.player);
             assertFalse(before.swordBlockingPose());
             assertNull(slotItem(before, ItemStack.of(Material.DIAMOND_SWORD)).get(DataComponents.BLOCKS_ATTACKS));
+            before.mods().attach(TestMods.session("mod", 0, true, Capability.SWORD_BLOCK_POSE));
+            assertTrue(before.wantedCapabilities().contains(Capability.SWORD_BLOCK_POSE));
 
             CompatState after = new CompatState();
             after.apply(Compat18.config(), now.player);
             assertTrue(after.swordBlockingPose());
+            after.mods().attach(TestMods.session("mod", 0, true, Capability.SWORD_BLOCK_POSE));
+            assertFalse(after.wantedCapabilities().contains(Capability.SWORD_BLOCK_POSE), "the stamp covers it");
             assertNotNull(slotItem(after, ItemStack.of(Material.DIAMOND_SWORD)).get(DataComponents.BLOCKS_ATTACKS));
         } finally {
             old.player.remove();

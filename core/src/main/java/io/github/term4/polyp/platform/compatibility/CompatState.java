@@ -10,6 +10,7 @@ import net.minestom.server.entity.Player;
 import io.github.term4.polyp.Polyp;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.BlockVec;
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.tracking.ClientVersion;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.instance.block.Block;
@@ -258,6 +259,8 @@ public final class CompatState {
         return v != null ? v : on(policy.oldPhysics(ctx));
     }
 
+    boolean has(@NotNull ClientFact fact) { return fact.holds(protocol, mods); }
+
     boolean protocolAtLeast(int protocol) { return this.protocol >= protocol; }
 
     // read for every packet this player is sent
@@ -302,23 +305,22 @@ public final class CompatState {
     /** Whether this client's bare-fist swings get the {@code FakeHits} ray fill - the empty-hand half of the attack box.
      *  No version floor: an empty hand never carries {@code attack_range}, whatever the client reads. */
     public boolean fistRayHits() {
-        return on(policy.fistRayHits(ctx)) && !legacyClient && !mods.defers(Capability.PICK_MARGIN);
+        return lever(CompatConfig.FIST_BORDER) == CompatConfig.FIST_RAY_FILL;
     }
 
-    /** Animatium only RESTYLES an existing block pose, so it needs the stamp like any modern client; 1.8 clients block
-     *  natively and the component is junk through Via. */
+    /** Animatium only RESTYLES an existing block pose, so it needs the stamp like any modern client. */
     public boolean swordBlockingPose() {
-        return on(policy.swordBlockingPose(ctx)) && !legacyClient;
+        return lever(CompatConfig.SWORD_BLOCK_POSE) == CompatConfig.BLOCKS_ATTACKS_STAMP;
     }
 
     /** A glide_off mod disables the glide too - the strip is harmless doubled, and covers a spoofed handshake. */
     public boolean stripsGlider() {
-        return on(policy.disableElytraFlight(ctx)) && !legacyClient;
+        return on(policy.disableElytraFlight(ctx));
     }
 
     /** Not mod-excluded: no capability covers it. */
     public boolean stripsUseCooldowns() {
-        return on(policy.removeUseCooldowns(ctx)) && !legacyClient;
+        return on(policy.removeUseCooldowns(ctx));
     }
 
     /** Every client version enrolls in the shared no-push team - the OTHER side of a pair predicts its own push. */

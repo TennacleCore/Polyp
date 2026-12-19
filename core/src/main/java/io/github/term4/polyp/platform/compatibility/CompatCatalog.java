@@ -12,8 +12,8 @@ import java.util.Map;
 /**
  * Every compat knob and the clients it applies to. Most are ANY on purpose: they emulate an era's MECHANICS on the
  * server, so a modern client on a 1.8 preset takes them like everyone else - the note says which era a knob speaks
- * for. The narrowed ones are the knobs whose effect is a client's own rendering or prediction; a knob that stamps an
- * item component starts at that component's version, since Via backs an unreadable one up as junk NBT.
+ * for. The narrowed ones are the knobs whose effect is a client's own rendering or prediction. A component stamp's own
+ * version floor is on its {@link Lever}, since a mod may reach the clients below it.
  */
 public final class CompatCatalog {
 
@@ -36,10 +36,11 @@ public final class CompatCatalog {
         add("swimVerticalFactor", ClientRange.MODERN, "with restrictSwimSpeed");
         add("attackHitboxMargin", ClientRange.MODERN, "the melee box margin; the server pads by it from 1.9, the attack_range stamp needs 1.21.11");
         add("fistRayHits", ClientRange.MODERN, "the empty-hand half of the stamped attack box");
-        add("suppressThrowSwing", ClientRange.from(ClientVersion.ITEM_MODEL_PROTOCOL), "the throwable reskin; without item_model it renders as paper");
-        add("swordBlockingPose", ClientRange.from(ClientVersion.BLOCKS_ATTACKS_PROTOCOL), "1.8 blocks natively; the pose stamps blocks_attacks");
+        add("suppressThrowSwing", ClientRange.MODERN, "the throw's arm swing; the reskin needs 1.21.2");
+        add("swordBlockingPose", ClientRange.MODERN, "1.8 blocks natively; the blocks_attacks stamp needs 1.21.5");
         add("disableElytraFlight", ClientRange.MODERN, "the glider strip; a 1.8 client cannot glide");
         add("legacySounds", ClientRange.MODERN, "sounds a modern client plays for itself that 1.8 never made");
+        add("removeUseCooldowns", ClientRange.MODERN, "strips the cooldown a modern client gives itself; 1.8 has none");
         add("blockPlaceReach", ClientRange.MODERN, "only a modern survival client can sneak-bridge past 1.8 reach");
         add("legacySelfPlace", ClientRange.LEGACY, "stairs into a legacy placer's own body, as on Paper; nothing else lands there");
 
@@ -58,7 +59,6 @@ public final class CompatCatalog {
         add("attackReach", ClientRange.ANY, "the server's reach, not the client's view of it");
         add("oldPlacement", ClientRange.ANY, "1.8 placement rules, server-side");
         add("removeAttackCooldown", ClientRange.ANY, "1.8 combat for everyone - a modern client on this preset loses the cooldown too");
-        add("removeUseCooldowns", ClientRange.ANY, "1.8 use timing for everyone");
         add("legacyFluids", ClientRange.ANY, "1.8 fluid movement, server-side");
         add("hookPredictionEscort", ClientRange.ANY, "the hook's own prediction escort");
         add("oldFlight", ClientRange.ANY, "1.8 flight, server-side");

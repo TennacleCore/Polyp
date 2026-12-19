@@ -48,7 +48,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `server_crits` | switch | nothing: the client predicts vanilla crits whatever the server's rule | no |
 | `legacy_sounds` | switch | nothing: a modern client predicts sounds 1.8 never made (buckets) | yes |
 | `zero_counts` | trait | the stack shows as a lone icon | no |
-| `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5; nothing before | no |
+| `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5, and the mod is not asked; nothing before | yes |
 
 The server's own checks stay on whatever the mod does: a capability replaces a presentation trick, never a check.
 
