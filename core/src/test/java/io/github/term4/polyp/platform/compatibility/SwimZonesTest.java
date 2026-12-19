@@ -9,6 +9,7 @@ import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.EntityPose;
+import net.minestom.server.entity.GameMode;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.fluid.Fluid;
 import net.minestom.server.network.packet.server.common.TagsPacket;
@@ -91,6 +92,11 @@ class SwimZonesTest extends HeadlessServerTest {
             fp.sent.clear();
             CompatSprint.tick(op);
             assertTrue(fp.sent(TagsPacket.class).isEmpty(), "sent once, on a change");
+
+            op.setGameMode(GameMode.CREATIVE);
+            CompatSprint.tick(op);
+            assertTrue(fp.sent(TagsPacket.class).isEmpty(), "creative keeps the tag: mayfly slips only the gates");
+            op.setGameMode(GameMode.SURVIVAL);
 
             zone = SwimZones.add(world, new Vec(630, 50, 970), new Vec(650, 80, 980), true);
             CompatSprint.tick(op);

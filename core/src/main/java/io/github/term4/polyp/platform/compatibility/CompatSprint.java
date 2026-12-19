@@ -61,9 +61,9 @@ public final class CompatSprint {
             compat.setSwimForbidden(forbidden);
             if (compat.isAnimatiumClient()) CompatAnimatium.applyFeatures(Polyp.getInstance(), player);
         }
-        forbidden &= !exempt;
-        // dead or between worlds: the tag holds, so a death costs no tag packets
+        // creative too: mayfly slips the gates, not the tag. Dead or between worlds it holds, so a death sends nothing
         if (!player.isDead() && player.getInstance() != null) syncTag(player, compat, forbidden);
+        forbidden &= !exempt;
         boolean deep = forbidden && ClientEye.swimDepth(player, MechanicsWorld.viewed(player));
         SprintGate swim = deep ? compat.swimLever() : null;
         SprintGate always = exempt ? null : compat.suppressSprint();
