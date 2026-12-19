@@ -94,7 +94,7 @@ public final class ClientInfoTracker implements Tracker {
     private void rescopeCompat(Player player) {
         if (!(player instanceof PolypPlayer op)) return;
         List<Object> view = op.compat().itemViewKey();
-        op.compat().setLegacyClient(ClientVersion.isLegacy(getProtocol(player)));
+        op.compat().protocol(protocolOrAssumed(player));
         if (!view.equals(op.compat().itemViewKey())) PlayerConfigApplier.resendItemView(op);
     }
 

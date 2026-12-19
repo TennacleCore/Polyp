@@ -809,6 +809,6 @@ public final class InventorySync {
     }
 
     private int protocol() {
-        return Polyp.getInstance().clientInfo().getProtocol(player);
+        return Polyp.getInstance().clientInfo().protocolOrAssumed(player);
     }
 }

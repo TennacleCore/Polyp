@@ -29,7 +29,7 @@ class EffectTest {
         assertEquals(Capability.SPRINT_SNEAK, s.lever(CompatConfig.SPRINT_SNEAK).capability());
 
         s.mods().clear();
-        s.setLegacyClient(true);
+        s.protocol(47);
         assertSame(Lever.NATIVE, s.lever(CompatConfig.SPRINT_SNEAK));
     }
 

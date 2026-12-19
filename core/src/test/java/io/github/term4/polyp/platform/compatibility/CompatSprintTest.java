@@ -6,6 +6,7 @@ import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.testsupport.TestMods;
+import io.github.term4.polyp.tracking.ClientVersion;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.GameMode;
@@ -123,10 +124,10 @@ class CompatSprintTest extends HeadlessServerTest {
         try {
             op.compat().apply(FOOD, op);
 
-            op.compat().setLegacyClient(true);
+            polyp.clientInfo().setProtocol(op, 47);
             CompatSprint.tick(op);
             assertNull(op.compat().sprintGate(), "1.8 clients can't swim-pose");
-            op.compat().setLegacyClient(false);
+            polyp.clientInfo().setProtocol(op, ClientVersion.UNKNOWN_PROTOCOL);
 
             TestMods.defer(op.compat(), Capability.SWIM_POSE_OFF);
             CompatSprint.tick(op);
@@ -193,10 +194,10 @@ class CompatSprintTest extends HeadlessServerTest {
             assertEquals(SprintGate.FOOD, op.compat().sprintGate(), "on dry land");
             assertEquals(6, lastFood(fp));
 
-            op.compat().setLegacyClient(true);
+            polyp.clientInfo().setProtocol(op, 47);
             CompatSprint.tick(op);
             assertEquals(SprintGate.FOOD, op.compat().sprintGate(), "1.8 has the food gate too");
-            op.compat().setLegacyClient(false);
+            polyp.clientInfo().setProtocol(op, ClientVersion.UNKNOWN_PROTOCOL);
 
             TestMods.defer(op.compat(), Capability.SWIM_POSE_OFF);
             CompatSprint.tick(op);

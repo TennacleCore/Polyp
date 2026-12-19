@@ -3,6 +3,7 @@ package io.github.term4.polyp.tracking;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +36,24 @@ class ClientProtocolMarkTest extends HeadlessServerTest {
             info.setProtocol(fp.player, ClientVersion.UNKNOWN_PROTOCOL);
             assertEquals(47, info.getProtocol(fp.player), "cleared: the via details resolve again");
         } finally {
+            fp.player.remove();
+        }
+    }
+
+    @Test
+    void unknownReadsTheSameEverywhere() {
+        var info = polyp.clientInfo();
+        FakePlayer fp = FakePlayer.connect(instance, new Pos(0.5, 65, 804.5), "ProtocolNone");
+        try {
+            assertFalse(info.isLegacy(fp.player));
+            assertFalse(((PolypPlayer) fp.player).compat().legacyClient());
+
+            info.protocolWhenUnknown(47);
+            info.setProtocol(fp.player, ClientVersion.UNKNOWN_PROTOCOL);
+            assertTrue(info.isLegacy(fp.player));
+            assertTrue(((PolypPlayer) fp.player).compat().legacyClient(), "compat follows the app's guess too");
+        } finally {
+            info.protocolWhenUnknown(MinecraftServer.PROTOCOL_VERSION);
             fp.player.remove();
         }
     }

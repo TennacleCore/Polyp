@@ -5,7 +5,6 @@ import io.github.term4.polyp.api.event.attack.PreAttackEvent;
 import io.github.term4.polyp.platform.compatibility.ClientEye;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
-import io.github.term4.polyp.tracking.ClientVersion;
 import io.github.term4.polyp.util.geometry.Aabb;
 import io.github.term4.polyp.util.geometry.Sightline;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -77,7 +76,7 @@ public final class AttackLog {
         Aabb prev = Aabb.of(bb, target.getPreviousPosition(), pad);
         Pos base = attacker.getPosition();
         double best = Double.POSITIVE_INFINITY;
-        for (double eye : ClientEye.candidates(attacker, clientInfo.getProtocol(attacker))) {
+        for (double eye : ClientEye.candidates(attacker, clientInfo.protocolOrAssumed(attacker))) {
             double ey = base.y() + eye;
             best = Math.min(best, Math.min(
                     now.nearestDistance(base.x(), ey, base.z()), prev.nearestDistance(base.x(), ey, base.z())));
@@ -135,7 +134,7 @@ public final class AttackLog {
 
     /** 1.8 grows the attack box 0.1 natively; a modern client grows by its compat-stamped {@code attack_range} margin (same CompatState as the attack-box feature, so the two can't diverge). */
     private static double hitPad(Player attacker, ClientInfoTracker clientInfo) {
-        double nativePad = ClientVersion.isLegacy(clientInfo.getProtocol(attacker)) ? 0.1 : 0.0;
+        double nativePad = clientInfo.isLegacy(attacker) ? 0.1 : 0.0;
         Float margin = attacker instanceof PolypPlayer op ? op.compat().attackHitboxMargin() : null;
         return Math.max(nativePad, margin != null ? margin : 0.0);
     }

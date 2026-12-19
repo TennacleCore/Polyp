@@ -233,7 +233,7 @@ class CompatStateTest extends HeadlessServerTest {
     void aLegacyViewersEquipmentIsUntouched() {
         CompatState s = new CompatState();
         s.apply(Compat18.config(), null);
-        s.setLegacyClient(true);
+        s.protocol(47);
 
         var equipment = new EntityEquipmentPacket(7, Map.of(EquipmentSlot.MAIN_HAND, ItemStack.of(Material.DIAMOND_SWORD)));
         assertSame(equipment, s.rewriteItems(equipment), "no stamp for a 1.8 viewer");

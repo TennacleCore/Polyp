@@ -35,7 +35,7 @@ class CompatPlacementBodyCheckTest extends HeadlessServerTest {
             assertTrue(blocks(op, op, Block.OAK_STAIRS, CENTERED), "modern: even your own body blocks, like your client predicts");
             assertTrue(blocks(op, op, Block.STONE, CENTERED));
 
-            op.compat().setLegacyClient(true);
+            polyp.clientInfo().setProtocol(op, 47);
             assertFalse(blocks(op, op, Block.OAK_STAIRS, CENTERED), "stairs into your own face land, as on Paper 1.8");
             assertTrue(blocks(op, op, Block.STONE, CENTERED), "a stone never does");
             assertTrue(blocks(op, op, Block.CHEST, CENTERED), "nor a chest: the client refuses it before sending");
@@ -63,7 +63,7 @@ class CompatPlacementBodyCheckTest extends HeadlessServerTest {
         PolypPlayer op = (PolypPlayer) fp.player;
         Vec standing = new Vec(0.5, 0.5, 0.5); // feet on the top face of the half they clicked
         try {
-            op.compat().setLegacyClient(true);
+            polyp.clientInfo().setProtocol(op, 47);
             assertTrue(blocks(op, op, Block.OAK_SLAB.withProperty("type", "double"), standing), "the double would engulf the placer");
             assertTrue(blocks(op, op, Block.OAK_SLAB.withProperty("type", "top"), standing), "a slab is no stair");
             assertFalse(blocks(op, op, Block.OAK_SLAB.withProperty("type", "double"), standing.add(3, 0, 0)),
@@ -79,7 +79,7 @@ class CompatPlacementBodyCheckTest extends HeadlessServerTest {
         FakePlayer fp = FakePlayer.connect(instance, new Pos(0.5, 65, 872.5), "StrictGate");
         PolypPlayer op = (PolypPlayer) fp.player;
         try {
-            op.compat().setLegacyClient(true);
+            polyp.clientInfo().setProtocol(op, 47);
             op.compat().apply(CompatConfig.builder().legacySelfPlace(false).build(), op);
 
             assertTrue(blocks(op, op, Block.OAK_STAIRS, CENTERED), "stairs into your own face are refused, unlike Paper");

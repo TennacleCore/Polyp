@@ -72,6 +72,7 @@ public final class CompatState {
     private boolean swimmableSent = true;
     private @Nullable EntityPose interceptedPose;
     private final ClientModState mods = new ClientModState();
+    private int protocol = MinecraftServer.PROTOCOL_VERSION;
     private boolean legacyClient;
     /** What the scope set, before {@link CompatCatalog} narrowing; {@link #policy} is the scoped view. */
     private CompatConfig configured = OFF;
@@ -88,30 +89,18 @@ public final class CompatState {
         if (next != configured || ctx.subject() != subject) {
             this.configured = next;
             this.ctx = new CompatConfig.CompatContext(subject);
-            scopedProtocol = Integer.MIN_VALUE;
+            this.policy = next.scopedTo(protocol);
         }
-        rescope();
-    }
-
-    private int scopedProtocol = Integer.MIN_VALUE;
-
-    /** The knobs this client can take, re-read whenever the config or the known protocol changes. */
-    private void rescope() {
-        int protocol = scopeProtocol();
-        if (protocol == scopedProtocol) return;
-        scopedProtocol = protocol;
-        this.policy = configured.scopedTo(protocol);
-    }
-
-    /** The client's real protocol where it is known, else what {@link #legacyClient} says, else modern - the same
-     *  order every other gate in this class reads, so a hand-set flag scopes the knobs with it. */
-    private int scopeProtocol() {
         Polyp polyp = Polyp.getInstance();
-        if (ctx.subject() instanceof Player player && polyp.isInitialized()) {
-            int known = polyp.clientInfo().getProtocol(player);
-            if (known != ClientVersion.UNKNOWN_PROTOCOL) return known;
-        }
-        return legacyClient ? ClientVersion.LEGACY_PROTOCOL_MAX : MinecraftServer.PROTOCOL_VERSION;
+        if (subject instanceof Player player && polyp.isInitialized()) protocol(polyp.clientInfo().protocolOrAssumed(player));
+    }
+
+    /** The client's version, from {@link io.github.term4.polyp.tracking.ClientInfoTracker#protocolOrAssumed}: the knobs re-scope to it. */
+    public void protocol(int protocol) {
+        if (protocol == this.protocol) return;
+        this.protocol = protocol;
+        this.legacyClient = ClientVersion.isLegacy(protocol);
+        this.policy = configured.scopedTo(protocol);
     }
 
     public @NotNull Set<EntityPose> disabledPoses() { return or(policy.disabledPoses(ctx), Set.of()); }
@@ -190,7 +179,7 @@ public final class CompatState {
 
     /** Whether this client's water swimmability rides its {@code minecraft:swimmable} tag. */
     public boolean usesSwimTag() {
-        return !legacyClient && scopeProtocol() >= ClientVersion.SWIMMABLE_TAG_PROTOCOL
+        return protocolAtLeast(ClientVersion.SWIMMABLE_TAG_PROTOCOL)
                 && !Boolean.FALSE.equals(policy.swimTag(ctx));
     }
 
@@ -269,16 +258,15 @@ public final class CompatState {
         return v != null ? v : on(policy.oldPhysics(ctx));
     }
 
-    boolean protocolAtLeast(int protocol) { return scopedProtocol >= protocol; }
+    boolean protocolAtLeast(int protocol) { return this.protocol >= protocol; }
 
     // read for every packet this player is sent
     private volatile @Nullable String shortsChannel;
 
     /** Where this client's velocity goes as 1.8 shorts ({@link LegacyShortVelocity}); null for the vanilla packet. */
     public @Nullable String velocityShortsChannel() { return shortsChannel; }
-    /** Confirmed legacy (&le;1.8) client: skips the {@code attack_range} stamp - already native, and it only round-trips through Via as junk NBT. */
+    /** 1.8 and older, as {@link io.github.term4.polyp.tracking.ClientInfoTracker#isLegacy} answers it. */
     public boolean legacyClient() { return legacyClient; }
-    public void setLegacyClient(boolean v) { this.legacyClient = v; rescope(); } // the protocol just landed: re-scope the knobs
 
     public void recordInterceptedPose(@NotNull EntityPose pose) { this.interceptedPose = pose; }
 
