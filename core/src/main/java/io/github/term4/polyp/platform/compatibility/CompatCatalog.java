@@ -30,6 +30,7 @@ public final class CompatCatalog {
         // client-shaped: what the CLIENT draws or predicts, so off-era clients cannot take them
         add("disabledPoses", ClientRange.MODERN, "poses are a 1.9+ concept; 1.8 has none to disable");
         add("suppressSwim", ClientRange.MODERN, "the swim pose a 1.8 client never enters");
+        add("swimTag", ClientRange.from(ClientVersion.SWIMMABLE_TAG_PROTOCOL), "the swimmable fluid tag, read from 26.4");
         add("restrictSwimSpeed", ClientRange.MODERN, "dampens the 1.9+ swim sprint; 1.8 never had it");
         add("swimFactor", ClientRange.MODERN, "with restrictSwimSpeed");
         add("swimVerticalFactor", ClientRange.MODERN, "with restrictSwimSpeed");

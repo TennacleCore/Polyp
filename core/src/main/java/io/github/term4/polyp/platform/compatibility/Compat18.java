@@ -15,7 +15,7 @@ public final class Compat18 {
     public static CompatConfig config() {
         return CompatConfig.builder()
                 .disabledPoses(EntityPose.SWIMMING, EntityPose.FALL_FLYING)
-                .suppressSwim(CompatConfig.SprintGate.FOOD) // modern non-Animatium only: holds the client's food sprint gate shut in swimmable water
+                .suppressSwim(CompatConfig.SprintGate.FOOD) // no swimming: 26.4+ take the swimmable tag, older modern clients this sprint gate
                 .restrictMovement(true)
                 .legacyHitbox(true)
                 .attackHitboxMargin(0.1f) // 1.8 attack-target box grow (EntityPlayer.attackTargetEntityWithCurrentItem 0.1)
@@ -58,6 +58,7 @@ public final class Compat18 {
                 .restrictSprintUse(false)
                 .resetSprintOnSpawn(false)
                 .restrictSwimSpeed(false)
+                .swimTag(true) // the lightest lever, for a zone that forbids swimming
                 .legacyFluids(false)
                 .disableElytraFlight(false)
                 .oldFlight(false)

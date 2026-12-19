@@ -63,6 +63,8 @@ public final class CompatState {
     private boolean sprintStripped = false;
     private @Nullable CompatConfig.SprintGate sprintGate;
     private boolean swimGated;
+    private boolean swimForbidden;
+    private boolean swimmableSent = true;
     private @Nullable EntityPose interceptedPose;
     private @NotNull Set<AnimatiumFeature> nativeFeatures = Set.of();
     private boolean animatiumClient = false;
@@ -172,10 +174,33 @@ public final class CompatState {
     public boolean sprintStripped() { return sprintStripped; }
     public void setSprintStripped(boolean v) { this.sprintStripped = v; }
 
-    /** The water gate configured for THIS client ({@code null} = none): legacy can't swim-pose, Animatium disables it natively. */
-    public @Nullable CompatConfig.SprintGate suppressSwim() {
-        return legacyClient || handlesNatively(AnimatiumFeature.DISABLE_SWIM_POSE) ? null : policy.suppressSwim(ctx);
+    /**
+     * The sprint gate this client holds in water it may not swim in ({@code null} = none needed): legacy can't
+     * swim-pose, Animatium disables it natively, a 26.4+ client takes {@link #usesSwimTag the tag}. A zone that
+     * forbids water the profile leaves swimmable has no gate of its own, so FOOD.
+     */
+    public @Nullable CompatConfig.SprintGate swimLever() {
+        if (legacyClient || handlesNatively(AnimatiumFeature.DISABLE_SWIM_POSE) || usesSwimTag()) return null;
+        CompatConfig.SprintGate gate = policy.suppressSwim(ctx);
+        return gate != null ? gate : CompatConfig.SprintGate.FOOD;
     }
+
+    /** Whether this client's water swimmability rides its {@code minecraft:swimmable} tag. */
+    public boolean usesSwimTag() {
+        return !legacyClient && scopeProtocol() >= ClientVersion.SWIMMABLE_TAG_PROTOCOL
+                && !Boolean.FALSE.equals(policy.swimTag(ctx));
+    }
+
+    /** The profile's answer, before {@link SwimZones}: water here is not swimmable. */
+    public boolean profileForbidsSwim() { return policy.suppressSwim(ctx) != null; }
+
+    /** The last swim decision {@code CompatSprint} acted on. */
+    public boolean swimForbidden() { return swimForbidden; }
+    public void setSwimForbidden(boolean v) { this.swimForbidden = v; }
+
+    /** What the client's {@code minecraft:swimmable} tag says of water; true until a tag packet changes it. */
+    public boolean swimmableSent() { return swimmableSent; }
+    public void setSwimmableSent(boolean v) { this.swimmableSent = v; }
 
     /** The always gate; every client has both levers. */
     public @Nullable CompatConfig.SprintGate suppressSprint() { return policy.suppressSprint(ctx); }

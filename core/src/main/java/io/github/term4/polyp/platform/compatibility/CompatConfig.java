@@ -25,6 +25,9 @@ public final class CompatConfig {
      * Non-Animatium modern clients only, never creative/spectator: mayfly bypasses the client's food gate.
      */
     public final @Nullable FieldValue<CompatContext, SprintGate> suppressSwim;
+    /** 26.4+ clients swim only in fluids their {@code minecraft:swimmable} tag holds: take water out of it instead of
+     *  holding a sprint gate. {@code null} = on; older clients keep the gate. {@link SwimZones} override where. */
+    public final @Nullable FieldValue<CompatContext, Boolean> swimTag;
     /** Hold a {@link SprintGate} shut always: no sprinting, on any client. Never creative/spectator; wins over {@link #suppressSwim}. */
     public final @Nullable FieldValue<CompatContext, SprintGate> suppressSprint;
     /**
@@ -114,6 +117,7 @@ public final class CompatConfig {
     private CompatConfig(Builder b) {
         disabledPoses = b.disabledPoses;
         suppressSwim = b.suppressSwim;
+        swimTag = b.swimTag;
         suppressSprint = b.suppressSprint;
         blindnessGateTicks = b.blindnessGateTicks;
         restrictMovement = b.restrictMovement;
@@ -165,6 +169,7 @@ public final class CompatConfig {
 
     public @Nullable Set<EntityPose> disabledPoses(CompatContext ctx) { return FieldValue.resolve(disabledPoses, ctx); }
     public @Nullable SprintGate suppressSwim(CompatContext ctx) { return FieldValue.resolve(suppressSwim, ctx); }
+    public @Nullable Boolean swimTag(CompatContext ctx) { return FieldValue.resolve(swimTag, ctx); }
     public @Nullable SprintGate suppressSprint(CompatContext ctx) { return FieldValue.resolve(suppressSprint, ctx); }
     public @Nullable Integer blindnessGateTicks(CompatContext ctx) { return FieldValue.resolve(blindnessGateTicks, ctx); }
     public @Nullable Boolean restrictMovement(CompatContext ctx) { return FieldValue.resolve(restrictMovement, ctx); }

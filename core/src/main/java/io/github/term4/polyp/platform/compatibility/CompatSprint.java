@@ -8,6 +8,8 @@ import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
+import net.minestom.server.entity.Player;
+import net.minestom.server.event.player.AsyncPlayerConfigurationEvent;
 import net.minestom.server.event.player.PlayerTickEvent;
 import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.network.packet.server.play.EntityEffectPacket;
@@ -21,7 +23,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Drives {@code CompatConfig.suppressSprint} and {@code suppressSwim}: one of the client's two wire-drivable sprint
  * gates is held shut, always for the first and while the water is deep enough for the swim pose for the second;
- * released the moment neither wants it. {@code FOOD} rides the {@code PolypPlayer} outgoing clamp (any server
+ * released the moment neither wants it. Where water may not be swim in ({@link SwimZones}, else the profile), a
+ * 26.4+ client takes the swimmable tag instead and an Animatium client its native switch. {@code FOOD} rides the {@code PolypPlayer} outgoing clamp (any server
  * food update stays clamped while held); {@code BLINDNESS} refreshes a hidden effect every tick
  * ({@code blindnessGateTicks} long - the default stays above the 20-tick fog saturation knee so the fog factor
  * can't sawtooth). All state lives on {@link CompatState}, so disconnect/relog cleanup is free. Installed once;
@@ -36,16 +39,37 @@ public final class CompatSprint {
         node.addListener(PlayerTickEvent.class, e -> {
             if (e.getPlayer() instanceof PolypPlayer op) tick(op);
         });
+        // a configuration re-sends the server's own tags
+        node.addListener(AsyncPlayerConfigurationEvent.class, e -> {
+            if (e.getPlayer() instanceof PolypPlayer op) op.compat().setSwimmableSent(true);
+        });
         polyp.install(node);
+    }
+
+    /** No swimming at {@code player}: the smallest {@link SwimZones} zone holding them, else {@code profileForbids}. */
+    public static boolean swimForbidden(@NotNull Player player, boolean profileForbids) {
+        if (player.getInstance() == null) return profileForbids;
+        Boolean zone = SwimZones.at(MechanicsWorld.viewed(player), player.getPosition());
+        return zone != null ? !zone : profileForbids;
     }
 
     static void tick(@NotNull PolypPlayer player) {
         CompatState compat = player.compat();
         boolean exempt = exempt(player);
-        SprintGate swim = exempt ? null : swimWanted(player, compat);
+        boolean forbidden = swimForbidden(player, compat.profileForbidsSwim());
+        if (forbidden != compat.swimForbidden()) {
+            compat.setSwimForbidden(forbidden);
+            if (compat.isAnimatiumClient()) CompatAnimatium.applyFeatures(Polyp.getInstance(), player);
+        }
+        forbidden &= !exempt;
+        // dead or between worlds: the tag holds, so a death costs no tag packets
+        if (!player.isDead() && player.getInstance() != null) syncTag(player, compat, forbidden);
+        boolean deep = forbidden && ClientEye.swimDepth(player, MechanicsWorld.viewed(player));
+        SprintGate swim = deep ? compat.swimLever() : null;
         SprintGate always = exempt ? null : compat.suppressSprint();
         SprintGate want = always != null ? always : swim;
-        compat.setSwimGated(swim != null);
+        // every client: a pose slipped in before its lever landed
+        compat.setSwimGated(deep);
         SprintGate active = compat.sprintGate();
         if (want != active) {
             compat.setSprintGate(want); // before the sends: the food clamp keys off it
@@ -59,8 +83,15 @@ public final class CompatSprint {
             player.sendPacket(new EntityEffectPacket(player.getEntityId(),
                     new Potion(PotionEffect.BLINDNESS, 0, compat.blindnessGateTicks(), Potion.AMBIENT_FLAG)));
         }
-        // the gate takes a round trip; a pose slipped in before it landed is forced back (isPoseDisabled covers later ones)
-        if (swim != null && player.getPose() == EntityPose.SWIMMING) player.setPose(EntityPose.STANDING);
+        // a lever takes a round trip; a pose slipped in before it landed is forced back (isPoseDisabled covers later ones)
+        if (deep && player.getPose() == EntityPose.SWIMMING) player.setPose(EntityPose.STANDING);
+    }
+
+    private static void syncTag(PolypPlayer player, CompatState compat, boolean forbidden) {
+        boolean swimmable = !(forbidden && compat.usesSwimTag());
+        if (swimmable == compat.swimmableSent()) return;
+        compat.setSwimmableSent(swimmable);
+        player.sendPacket(SwimTag.packet(swimmable));
     }
 
     // mayfly bypasses the client's food gate anyway, and fogging a builder helps no one
@@ -68,12 +99,6 @@ public final class CompatSprint {
         if (player.isDead() || player.getInstance() == null) return true;
         GameMode gm = player.getGameMode();
         return gm == GameMode.CREATIVE || gm == GameMode.SPECTATOR;
-    }
-
-    private static @Nullable SprintGate swimWanted(PolypPlayer player, CompatState compat) {
-        SprintGate configured = compat.suppressSwim();
-        if (configured == null) return null;
-        return ClientEye.swimDepth(player, MechanicsWorld.viewed(player)) ? configured : null;
     }
 
     /** Through {@code sendPacket}, so the clamp applies exactly when a gate is held. */

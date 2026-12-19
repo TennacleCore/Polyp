@@ -96,8 +96,10 @@ public final class CompatAnimatium {
             }
             if (cfg.disabledPoses(ctx).contains(EntityPose.FALL_FLYING)) set.add(AnimatiumFeature.DISABLE_ELYTRA_POSE);
         }
-        // native disable beats the wire lever, and handlesNatively() then keeps CompatSwim off this client
-        if (cfg.suppressSwim(ctx) != null) set.add(AnimatiumFeature.DISABLE_SWIM_POSE);
+        // native disable beats the wire lever, and handlesNatively() then keeps the sprint gate off this client
+        boolean noSwim = cfg.suppressSwim(ctx) != null;
+        if (ctx.subject() instanceof Player player) noSwim = CompatSprint.swimForbidden(player, noSwim);
+        if (noSwim) set.add(AnimatiumFeature.DISABLE_SWIM_POSE);
         if (Boolean.TRUE.equals(cfg.legacyFluids(ctx))) set.add(AnimatiumFeature.OLD_FLUID_PHYSICS);
         if (Boolean.TRUE.equals(cfg.disableElytraFlight(ctx))) set.add(AnimatiumFeature.DISABLE_ELYTRA_FLIGHT);
         if (Boolean.TRUE.equals(cfg.oldFlight(ctx))) set.add(AnimatiumFeature.OLD_FLIGHT);
