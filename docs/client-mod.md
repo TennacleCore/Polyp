@@ -80,8 +80,10 @@ A wire capability's data goes out on `<namespace>:<capability id>` (`ModSession.
   (26.1 `ensureRunningOnSameThread`), so it lands when the vanilla packet would have. Each packet says its own format,
   so the mod reads both kinds at all times and there is no switchover.
 
-The server swaps the packet as it is written, and Minestom can only cancel a packet there, not replace it: the swap
-goes to the back of the player's send queue, behind whatever was queued after the velocity in that flush.
+The server swaps the packet where it leaves for the player's queue (`LegacyShortVelocity.swap`, from
+`PolypPlayer.sendPacket` and the outbox), so it keeps the velocity's place, and delays judge it as `entity_velocity`.
+Grouped sends pass `sendPacket` too. Only Minestom's `showPlayer` writes straight to the connection: a player's spawn
+velocity stays vanilla.
 
 The mod clears everything on disconnect.
 

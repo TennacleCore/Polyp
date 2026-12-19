@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.player;
 
+import io.github.term4.polyp.platform.compatibility.LegacyShortVelocity;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
@@ -285,7 +286,7 @@ final class Outbox {
             return;
         }
         if (held.packet() instanceof PingPacket ping) player.tickPing().sent(ping.id());
-        player.getPlayerConnection().sendPacket(held.packet());
+        player.getPlayerConnection().sendPacket(LegacyShortVelocity.swap(player, held.packet()));
     }
 
     private static boolean admits(PacketDelay delay, Held held) {

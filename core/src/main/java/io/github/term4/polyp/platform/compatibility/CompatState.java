@@ -1,6 +1,7 @@
 package io.github.term4.polyp.platform.compatibility;
 
 import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.clientmods.ModSession;
 import io.github.term4.polyp.platform.clientmods.ClientModState;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.component.DataComponents;
@@ -234,7 +235,10 @@ public final class CompatState {
     public @NotNull ClientModState mods() { return mods; }
 
     /** After an arbitration. */
-    public void deferralsChanged() { syncVelocityBridge(); }
+    public void deferralsChanged() {
+        ModSession mod = mods.defers(Capability.VELOCITY_SHORTS) ? mods.provider(Capability.VELOCITY_SHORTS) : null;
+        shortsChannel = mod != null ? mod.channel(Capability.VELOCITY_SHORTS) : null;
+    }
 
     /** The lever {@code effect} takes on this client; null when unwanted or none fits. */
     public @Nullable Lever lever(@NotNull Effect effect) { return effect.lever(this); }
@@ -267,28 +271,11 @@ public final class CompatState {
 
     boolean protocolAtLeast(int protocol) { return scopedProtocol >= protocol; }
 
-    private @Nullable Runnable velocityBridge;
+    // read for every packet this player is sent
+    private volatile @Nullable String shortsChannel;
 
-    // the outgoing-velocity rewrite is a listener on every packet the server sends, so it stays attached for
-    // exactly as long as this client is one that decodes the 1.8 shorts natively
-    private synchronized void syncVelocityBridge() {
-        boolean needs = mods.defers(Capability.VELOCITY_SHORTS);
-        if (needs == (velocityBridge != null)) return;
-        if (needs) {
-            velocityBridge = LegacyVelocityBridge.arm();
-        } else {
-            velocityBridge.run();
-            velocityBridge = null;
-        }
-    }
-
-    /** Detaches whatever this client armed; the disconnect path calls it. */
-    public synchronized void releaseArmed() {
-        if (velocityBridge != null) {
-            velocityBridge.run();
-            velocityBridge = null;
-        }
-    }
+    /** Where this client's velocity goes as 1.8 shorts ({@link LegacyShortVelocity}); null for the vanilla packet. */
+    public @Nullable String velocityShortsChannel() { return shortsChannel; }
     /** Confirmed legacy (&le;1.8) client: skips the {@code attack_range} stamp - already native, and it only round-trips through Via as junk NBT. */
     public boolean legacyClient() { return legacyClient; }
     public void setLegacyClient(boolean v) { this.legacyClient = v; rescope(); } // the protocol just landed: re-scope the knobs

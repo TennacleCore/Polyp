@@ -1,19 +1,15 @@
 package io.github.term4.polyp.platform.compatibility;
 
 import io.github.term4.polyp.platform.clientmods.Capability;
-import io.github.term4.polyp.platform.clientmods.ModSession;
 import io.github.term4.polyp.platform.player.HitHold;
 import io.github.term4.polyp.platform.compatibility.via.ViaBridgeRpc;
 import io.github.term4.polyp.Polyp;
-import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
-import net.minestom.server.ServerFlag;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
-import net.minestom.server.event.player.PlayerDisconnectEvent;
 import net.minestom.server.event.player.PlayerPacketOutEvent;
 import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
@@ -30,8 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   translates it losslessly), only above 2 b/t where {@link LegacyVelocity#snap} drifts. Only a bridge that answered the
  *   login ping ({@link ViaBridgeRpc#available}) is used: an unproven one takes the lossy snap on time rather than a
  *   knockback that waits out an RPC timeout.</li>
- *   <li><b>Client mods</b> ({@link Capability#VELOCITY_SHORTS}) - the {@link PlayerPacketOutEvent} listener swaps each of the
- *   client's {@link EntityVelocityPacket}s for the shorts on its mod's channel ({@link LegacyShortVelocity}).</li>
+ *   <li><b>Client mods</b> ({@link Capability#VELOCITY_SHORTS}) - each velocity the client is sent becomes the shorts on its
+ *   mod's channel as it leaves for the queue ({@link LegacyShortVelocity#swap}).</li>
  * </ul>
  */
 public final class LegacyVelocityBridge {
@@ -41,11 +37,8 @@ public final class LegacyVelocityBridge {
 
     private static volatile Polyp polyp;
 
-    // A velocity packet about ANOTHER entity reaches a viewer through a grouped send, which never passes any
-    // player's own sendPacket - so this one rewrite has to ride PlayerPacketOutEvent. Minestom pays an extract,
-    // an allocation and a dispatch for every outgoing packet on the server while ANY listener sits there, so the
-    // node is attached only while a player actually needs it: a velocity_shorts client for their whole stay, a
-    // ViaBridge knockback for its one tick. With neither, nothing is listening.
+    // Minestom pays an extract, an allocation and a dispatch for every outgoing packet on the server while ANY
+    // PlayerPacketOutEvent listener sits there, so the node is attached only for a ViaBridge knockback's one tick.
     private static final EventNode<@NotNull PlayerEvent> NODE =
             EventNode.type("polyp:legacy-velocity-bridge", EventFilter.PLAYER);
     private static final AtomicInteger armed = new AtomicInteger();
@@ -58,11 +51,6 @@ public final class LegacyVelocityBridge {
 
     public static void install(@NotNull Polyp instance) {
         polyp = instance;
-        EventNode<@NotNull PlayerEvent> cleanup = EventNode.type("polyp:legacy-velocity-bridge-cleanup", EventFilter.PLAYER);
-        cleanup.addListener(PlayerDisconnectEvent.class, e -> {
-            if (e.getPlayer() instanceof PolypPlayer op) op.compat().releaseArmed();
-        });
-        instance.install(cleanup);
     }
 
     /** Attaches the rewrite while {@code player} needs it; the handle detaches it. Idempotent per handle. */
@@ -80,18 +68,6 @@ public final class LegacyVelocityBridge {
     private static void onVelocityOut(PlayerPacketOutEvent e) {
         if (!(e.getPacket() instanceof EntityVelocityPacket vel)) return;
         Player p = e.getPlayer();
-
-        if (p instanceof PolypPlayer op && op.compat().mods().defers(Capability.VELOCITY_SHORTS)) {
-            ModSession mod = op.compat().mods().provider(Capability.VELOCITY_SHORTS);
-            String channel = mod != null ? mod.channel(Capability.VELOCITY_SHORTS) : null;
-            if (channel != null) {
-                e.setCancelled(true);
-                // vel.velocity() is b/t (getVelocityForPacket divides by tps); wireShorts wants b/s. Clamp at the 1.8 cap, like Via.
-                short[] s = LegacyVelocity.wireShorts(vel.velocity().mul(ServerFlag.SERVER_TICKS_PER_SECOND), LegacyVelocity.DEFAULT_CAP);
-                LegacyShortVelocity.send(p, channel, vel.entityId(), s[0], s[1], s[2]);
-                return;
-            }
-        }
 
         // ViaBridge path: drop the one tagged self LpVec3 echo (the exact short goes via the proxy RPC instead)
         if (Boolean.TRUE.equals(p.getTag(SUPPRESS_SELF_VELOCITY)) && vel.entityId() == p.getEntityId()) {

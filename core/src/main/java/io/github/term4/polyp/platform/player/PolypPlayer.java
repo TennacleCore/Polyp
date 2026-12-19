@@ -9,6 +9,7 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
+import io.github.term4.polyp.platform.compatibility.LegacyShortVelocity;
 import io.github.term4.polyp.platform.compatibility.CompatState;
 import io.github.term4.polyp.platform.fixes.RefreshPositionFix;
 import io.github.term4.polyp.platform.inventory.InventorySync;
@@ -428,7 +429,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         // not gated on the client: join lands before the protocol is known, and 1.8+ ignores the field
         if (p instanceof JoinGamePacket) p = LegacyTabGridFix.rewrite(p, tabSlots());
         UseItemInterruptFix.onOutgoing(this, p); // a slot rewrite under the using hand ends the use, as vanilla does
-        if (!HitHold.capture(this, p)) super.sendPacket(p);
+        if (!HitHold.capture(this, p)) super.sendPacket(LegacyShortVelocity.swap(this, p));
         EffectResyncFix.afterSpawn(this, p); // a spawn owes this viewer the effects that entity already carries
         // a respawn or join carries the real game mode; the spoof follows it
         if ((p instanceof RespawnPacket || p instanceof JoinGamePacket) && SpectatorHud.hidden(this)) {

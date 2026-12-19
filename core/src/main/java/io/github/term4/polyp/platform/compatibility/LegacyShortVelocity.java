@@ -1,9 +1,15 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.player.PolypPlayer;
+import io.github.term4.polyp.tracking.motion.LegacyVelocity;
 import net.minestom.server.MinecraftServer;
-import net.minestom.server.entity.Player;
+import net.minestom.server.ServerFlag;
+import net.minestom.server.network.ConnectionState;
 import net.minestom.server.network.NetworkBuffer;
+import net.minestom.server.network.packet.server.SendablePacket;
+import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.network.packet.server.common.PluginMessagePacket;
+import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -11,13 +17,23 @@ import org.jetbrains.annotations.NotNull;
  * byte-exact where the modern LpVec3 wire isn't. The client runs it through the same packet queue as
  * {@code SET_ENTITY_MOTION}, so it lands when the vanilla packet would have.
  */
-final class LegacyShortVelocity {
+public final class LegacyShortVelocity {
 
     private LegacyShortVelocity() {}
 
-    // straight to the connection: the velocity it replaces already passed the player's rewrites and delays
-    static void send(@NotNull Player player, @NotNull String channel, int entityId, short vx, short vy, short vz) {
-        player.getPlayerConnection().sendPacket(new PluginMessagePacket(channel, payload(entityId, vx, vy, vz)));
+    /**
+     * The packet as it goes to the connection: a velocity becomes the shorts for a client whose mod took them. Applied
+     * where a packet leaves for the queue, past the delays, which judge it as the velocity it was. A velocity that
+     * skips {@code sendPacket} (Minestom's {@code showPlayer}) stays vanilla, which the mod reads too.
+     */
+    public static @NotNull SendablePacket swap(@NotNull PolypPlayer player, @NotNull SendablePacket packet) {
+        String channel = player.compat().velocityShortsChannel();
+        if (channel == null) return packet;
+        ServerPacket p = SendablePacket.extractServerPacket(ConnectionState.PLAY, packet);
+        if (!(p instanceof EntityVelocityPacket vel)) return packet;
+        // b/t on the packet, b/s for wireShorts; clamped at the 1.8 cap, like Via
+        short[] s = LegacyVelocity.wireShorts(vel.velocity().mul(ServerFlag.SERVER_TICKS_PER_SECOND), LegacyVelocity.DEFAULT_CAP);
+        return new PluginMessagePacket(channel, payload(vel.entityId(), s[0], s[1], s[2]));
     }
 
     static byte @NotNull [] payload(int entityId, short vx, short vy, short vz) {
