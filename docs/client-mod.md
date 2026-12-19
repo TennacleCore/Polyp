@@ -1,10 +1,10 @@
-# Our client mod (planned), Atoll for now
+# Client mods
 
 Polyp hands work to client mods through `platform/clientmods`. A system asks `compat().lever(effect)` (which way an
 effect reaches this client), `clientInfo().has(player, fact)` (what a client does itself, by its version or through a
 mod: `ClientFact`) or `compat().mods().defers(capability)` (whether a mod took something over), never which mod a client
 runs. Each mod is one `ClientMod` adapter. Polyp ships two in `Polyp.clientModAdapters`: `AnimatiumMod`, and
-`ProtocolMod.atoll()`, ours. "Atoll" is a placeholder name (`ProtocolMod.ATOLL`).
+`ProtocolMod.cuttlefish()`, ours. What Cuttlefish itself looks like is in [cuttlefish.md](cuttlefish.md).
 
 ## What official Animatium covers
 
@@ -59,7 +59,7 @@ equip animation on item use.
 
 ## Protocol
 
-`ProtocolMod` speaks it under any namespace; ours is `atoll`. Plugin channels; the server announces
+`ProtocolMod` speaks it under any namespace; ours is `cuttlefish`. Plugin channels; the server announces
 `<namespace>:hello` and `:ack` in `minecraft:register` on first spawn, so Fabric's `canSend` lets the client send.
 
 - `:hello`, client to server, on play join: `String` mod version, `VarInt` protocol (1), `List<String>`
@@ -86,7 +86,8 @@ The server swaps the packet where it leaves for the player's queue (`LegacyShort
 Grouped sends pass `sendPacket` too. Only Minestom's `showPlayer` writes straight to the connection: a player's spawn
 velocity stays vanilla.
 
-The mod clears everything on disconnect.
+The mod clears everything on disconnect, on a return to configuration and on a new Join Game: a proxy moves a player
+between servers without a disconnect.
 
 ## Beside other mods
 

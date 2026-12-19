@@ -84,7 +84,7 @@ public final class Polyp {
     public BiFunction<PlayerConnection, GameProfile, ? extends PolypPlayer> playerFactory = PolypPlayer::new;
 
     /** Client mod adapters registered at init; edit before it. Later ones go through {@link ClientMods#register}. */
-    public final List<ClientMod> clientModAdapters = new ArrayList<>(List.of(new AnimatiumMod(), ProtocolMod.atoll()));
+    public final List<ClientMod> clientModAdapters = new ArrayList<>(List.of(new AnimatiumMod(), ProtocolMod.cuttlefish()));
 
     private final EventNode<@NotNull Event> root = EventNode.all("polyp:root");
     private final EventNode<@NotNull Event> apiEvents = EventNode.all("polyp:api-events");

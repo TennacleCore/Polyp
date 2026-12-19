@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProtocolModTest extends HeadlessServerTest {
 
-    private static final ProtocolMod ATOLL = ProtocolMod.atoll();
+    private static final ProtocolMod CUTTLEFISH = ProtocolMod.cuttlefish();
 
     private static byte[] bytes(Consumer<NetworkBuffer> write) {
         NetworkBuffer buf = NetworkBuffer.resizableBuffer(64, MinecraftServer.process());
@@ -72,7 +72,7 @@ class ProtocolModTest extends HeadlessServerTest {
 
     private record Want(int seq, Set<String> ids) {}
 
-    private static Want lastWant(CapturingConnection conn) { return lastWant(conn, ATOLL.want()); }
+    private static Want lastWant(CapturingConnection conn) { return lastWant(conn, CUTTLEFISH.want()); }
 
     private static Want lastWant(CapturingConnection conn, String channel) {
         PluginMessagePacket msg = conn.sent.stream()
@@ -104,7 +104,7 @@ class ProtocolModTest extends HeadlessServerTest {
     void ackHandsItOver() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, ATOLL.hello(), hello(Capability.SPRINT_SNEAK, Capability.IMPACT_PARTICLES));
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK, Capability.IMPACT_PARTICLES));
 
         Want want = lastWant(conn);
         assertEquals(Set.of("sprint_sneak"), want.ids());
@@ -112,7 +112,7 @@ class ProtocolModTest extends HeadlessServerTest {
         assertEquals(CompatConfig.SPRINT_STRIP, p.compat().lever(CompatConfig.SPRINT_SNEAK));
         assertTrue(p.compat().mods().defers(Capability.IMPACT_PARTICLES), "a trait needs no ack");
 
-        message(p, ATOLL.ack(), ack(want.seq(), Capability.SPRINT_SNEAK));
+        message(p, CUTTLEFISH.ack(), ack(want.seq(), Capability.SPRINT_SNEAK));
         assertTrue(p.compat().mods().defers(Capability.SPRINT_SNEAK));
         assertEquals(Capability.SPRINT_SNEAK, p.compat().lever(CompatConfig.SPRINT_SNEAK).capability());
     }
@@ -121,8 +121,8 @@ class ProtocolModTest extends HeadlessServerTest {
     void staleAckIgnored() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, ATOLL.hello(), hello(Capability.SPRINT_SNEAK));
-        message(p, ATOLL.ack(), ack(lastWant(conn).seq() - 1, Capability.SPRINT_SNEAK));
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
+        message(p, CUTTLEFISH.ack(), ack(lastWant(conn).seq() - 1, Capability.SPRINT_SNEAK));
         assertFalse(p.compat().mods().defers(Capability.SPRINT_SNEAK));
     }
 
@@ -134,7 +134,7 @@ class ProtocolModTest extends HeadlessServerTest {
             buf.write(NetworkBuffer.INT, (4 << 8) | (5 << 16));
             buf.write(NetworkBuffer.BOOLEAN, false);
         }));
-        message(p, ATOLL.hello(), hello(Capability.SPRINT_SNEAK));
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
 
         assertEquals(Set.of("sprint_sneak"), lastWant(conn).ids());
         PluginMessagePacket push = conn.sent.stream()
@@ -150,7 +150,7 @@ class ProtocolModTest extends HeadlessServerTest {
     void hudAskedOfTheMod() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, ATOLL.hello(), hello(Capability.HUD_BARS_OFF));
+        message(p, CUTTLEFISH.hello(), hello(Capability.HUD_BARS_OFF));
         assertFalse(lastWant(conn).ids().contains("hud_bars_off"));
 
         SpectatorHud.hide(p);
@@ -165,7 +165,7 @@ class ProtocolModTest extends HeadlessServerTest {
         Polyp.getInstance().clientMods().register(theirs);
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, ATOLL.hello(), hello(Capability.SPRINT_SNEAK));
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
         message(p, theirs.hello(), hello(Capability.SPRINT_SNEAK, Capability.SPRINT_ITEM_USE));
         assertEquals(Set.of("sprint_sneak"), lastWant(conn).ids());
         assertEquals(Set.of("sprint_item_use"), lastWant(conn, theirs.want()).ids());
@@ -194,9 +194,9 @@ class ProtocolModTest extends HeadlessServerTest {
     void wireChannelNamed() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, ATOLL.hello(), hello(Capability.VELOCITY_SHORTS, Capability.SPRINT_SNEAK));
-        ModSession s = p.compat().mods().session(ProtocolMod.ATOLL);
-        assertEquals("atoll:velocity_shorts", s.channel(Capability.VELOCITY_SHORTS));
+        message(p, CUTTLEFISH.hello(), hello(Capability.VELOCITY_SHORTS, Capability.SPRINT_SNEAK));
+        ModSession s = p.compat().mods().session(ProtocolMod.CUTTLEFISH);
+        assertEquals("cuttlefish:velocity_shorts", s.channel(Capability.VELOCITY_SHORTS));
         assertNull(s.channel(Capability.SPRINT_SNEAK));
     }
 
@@ -204,12 +204,12 @@ class ProtocolModTest extends HeadlessServerTest {
     void unknownIdsSkipped() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, ATOLL.hello(), bytes(buf -> {
+        message(p, CUTTLEFISH.hello(), bytes(buf -> {
             buf.write(NetworkBuffer.STRING, "2.0.0");
             buf.write(NetworkBuffer.VAR_INT, 2);
             buf.write(NetworkBuffer.STRING.list(), List.of("from_the_future", "sprint_sneak"));
             buf.write(NetworkBuffer.VAR_INT, 0);
         }));
-        assertEquals(Set.of(Capability.SPRINT_SNEAK), p.compat().mods().session(ProtocolMod.ATOLL).offers());
+        assertEquals(Set.of(Capability.SPRINT_SNEAK), p.compat().mods().session(ProtocolMod.CUTTLEFISH).offers());
     }
 }

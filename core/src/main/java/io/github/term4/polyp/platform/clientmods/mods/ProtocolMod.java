@@ -24,8 +24,7 @@ import java.util.regex.Pattern;
  */
 public final class ProtocolMod implements ClientMod {
 
-    /** Our own mod's namespace, a placeholder until it is named. */
-    public static final String ATOLL = "atoll";
+    public static final String CUTTLEFISH = "cuttlefish";
     public static final int PROTOCOL = 1;
     private static final Pattern NAMESPACE = Pattern.compile("[a-z0-9_.-]+");
 
@@ -47,7 +46,7 @@ public final class ProtocolMod implements ClientMod {
     }
 
     /** Ours: above Animatium's 0 for any capability both offer. */
-    public static @NotNull ProtocolMod atoll() { return new ProtocolMod(ATOLL, 10); }
+    public static @NotNull ProtocolMod cuttlefish() { return new ProtocolMod(CUTTLEFISH, 10); }
 
     /** {@code String} mod version, {@code VarInt} protocol, capability ids, then {@code (id, version)} of mods beside it. */
     public @NotNull String hello() { return hello; }
