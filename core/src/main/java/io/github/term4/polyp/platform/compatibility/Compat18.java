@@ -27,7 +27,6 @@ public final class Compat18 {
                 .legacyFluids(true)   // our mod (planned): also suppresses the modern swim state
                 .disableElytraFlight(true) // glider view strip; natively in our mod (planned)
                 .oldFlight(true)           // our mod (planned): 1.8 creative/spectator flight (sneak slows horizontal)
-                .leftClickItemUsage(true)  // Animatium: modern blocks use-item mid-destroy
                 .disableAutoSneak(true)    // our mod (planned): no auto-crouch-to-fit under a low ceiling
                 .oldPhysics(true)          // our mod (planned): momentum threshold, no bed bounce, no honey/bubble
                 .disableEntityPush(true)   // all clients: the shared no-push collision team; disable if the app runs its own teams

@@ -146,7 +146,7 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> oldFlight;
     public static final Effect LEGACY_FLIGHT = Effect.knob("legacy_flight", CompatConfig::oldFlight,
             Lever.NATIVE, Lever.mod(Capability.LEGACY_FLIGHT));
-    /** Allow starting an item use while mining (modern MC blocks use-item during destroy; 1.8 doesn't). */
+    /** Allow starting an item use while mining. Not 1.8: 1.8.9 refuses it as modern does. */
     public final @Nullable FieldValue<CompatContext, Boolean> leftClickItemUsage;
     public static final Effect LEFT_CLICK_ITEM_USE = Effect.knob("left_click_item_use", CompatConfig::leftClickItemUsage,
             Lever.NATIVE, Lever.mod(Capability.LEFT_CLICK_ITEM_USE));
