@@ -19,7 +19,7 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact LEGACY_SNEAK_EYE = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_SNEAK_HEIGHT);
     /** Picks entities with 1.8's 0.1 border, on an empty hand too. */
     public static final ClientFact PICK_BORDER = new ClientFact(ClientRange.LEGACY, Capability.PICK_MARGIN);
-    /** Follows the tick rate it is sent. */
+    /** Slows to the tick rate it is sent; none runs past 20. */
     public static final ClientFact TICK_RATE = new ClientFact(ClientRange.from(ClientVersion.TICK_RATE_PROTOCOL), null);
 
     public boolean holds(int protocol, @NotNull ClientModState mods) {
