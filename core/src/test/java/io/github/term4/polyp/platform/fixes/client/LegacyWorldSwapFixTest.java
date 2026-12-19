@@ -3,6 +3,7 @@ package io.github.term4.polyp.platform.fixes.client;
 import io.github.term4.polyp.platform.fixes.FixToggleConfig;
 import io.github.term4.polyp.platform.fixes.FixesConfig;
 import io.github.term4.polyp.platform.fixes.FixesSystem;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.MinecraftServer;
@@ -10,6 +11,10 @@ import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.instance.InstanceContainer;
+import net.minestom.server.inventory.Inventory;
+import net.minestom.server.inventory.InventoryType;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.network.packet.server.play.RespawnPacket;
 import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
@@ -59,6 +64,24 @@ class LegacyWorldSwapFixTest extends HeadlessServerTest {
         InstanceContainer next = world();
         List<ServerPacket> got = swap("SwapModern", MinecraftServer.PROTOCOL_VERSION, next);
         assertEquals(-1, indexOf(got, p -> p instanceof RespawnPacket), "a modern client refills in place");
+    }
+
+    @Test
+    void anOpenMenuStaysBehind() {
+        InstanceContainer next = world();
+        FakePlayer p = FakePlayer.connect(instance, AT, "SwapMenu");
+        try {
+            polyp.clientInfo().setProtocol(p.player, 47);
+            p.player.openInventory(new Inventory(InventoryType.CHEST_3_ROW, "Menu"));
+            p.player.setInstance(next, AT).join();
+            p.sent.clear();
+            p.player.getInventory().setItemStack(0, ItemStack.of(Material.STONE_SWORD));
+            ((PolypPlayer) p.player).inventorySync().broadcast();
+            assertTrue(indexOf(p.sent(ServerPacket.class), packet -> packet instanceof WindowItemsPacket w && w.windowId() == 0
+                    && w.items().get(36).material() == Material.STONE_SWORD) >= 0, "the kit lands in the window it has");
+        } finally {
+            p.player.remove();
+        }
     }
 
     private static InstanceContainer world() {

@@ -418,6 +418,8 @@ public class PolypPlayer extends Player implements ExternallyTickable {
                 && packet instanceof UpdateHealthPacket uh && uh.food() > 6) {
             packet = new UpdateHealthPacket(uh.health(), 6, uh.foodSaturation());
         }
+        // a respawn takes the client's window with it, and a 1.8 client never says so
+        if (packet instanceof RespawnPacket && getOpenInventory() != null) closeInventory();
         // server items: the sync records what the client is sent before the per-client view rewrites it
         SendablePacket synced = inventorySync.outgoing(packet);
         if (synced == null) return;
