@@ -1,8 +1,9 @@
-# Our client mod (planned)
+# Our client mod (planned), Atoll for now
 
 Polyp hands work to client mods through `platform/clientmods`. A system asks `compat().lever(effect)` (which way an
 effect reaches this client) or `compat().mods().defers(capability)` (a fact about the client), never which mod a client
-runs. Each mod is one `ClientMod` adapter: `AnimatiumMod` and `PolypMod` (ours, server side built).
+runs. Each mod is one `ClientMod` adapter. Polyp ships two in `Polyp.clientModAdapters`: `AnimatiumMod`, and
+`ProtocolMod.atoll()`, ours. "Atoll" is a placeholder name (`ProtocolMod.ATOLL`).
 
 ## What official Animatium covers
 
@@ -57,31 +58,47 @@ equip animation on item use.
 
 ## Protocol
 
-All built in `PolypMod`. Plugin channels; the server announces `polyp:hello` and `polyp:ack` in `minecraft:register`
-on first spawn, so Fabric's `canSend` lets the client send.
+`ProtocolMod` speaks it under any namespace; ours is `atoll`. Plugin channels; the server announces
+`<namespace>:hello` and `:ack` in `minecraft:register` on first spawn, so Fabric's `canSend` lets the client send.
 
-- `polyp:hello`, client to server, on play join: `String` mod version, `VarInt` protocol (1), `List<String>`
+- `:hello`, client to server, on play join: `String` mod version, `VarInt` protocol (1), `List<String>`
   capability ids it offers, `VarInt` count then `(String id, String version)` of other mods installed beside it.
   Unknown ids are skipped, so a newer mod still talks to an older server.
-- `polyp:want`, server to client, on the hello and on every change: `VarInt` seq, `VarInt` count, then per capability
+- `:want`, server to client, on the hello and on every change: `VarInt` seq, `VarInt` count, then per capability
   its `String` id and `VarInt` count of `(String key, Double value)` parameters (none sent yet). It is the whole set:
   anything left out the mod must stop doing.
-- `polyp:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied. A stale seq is ignored.
+- `:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied. A stale seq is ignored.
 
 A capability counts as handed over only once acked: until then the server keeps its own lever. A dropped one stops
 counting at once. A trait needs no ack.
 
-`velocity_shorts`: once acked, every `SET_ENTITY_MOTION` arrives as `VarInt` entity id and three `Short`s in 1.8
-units (`LegacyShortVelocity`), never the LpVec3 form.
+A wire capability's data goes out on `<namespace>:<capability id>` (`ModSession.channel`), server to client.
 
-Open: a clean switchover for a wire capability. The server rewrites velocity on the write thread once the ack lands,
-so a packet queued before it can go out as shorts ahead of anything that tells the client to switch. It needs a stream
-marker the write path itself flips on, settled when the mod is built.
+- `:velocity_shorts`: `VarInt` entity id and three `Short`s in 1.8 units, sent in place of a `SET_ENTITY_MOTION` once
+  the capability is acked. The mod applies it as vanilla's `handleSetEntityMotion` does (`lerpMotion`, shorts / 8000),
+  in its handler and never later: the client runs custom payloads through the same packet queue as vanilla packets
+  (26.1 `ensureRunningOnSameThread`), so it lands when the vanilla packet would have. Each packet says its own format,
+  so the mod reads both kinds at all times and there is no switchover.
+
+The server swaps the packet as it is written, and Minestom can only cancel a packet there, not replace it: the swap
+goes to the back of the player's send queue, behind whatever was queued after the velocity in that flush.
 
 The mod clears everything on disconnect.
 
-## Beside Animatium
+## Beside other mods
 
-Each capability goes to one mod. `ClientMod.priority(capability)` ranks per capability (ours 10, Animatium 0), and a
-profile's `modOrder` overrides it per capability. The hello's list of co-installed mods lets ours refuse or warn where
-both patch the same client code unasked.
+Each capability goes to one mod. `ClientMod.priority(capability)` ranks per capability (ours 10, Animatium 0), and
+`ClientMods.order` sources override it per capability: the profile's `modOrder` first, then any a server adds. The
+hello's list of co-installed mods lets ours refuse or warn where both patch the same client code unasked.
+
+## A server's own mod
+
+A server on Polyp can bring its own mod. Speaking the protocol needs no server code:
+
+```java
+polyp.clientModAdapters.add(new ProtocolMod("theirmod", 5));
+```
+
+Any other wire format is its own `ClientMod`. Its capabilities can be Polyp's (it then competes for them) or new ones
+from `Capability.register`, reached by the server's mechanics through an `Effect` and `compat().lever(effect)`.
+Edit `clientModAdapters` before init to drop or replace a built-in; after init, `clientMods().register` adds one.

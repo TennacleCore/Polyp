@@ -2,6 +2,7 @@ package io.github.term4.polyp.platform.clientmods;
 
 import net.minestom.server.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
@@ -22,6 +23,9 @@ public interface ModSession {
 
     /** Whether the client applies {@code capability} yet; a mod that confirms what it applied answers from that. */
     default boolean applied(@NotNull Capability capability) { return true; }
+
+    /** The channel a {@link Capability.Kind#WIRE WIRE} capability's data goes out on; null when this mod takes none. */
+    default @Nullable String channel(@NotNull Capability capability) { return null; }
 
     /** A later message on one of the mod's channels; true when it changed what {@link #applied} answers. */
     default boolean receive(@NotNull String channel, byte @NotNull [] data) { return false; }

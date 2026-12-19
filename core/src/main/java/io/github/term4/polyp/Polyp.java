@@ -3,8 +3,10 @@ package io.github.term4.polyp;
 import io.github.term4.polyp.platform.compatibility.SpectatorMode;
 import io.github.term4.polyp.mechanics.attack.FakeHits;
 import io.github.term4.polyp.platform.SharedTeam;
+import io.github.term4.polyp.platform.clientmods.ClientMod;
 import io.github.term4.polyp.platform.clientmods.ClientMods;
 import io.github.term4.polyp.platform.clientmods.mods.AnimatiumMod;
+import io.github.term4.polyp.platform.clientmods.mods.ProtocolMod;
 import io.github.term4.polyp.platform.compatibility.CompatCreativeGuard;
 import io.github.term4.polyp.platform.compatibility.CompatPickBlock;
 import io.github.term4.polyp.platform.compatibility.CompatSprint;
@@ -40,6 +42,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -79,6 +82,9 @@ public final class Polyp {
     /** Builds each connecting player. Swap for a {@code PolypPlayer} subclass to keep the whole
      *  {@code instanceof}-gated compat/fixes layer; read per-connect, so setting it after init works too. */
     public BiFunction<PlayerConnection, GameProfile, ? extends PolypPlayer> playerFactory = PolypPlayer::new;
+
+    /** Client mod adapters registered at init; edit before it. Later ones go through {@link ClientMods#register}. */
+    public final List<ClientMod> clientModAdapters = new ArrayList<>(List.of(new AnimatiumMod(), ProtocolMod.atoll()));
 
     private final EventNode<@NotNull Event> root = EventNode.all("polyp:root");
     private final EventNode<@NotNull Event> apiEvents = EventNode.all("polyp:api-events");
@@ -215,8 +221,7 @@ public final class Polyp {
             clientMods.debug(p -> p instanceof PolypPlayer op && op.compat().modDebug());
             clientMods.demand(p -> io.github.term4.polyp.platform.compatibility.SpectatorHud.wanted(p)
                     ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.HUD_BARS_OFF) : java.util.Set.of());
-            clientMods.register(new AnimatiumMod());
-            clientMods.register(new io.github.term4.polyp.platform.clientmods.mods.PolypMod());
+            clientModAdapters.forEach(clientMods::register);
             if (installViaBridge) ViaBridgeRpc.install(this);
             LegacyVelocityBridge.install(this); // mod shorts need no proxy; the 1.8 route checks the bridge
         }

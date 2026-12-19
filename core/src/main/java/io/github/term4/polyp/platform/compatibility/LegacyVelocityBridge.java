@@ -1,6 +1,7 @@
 package io.github.term4.polyp.platform.compatibility;
 
 import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.clientmods.ModSession;
 import io.github.term4.polyp.platform.player.HitHold;
 import io.github.term4.polyp.platform.compatibility.via.ViaBridgeRpc;
 import io.github.term4.polyp.Polyp;
@@ -29,8 +30,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   translates it losslessly), only above 2 b/t where {@link LegacyVelocity#snap} drifts. Only a bridge that answered the
  *   login ping ({@link ViaBridgeRpc#available}) is used: an unproven one takes the lossy snap on time rather than a
  *   knockback that waits out an RPC timeout.</li>
- *   <li><b>Client mods</b> ({@link Capability#VELOCITY_SHORTS}) - the client decodes EVERY velocity packet as a 1.8 short, so the
- *   {@link PlayerPacketOutEvent} listener rewrites all of its {@link EntityVelocityPacket}s to shorts via {@link LegacyShortVelocity} (what Via does for a real 1.8 client).</li>
+ *   <li><b>Client mods</b> ({@link Capability#VELOCITY_SHORTS}) - the {@link PlayerPacketOutEvent} listener swaps each of the
+ *   client's {@link EntityVelocityPacket}s for the shorts on its mod's channel ({@link LegacyShortVelocity}).</li>
  * </ul>
  */
 public final class LegacyVelocityBridge {
@@ -80,15 +81,16 @@ public final class LegacyVelocityBridge {
         if (!(e.getPacket() instanceof EntityVelocityPacket vel)) return;
         Player p = e.getPlayer();
 
-        // deferred only to a mod that advertised the decoder;
-        // the BufferedPacket send won't re-fire this event
-        if (p instanceof PolypPlayer op
-                && op.compat().mods().defers(Capability.VELOCITY_SHORTS)) {
-            e.setCancelled(true);
-            // vel.velocity() is b/t (getVelocityForPacket divides by tps); wireShorts wants b/s. Clamp at the 1.8 cap, like Via.
-            short[] s = LegacyVelocity.wireShorts(vel.velocity().mul(ServerFlag.SERVER_TICKS_PER_SECOND), LegacyVelocity.DEFAULT_CAP);
-            LegacyShortVelocity.send(p, vel.entityId(), s[0], s[1], s[2]);
-            return;
+        if (p instanceof PolypPlayer op && op.compat().mods().defers(Capability.VELOCITY_SHORTS)) {
+            ModSession mod = op.compat().mods().provider(Capability.VELOCITY_SHORTS);
+            String channel = mod != null ? mod.channel(Capability.VELOCITY_SHORTS) : null;
+            if (channel != null) {
+                e.setCancelled(true);
+                // vel.velocity() is b/t (getVelocityForPacket divides by tps); wireShorts wants b/s. Clamp at the 1.8 cap, like Via.
+                short[] s = LegacyVelocity.wireShorts(vel.velocity().mul(ServerFlag.SERVER_TICKS_PER_SECOND), LegacyVelocity.DEFAULT_CAP);
+                LegacyShortVelocity.send(p, channel, vel.entityId(), s[0], s[1], s[2]);
+                return;
+            }
         }
 
         // ViaBridge path: drop the one tagged self LpVec3 echo (the exact short goes via the proxy RPC instead)

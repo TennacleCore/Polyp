@@ -14,32 +14,59 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToIntFunction;
+import java.util.regex.Pattern;
 
 /**
- * Our own mod (docs/client-mod.md). It lists what it offers by capability id, and a capability counts as handed
- * over only once the client acks the want that carried it.
+ * The capability protocol (docs/client-mod.md), under any mod's namespace: the mod lists what it offers by capability
+ * id, and a capability counts as handed over only once the client acks the want that carried it. Channels are
+ * {@code <namespace>:hello}, {@code :want} and {@code :ack}.
  */
-public final class PolypMod implements ClientMod {
+public final class ProtocolMod implements ClientMod {
+
+    /** Our own mod's namespace, a placeholder until it is named. */
+    public static final String ATOLL = "atoll";
+    public static final int PROTOCOL = 1;
+    private static final Pattern NAMESPACE = Pattern.compile("[a-z0-9_.-]+");
+
+    private final String namespace;
+    private final ToIntFunction<Capability> priority;
+    private final String hello;
+    private final String want;
+    private final String ack;
+
+    public ProtocolMod(@NotNull String namespace, int priority) { this(namespace, c -> priority); }
+
+    public ProtocolMod(@NotNull String namespace, @NotNull ToIntFunction<Capability> priority) {
+        if (!NAMESPACE.matcher(namespace).matches()) throw new IllegalArgumentException("not a channel namespace: " + namespace);
+        this.namespace = namespace;
+        this.priority = priority;
+        this.hello = namespace + ":hello";
+        this.want = namespace + ":want";
+        this.ack = namespace + ":ack";
+    }
+
+    /** Ours: above Animatium's 0 for any capability both offer. */
+    public static @NotNull ProtocolMod atoll() { return new ProtocolMod(ATOLL, 10); }
 
     /** {@code String} mod version, {@code VarInt} protocol, capability ids, then {@code (id, version)} of mods beside it. */
-    public static final String HELLO = "polyp:hello";
+    public @NotNull String hello() { return hello; }
+
     /** {@code VarInt} seq, then per capability its id and {@code (String, Double)} parameters. */
-    public static final String WANT = "polyp:want";
+    public @NotNull String want() { return want; }
+
     /** {@code VarInt} seq, then the ids it applied. */
-    public static final String ACK = "polyp:ack";
-    public static final int PROTOCOL = 1;
-    /** Above Animatium's 0 for any capability both offer. */
-    public static final int PRIORITY = 10;
+    public @NotNull String ack() { return ack; }
 
-    @Override public @NotNull String id() { return "polyp"; }
+    @Override public @NotNull String id() { return namespace; }
 
-    @Override public int priority(@NotNull Capability capability) { return PRIORITY; }
+    @Override public int priority(@NotNull Capability capability) { return priority.applyAsInt(capability); }
 
-    @Override public @NotNull Set<String> channels() { return Set.of(HELLO, ACK); }
+    @Override public @NotNull Set<String> channels() { return Set.of(hello, ack); }
 
     @Override
     public @Nullable ModSession handshake(@NotNull Player player, @NotNull String channel, byte @NotNull [] data) {
-        if (!HELLO.equals(channel)) return null;
+        if (!hello.equals(channel)) return null;
         try {
             NetworkBuffer buf = NetworkBuffer.wrap(data, 0, data.length);
             String version = buf.read(NetworkBuffer.STRING);
@@ -60,7 +87,7 @@ public final class PolypMod implements ClientMod {
     }
 
     public static final class Session implements ModSession {
-        private final PolypMod mod;
+        private final ProtocolMod mod;
         private final String version;
         private final int protocol;
         private final Set<Capability> offers;
@@ -69,7 +96,7 @@ public final class PolypMod implements ClientMod {
         private volatile Set<Capability> wanted = Set.of();
         private volatile Set<Capability> acked = Set.of();
 
-        Session(PolypMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside) {
+        Session(ProtocolMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside) {
             this.mod = mod;
             this.version = version;
             this.protocol = protocol;
@@ -103,7 +130,13 @@ public final class PolypMod implements ClientMod {
             }
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
-            player.sendPluginMessage(WANT, out);
+            player.sendPluginMessage(mod.want, out);
+        }
+
+        /** {@code <namespace>:<capability id>}. */
+        @Override
+        public @Nullable String channel(@NotNull Capability capability) {
+            return capability.kind() == Capability.Kind.WIRE ? mod.namespace + ":" + capability.id() : null;
         }
 
         @Override
@@ -113,7 +146,7 @@ public final class PolypMod implements ClientMod {
 
         @Override
         public synchronized boolean receive(@NotNull String channel, byte @NotNull [] data) {
-            if (!ACK.equals(channel)) return false;
+            if (!mod.ack.equals(channel)) return false;
             try {
                 NetworkBuffer buf = NetworkBuffer.wrap(data, 0, data.length);
                 if (buf.read(NetworkBuffer.VAR_INT) != seq) return false; // answers a want already replaced

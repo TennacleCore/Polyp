@@ -1,32 +1,44 @@
 package io.github.term4.polyp.platform.clientmods.mods;
 
+import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.clientmods.ClientMod;
+import io.github.term4.polyp.platform.clientmods.ClientMods;
+import io.github.term4.polyp.platform.clientmods.ModSession;
 import io.github.term4.polyp.platform.compatibility.Compat18;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
 import io.github.term4.polyp.platform.compatibility.SpectatorHud;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.CapturingConnection;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.tracking.ClientInfoTracker;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.player.PlayerPluginMessageEvent;
 import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.network.packet.server.common.PluginMessagePacket;
 import net.minestom.server.network.player.GameProfile;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class PolypModTest extends HeadlessServerTest {
+class ProtocolModTest extends HeadlessServerTest {
+
+    private static final ProtocolMod ATOLL = ProtocolMod.atoll();
 
     private static byte[] bytes(Consumer<NetworkBuffer> write) {
         NetworkBuffer buf = NetworkBuffer.resizableBuffer(64, MinecraftServer.process());
@@ -37,9 +49,13 @@ class PolypModTest extends HeadlessServerTest {
     }
 
     private static byte[] hello(Capability... offers) {
+        return hello("1.0.0", offers);
+    }
+
+    private static byte[] hello(String version, Capability... offers) {
         return bytes(buf -> {
-            buf.write(NetworkBuffer.STRING, "1.0.0");
-            buf.write(NetworkBuffer.VAR_INT, PolypMod.PROTOCOL);
+            buf.write(NetworkBuffer.STRING, version);
+            buf.write(NetworkBuffer.VAR_INT, ProtocolMod.PROTOCOL);
             buf.write(NetworkBuffer.STRING.list(), java.util.Arrays.stream(offers).map(Capability::id).toList());
             buf.write(NetworkBuffer.VAR_INT, 1);
             buf.write(NetworkBuffer.STRING, "animatium");
@@ -56,10 +72,12 @@ class PolypModTest extends HeadlessServerTest {
 
     private record Want(int seq, Set<String> ids) {}
 
-    private static Want lastWant(CapturingConnection conn) {
+    private static Want lastWant(CapturingConnection conn) { return lastWant(conn, ATOLL.want()); }
+
+    private static Want lastWant(CapturingConnection conn, String channel) {
         PluginMessagePacket msg = conn.sent.stream()
                 .filter(PluginMessagePacket.class::isInstance).map(PluginMessagePacket.class::cast)
-                .filter(m -> PolypMod.WANT.equals(m.channel()))
+                .filter(m -> channel.equals(m.channel()))
                 .reduce((a, b) -> b).orElseThrow();
         NetworkBuffer buf = NetworkBuffer.wrap(msg.data(), 0, msg.data().length);
         int seq = buf.read(NetworkBuffer.VAR_INT);
@@ -86,7 +104,7 @@ class PolypModTest extends HeadlessServerTest {
     void ackHandsItOver() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, PolypMod.HELLO, hello(Capability.SPRINT_SNEAK, Capability.IMPACT_PARTICLES));
+        message(p, ATOLL.hello(), hello(Capability.SPRINT_SNEAK, Capability.IMPACT_PARTICLES));
 
         Want want = lastWant(conn);
         assertEquals(Set.of("sprint_sneak"), want.ids());
@@ -94,7 +112,7 @@ class PolypModTest extends HeadlessServerTest {
         assertEquals(CompatConfig.SPRINT_STRIP, p.compat().lever(CompatConfig.SPRINT_SNEAK));
         assertTrue(p.compat().mods().defers(Capability.IMPACT_PARTICLES), "a trait needs no ack");
 
-        message(p, PolypMod.ACK, ack(want.seq(), Capability.SPRINT_SNEAK));
+        message(p, ATOLL.ack(), ack(want.seq(), Capability.SPRINT_SNEAK));
         assertTrue(p.compat().mods().defers(Capability.SPRINT_SNEAK));
         assertEquals(Capability.SPRINT_SNEAK, p.compat().lever(CompatConfig.SPRINT_SNEAK).capability());
     }
@@ -103,8 +121,8 @@ class PolypModTest extends HeadlessServerTest {
     void staleAckIgnored() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, PolypMod.HELLO, hello(Capability.SPRINT_SNEAK));
-        message(p, PolypMod.ACK, ack(lastWant(conn).seq() - 1, Capability.SPRINT_SNEAK));
+        message(p, ATOLL.hello(), hello(Capability.SPRINT_SNEAK));
+        message(p, ATOLL.ack(), ack(lastWant(conn).seq() - 1, Capability.SPRINT_SNEAK));
         assertFalse(p.compat().mods().defers(Capability.SPRINT_SNEAK));
     }
 
@@ -116,7 +134,7 @@ class PolypModTest extends HeadlessServerTest {
             buf.write(NetworkBuffer.INT, (4 << 8) | (5 << 16));
             buf.write(NetworkBuffer.BOOLEAN, false);
         }));
-        message(p, PolypMod.HELLO, hello(Capability.SPRINT_SNEAK));
+        message(p, ATOLL.hello(), hello(Capability.SPRINT_SNEAK));
 
         assertEquals(Set.of("sprint_sneak"), lastWant(conn).ids());
         PluginMessagePacket push = conn.sent.stream()
@@ -132,7 +150,7 @@ class PolypModTest extends HeadlessServerTest {
     void hudAskedOfTheMod() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, PolypMod.HELLO, hello(Capability.HUD_BARS_OFF));
+        message(p, ATOLL.hello(), hello(Capability.HUD_BARS_OFF));
         assertFalse(lastWant(conn).ids().contains("hud_bars_off"));
 
         SpectatorHud.hide(p);
@@ -142,15 +160,56 @@ class PolypModTest extends HeadlessServerTest {
     }
 
     @Test
+    void theirModCompetes() {
+        ProtocolMod theirs = new ProtocolMod("theirmod", 5);
+        Polyp.getInstance().clientMods().register(theirs);
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        message(p, ATOLL.hello(), hello(Capability.SPRINT_SNEAK));
+        message(p, theirs.hello(), hello(Capability.SPRINT_SNEAK, Capability.SPRINT_ITEM_USE));
+        assertEquals(Set.of("sprint_sneak"), lastWant(conn).ids());
+        assertEquals(Set.of("sprint_item_use"), lastWant(conn, theirs.want()).ids());
+
+        Polyp.getInstance().clientMods().order(q -> q == p ? Map.of(Capability.SPRINT_SNEAK, List.of("theirmod")) : Map.of());
+        Polyp.getInstance().clientMods().apply(p);
+        assertEquals(Set.of(), lastWant(conn).ids());
+        assertEquals(Set.of("sprint_sneak", "sprint_item_use"), lastWant(conn, theirs.want()).ids());
+    }
+
+    @Test
+    void sharedChannelRefused() {
+        ClientMods mods = new ClientMods(new ClientInfoTracker(false));
+        mods.register(new AnimatiumMod());
+        ClientMod squatter = new ClientMod() {
+            @Override public @NotNull String id() { return "squatter"; }
+            @Override public int priority(@NotNull Capability c) { return 0; }
+            @Override public @NotNull Set<String> channels() { return Set.of(AnimatiumMod.INFO_CHANNEL); }
+            @Override public ModSession handshake(@NotNull Player player, @NotNull String channel, byte @NotNull [] data) { return null; }
+        };
+        assertThrows(IllegalArgumentException.class, () -> mods.register(squatter));
+        assertThrows(IllegalArgumentException.class, () -> new ProtocolMod("Their Mod", 1));
+    }
+
+    @Test
+    void wireChannelNamed() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        message(p, ATOLL.hello(), hello(Capability.VELOCITY_SHORTS, Capability.SPRINT_SNEAK));
+        ModSession s = p.compat().mods().session(ProtocolMod.ATOLL);
+        assertEquals("atoll:velocity_shorts", s.channel(Capability.VELOCITY_SHORTS));
+        assertNull(s.channel(Capability.SPRINT_SNEAK));
+    }
+
+    @Test
     void unknownIdsSkipped() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, PolypMod.HELLO, bytes(buf -> {
+        message(p, ATOLL.hello(), bytes(buf -> {
             buf.write(NetworkBuffer.STRING, "2.0.0");
             buf.write(NetworkBuffer.VAR_INT, 2);
             buf.write(NetworkBuffer.STRING.list(), List.of("from_the_future", "sprint_sneak"));
             buf.write(NetworkBuffer.VAR_INT, 0);
         }));
-        assertEquals(Set.of(Capability.SPRINT_SNEAK), p.compat().mods().session("polyp").offers());
+        assertEquals(Set.of(Capability.SPRINT_SNEAK), p.compat().mods().session(ProtocolMod.ATOLL).offers());
     }
 }

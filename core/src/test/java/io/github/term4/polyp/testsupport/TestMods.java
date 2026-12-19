@@ -56,5 +56,8 @@ public final class TestMods {
         @Override public @NotNull Set<Capability> offers() { return offers; }
         @Override public boolean advertised() { return advertised; }
         @Override public void send(@NotNull Player player, @NotNull Set<Capability> on) { sent.add(Set.copyOf(on)); }
+        @Override public @Nullable String channel(@NotNull Capability c) {
+            return c.kind() == Capability.Kind.WIRE ? mod.id() + ":" + c.id() : null;
+        }
     }
 }

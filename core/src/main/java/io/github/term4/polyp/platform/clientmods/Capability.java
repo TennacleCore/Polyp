@@ -55,7 +55,7 @@ public final class Capability {
     public static final Capability BED_BOUNCE_OFF = register("bed_bounce_off", Kind.SWITCH);
     public static final Capability HONEY_OFF = register("honey_off", Kind.SWITCH);
     public static final Capability BUBBLE_COLUMN_OFF = register("bubble_column_off", Kind.SWITCH);
-    /** Every velocity packet as 1.8 shorts. */
+    /** Every velocity as 1.8 shorts on the mod's channel for it, in place of {@code SET_ENTITY_MOTION}. */
     public static final Capability VELOCITY_SHORTS = register("velocity_shorts", Kind.WIRE);
     /** Predicts projectile impact particles itself, as a 1.8 client does. */
     public static final Capability IMPACT_PARTICLES = register("impact_particles", Kind.TRAIT);

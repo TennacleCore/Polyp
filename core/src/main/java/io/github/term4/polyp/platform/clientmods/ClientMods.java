@@ -7,6 +7,8 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.minestom.server.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,13 +27,21 @@ public final class ClientMods {
     private final ClientInfoTracker clientInfo;
     private final List<ClientMod> mods = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Set<Capability>>> demand = new CopyOnWriteArrayList<>();
-    private volatile Predicate<Player> debug = p -> false;
-    private volatile Function<Player, Map<Capability, List<String>>> order = p -> Map.of();
+    private final List<Function<Player, Map<Capability, List<String>>>> order = new CopyOnWriteArrayList<>();
+    private final List<Predicate<Player>> debug = new CopyOnWriteArrayList<>();
 
     public ClientMods(@NotNull ClientInfoTracker clientInfo) { this.clientInfo = clientInfo; }
 
-    /** Replaces a mod registered under the same id. */
+    /** Replaces a mod registered under the same id; a channel another mod holds is refused. */
     public void register(@NotNull ClientMod mod) {
+        for (ClientMod other : mods) {
+            if (other.id().equals(mod.id())) continue;
+            for (String channel : mod.channels()) {
+                if (other.channels().contains(channel)) {
+                    throw new IllegalArgumentException(mod.id() + ": channel " + channel + " belongs to " + other.id());
+                }
+            }
+        }
         mods.removeIf(m -> m.id().equals(mod.id()));
         mods.add(mod);
         for (String channel : mod.channels()) {
@@ -44,18 +54,35 @@ public final class ClientMods {
     /** A source of wanted capabilities, asked on every {@link #apply}. */
     public void demand(@NotNull Function<Player, Set<Capability>> source) { demand.add(source); }
 
-    /** Per player, per capability: mod ids to prefer, first wins. */
-    public void order(@NotNull Function<Player, Map<Capability, List<String>>> source) { this.order = source; }
+    /** Per player, per capability: mod ids to prefer, first wins. An earlier source's ids rank above a later one's. */
+    public void order(@NotNull Function<Player, Map<Capability, List<String>>> source) { order.add(source); }
 
-    /** Players who get each send narrated in chat. */
-    public void debug(@NotNull Predicate<Player> on) { this.debug = on; }
+    /** Players who get each send narrated in chat, by any source. */
+    public void debug(@NotNull Predicate<Player> on) { debug.add(on); }
+
+    private Map<Capability, List<String>> orderFor(Player player) {
+        if (order.size() == 1) return order.getFirst().apply(player);
+        Map<Capability, List<String>> merged = new HashMap<>();
+        for (Function<Player, Map<Capability, List<String>>> source : order) {
+            source.apply(player).forEach((c, ids) -> {
+                List<String> into = merged.computeIfAbsent(c, k -> new ArrayList<>());
+                for (String id : ids) if (!into.contains(id)) into.add(id);
+            });
+        }
+        return merged;
+    }
+
+    private boolean narrates(Player player) {
+        for (Predicate<Player> on : debug) if (on.test(player)) return true;
+        return false;
+    }
 
     private void onMessage(ClientMod mod, Player player, String channel, byte[] data) {
-        if (!(player instanceof PolypPlayer op)) return;
+        if (!(player instanceof PolypPlayer op) || !mods.contains(mod)) return; // a replaced mod's channel
         ModSession current = op.compat().mods().session(mod.id());
         if (current != null && current.receive(channel, data)) {
             op.compat().deferralsChanged();
-            if (debug.test(player)) say(player, mod.id() + ": applied " + op.compat().mods());
+            if (narrates(player)) say(player, mod.id() + ": applied " + op.compat().mods());
             return;
         }
         ModSession session = mod.handshake(player, channel, data);
@@ -70,7 +97,7 @@ public final class ClientMods {
     public void apply(@NotNull Player player) {
         if (!(player instanceof PolypPlayer op)) return;
         ClientModState state = op.compat().mods();
-        boolean narrate = debug.test(player);
+        boolean narrate = narrates(player);
         if (!state.any()) {
             // one skip on join is normal: the first config apply precedes the mod's handshake
             if (narrate) say(player, "skipped: no mod handshake from this client (yet)");
@@ -78,7 +105,7 @@ public final class ClientMods {
         }
         Set<Capability> wanted = new HashSet<>();
         for (Function<Player, Set<Capability>> source : demand) wanted.addAll(source.apply(player));
-        Map<ModSession, Set<Capability>> sends = state.assign(wanted, order.apply(player));
+        Map<ModSession, Set<Capability>> sends = state.assign(wanted, orderFor(player));
         op.compat().deferralsChanged();
         sends.forEach((session, on) -> {
             session.send(player, on);
