@@ -1,5 +1,7 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.clientmods.ClientModState;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Entity;
@@ -29,9 +31,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -66,9 +70,7 @@ public final class CompatState {
     private boolean swimForbidden;
     private boolean swimmableSent = true;
     private @Nullable EntityPose interceptedPose;
-    private @NotNull Set<AnimatiumFeature> nativeFeatures = Set.of();
-    private boolean animatiumClient = false;
-    private @NotNull Set<AnimatiumFeature> supportedFeatures = Set.of();
+    private final ClientModState mods = new ClientModState();
     private boolean legacyClient;
     /** What the scope set, before {@link CompatCatalog} narrowing; {@link #policy} is the scoped view. */
     private CompatConfig configured = OFF;
@@ -175,12 +177,12 @@ public final class CompatState {
     public void setSprintStripped(boolean v) { this.sprintStripped = v; }
 
     /**
-     * The sprint gate this client holds in water it may not swim in ({@code null} = none needed): legacy can't
-     * swim-pose, Animatium disables it natively, a 26.4+ client takes {@link #usesSwimTag the tag}. A zone that
-     * forbids water the profile leaves swimmable has no gate of its own, so FOOD.
+     * The sprint gate this client holds in water it may not swim in, when {@link CompatConfig#NO_SWIMMING} falls
+     * through to it ({@code null} = another lever). A zone that forbids water the profile leaves swimmable has no
+     * gate of its own, so FOOD.
      */
     public @Nullable CompatConfig.SprintGate swimLever() {
-        if (legacyClient || handlesNatively(AnimatiumFeature.DISABLE_SWIM_POSE) || usesSwimTag()) return null;
+        if (lever(CompatConfig.NO_SWIMMING) != CompatConfig.SWIM_GATE) return null;
         CompatConfig.SprintGate gate = policy.suppressSwim(ctx);
         return gate != null ? gate : CompatConfig.SprintGate.FOOD;
     }
@@ -189,6 +191,11 @@ public final class CompatState {
     public boolean usesSwimTag() {
         return !legacyClient && scopeProtocol() >= ClientVersion.SWIMMABLE_TAG_PROTOCOL
                 && !Boolean.FALSE.equals(policy.swimTag(ctx));
+    }
+
+    boolean swimOffWanted() {
+        return ctx.subject() instanceof Player player
+                ? CompatSprint.swimForbidden(player, profileForbidsSwim()) : profileForbidsSwim();
     }
 
     /** The profile's answer, before {@link SwimZones}: water here is not swimmable. */
@@ -221,28 +228,49 @@ public final class CompatState {
         return disabledPoses().contains(pose) || (pose == EntityPose.SWIMMING && swimGated);
     }
 
-    /** The Animatium features this client applies natively (empty for non-Animatium clients); the enforcers gate the matching hack off via {@link #handlesNatively}. */
-    public void setNativeFeatures(@NotNull Set<AnimatiumFeature> features) {
-        this.nativeFeatures = features;
-        syncVelocityBridge();
-    }
-    public @NotNull Set<AnimatiumFeature> nativeFeatures() { return nativeFeatures; }
+    /** Client mods that handshook, and what each took over; the enforcers skip what {@link ClientModState#defers} names. */
+    public @NotNull ClientModState mods() { return mods; }
 
-    /** Whether the {@code animatium:info} handshake arrived - distinguishes a feature-less Animatium client from a non-Animatium one (both have empty {@link #nativeFeatures}). */
-    public boolean isAnimatiumClient() { return animatiumClient; }
-    public void setAnimatiumClient(boolean v) { this.animatiumClient = v; }
+    /** After an arbitration. */
+    public void deferralsChanged() { syncVelocityBridge(); }
 
-    public void setSupportedFeatures(@NotNull Set<AnimatiumFeature> features) {
-        this.supportedFeatures = features;
-        syncVelocityBridge();
+    /** The lever {@code effect} takes on this client; null when unwanted or none fits. */
+    public @Nullable Lever lever(@NotNull Effect effect) { return effect.lever(this); }
+
+    /** What this client's mods are asked for: {@code modCapabilities}, else each wanted effect whose chain reaches a mod first. */
+    public @NotNull Set<Capability> wantedCapabilities() {
+        Set<Capability> explicit = policy.modCapabilities(ctx);
+        if (explicit != null) return explicit;
+        Set<Capability> out = new HashSet<>();
+        for (Effect effect : Effect.all()) {
+            Capability c = effect.demand(this);
+            if (c != null) out.add(c);
+        }
+        return out;
     }
+
+    public @NotNull Map<Capability, List<String>> modOrder() { return or(policy.modOrder(ctx), Map.of()); }
+
+    public boolean modDebug() { return on(policy.modDebug(ctx)); }
+
+    <T> @Nullable T resolve(@NotNull BiFunction<CompatConfig, CompatConfig.CompatContext, T> knob) {
+        return knob.apply(policy, ctx);
+    }
+
+    /** A physics aspect knob, else the {@code oldPhysics} bundle. */
+    boolean physics(@NotNull BiFunction<CompatConfig, CompatConfig.CompatContext, Boolean> aspect) {
+        Boolean v = resolve(aspect);
+        return v != null ? v : on(policy.oldPhysics(ctx));
+    }
+
+    boolean protocolAtLeast(int protocol) { return scopedProtocol >= protocol; }
 
     private @Nullable Runnable velocityBridge;
 
     // the outgoing-velocity rewrite is a listener on every packet the server sends, so it stays attached for
     // exactly as long as this client is one that decodes the 1.8 shorts natively
     private synchronized void syncVelocityBridge() {
-        boolean needs = handlesNatively(AnimatiumFeature.SHORTS_VELOCITY) && supports(AnimatiumFeature.SHORTS_VELOCITY);
+        boolean needs = mods.defers(Capability.VELOCITY_SHORTS);
         if (needs == (velocityBridge != null)) return;
         if (needs) {
             velocityBridge = LegacyVelocityBridge.arm();
@@ -259,14 +287,6 @@ public final class CompatState {
             velocityBridge = null;
         }
     }
-    /** Whether the client advertised a decoder for {@code feature} - required before sending a wire-format one like {@link AnimatiumFeature#SHORTS_VELOCITY}. */
-    public boolean supports(@NotNull AnimatiumFeature feature) { return supportedFeatures.contains(feature); }
-
-    /** Whether the client applies {@code feature} natively, so the matching server-side hack should be skipped for it. */
-    public boolean handlesNatively(@NotNull AnimatiumFeature feature) {
-        return nativeFeatures.contains(AnimatiumFeature.ALL) || nativeFeatures.contains(feature);
-    }
-
     /** Confirmed legacy (&le;1.8) client: skips the {@code attack_range} stamp - already native, and it only round-trips through Via as junk NBT. */
     public boolean legacyClient() { return legacyClient; }
     public void setLegacyClient(boolean v) { this.legacyClient = v; rescope(); } // the protocol just landed: re-scope the knobs
@@ -292,22 +312,20 @@ public final class CompatState {
         return legacyHitbox() && pose == EntityPose.SNEAKING ? ClientEye.LEGACY_SNEAKING : nativeEye;
     }
 
-    /** Whether this client receives the {@code attack_range} stamp (echo counterpart: {@link #sanitizeInboundItem}). Animatium clients take the 1.8 set natively - the stamp would double it. */
+    /** Whether this client receives the {@code attack_range} stamp (echo counterpart: {@link #sanitizeInboundItem}). Not where a mod has pick_margin: the stamp would double it. */
     public boolean stampsAttackRange() {
-        // below 1.21.11 Via backs the component up into custom_data: junk NBT that breaks pick block
-        return policy.attackHitboxMargin(ctx) != null && !legacyClient && !animatiumClient
-                && scopedProtocol >= ClientVersion.ATTACK_RANGE_PROTOCOL;
+        return lever(CompatConfig.PICK_MARGIN) == CompatConfig.ATTACK_RANGE_STAMP;
     }
 
-    /** Whether this client gets the throwable reskin (echo counterpart: {@link #sanitizeInboundItem}). Excluded for Animatium: its native 1.8 animations key off the real item. */
+    /** Whether this client gets the throwable reskin (echo counterpart: {@link #sanitizeInboundItem}).  */
     public boolean suppressesThrowSwing() {
-        return on(policy.suppressThrowSwing(ctx)) && !legacyClient && !animatiumClient;
+        return lever(CompatConfig.THROW_SWING_OFF) == CompatConfig.THROW_RESKIN;
     }
 
     /** Whether this client's bare-fist swings get the {@code FakeHits} ray fill - the empty-hand half of the attack box.
      *  No version floor: an empty hand never carries {@code attack_range}, whatever the client reads. */
     public boolean fistRayHits() {
-        return on(policy.fistRayHits(ctx)) && !legacyClient && !animatiumClient;
+        return on(policy.fistRayHits(ctx)) && !legacyClient && !mods.defers(Capability.PICK_MARGIN);
     }
 
     /** Animatium only RESTYLES an existing block pose, so it needs the stamp like any modern client; 1.8 clients block
@@ -316,12 +334,12 @@ public final class CompatState {
         return on(policy.swordBlockingPose(ctx)) && !legacyClient;
     }
 
-    /** Animatium disables the glide natively too - the strip is harmless doubled, and covers a spoofed handshake. */
+    /** A glide_off mod disables the glide too - the strip is harmless doubled, and covers a spoofed handshake. */
     public boolean stripsGlider() {
         return on(policy.disableElytraFlight(ctx)) && !legacyClient;
     }
 
-    /** Not Animatium-excluded (not one of its features). */
+    /** Not mod-excluded: no capability covers it. */
     public boolean stripsUseCooldowns() {
         return on(policy.removeUseCooldowns(ctx)) && !legacyClient;
     }

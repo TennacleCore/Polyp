@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * Drives {@code CompatConfig.suppressSprint} and {@code suppressSwim}: one of the client's two wire-drivable sprint
  * gates is held shut, always for the first and while the water is deep enough for the swim pose for the second;
  * released the moment neither wants it. Where water may not be swim in ({@link SwimZones}, else the profile), a
- * 26.4+ client takes the swimmable tag instead and an Animatium client its native switch. {@code FOOD} rides the {@code PolypPlayer} outgoing clamp (any server
+ * 26.4+ client takes the swimmable tag instead and a mod client its native switch. {@code FOOD} rides the {@code PolypPlayer} outgoing clamp (any server
  * food update stays clamped while held); {@code BLINDNESS} refreshes a hidden effect every tick
  * ({@code blindnessGateTicks} long - the default stays above the 20-tick fog saturation knee so the fog factor
  * can't sawtooth). All state lives on {@link CompatState}, so disconnect/relog cleanup is free. Installed once;
@@ -59,7 +59,7 @@ public final class CompatSprint {
         boolean forbidden = swimForbidden(player, compat.profileForbidsSwim());
         if (forbidden != compat.swimForbidden()) {
             compat.setSwimForbidden(forbidden);
-            if (compat.isAnimatiumClient()) CompatAnimatium.applyFeatures(Polyp.getInstance(), player);
+            if (compat.mods().any()) Polyp.getInstance().clientMods().apply(player);
         }
         // creative too: mayfly slips the gates, not the tag. Dead or between worlds it holds, so a death sends nothing
         if (!player.isDead() && player.getInstance() != null) syncTag(player, compat, forbidden);

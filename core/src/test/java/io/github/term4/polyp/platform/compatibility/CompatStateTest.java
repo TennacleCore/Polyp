@@ -1,5 +1,7 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.testsupport.TestMods;
 import io.github.term4.polyp.mechanics.blocking.catalog.VanillaBlocking;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
@@ -118,13 +120,13 @@ class CompatStateTest extends HeadlessServerTest {
                 "a modern client without the fix keeps the real snowball (and its vanilla throw swing)");
     }
 
-    /** An Animatium client takes the 1.8 set natively: compensations that would double or conflict are excluded;
+    /** A mod that took the pick margin and 1.8 animations: compensations that would double or conflict are excluded;
      *  harmless strips stay on (belt against a spoofed handshake). */
     @Test
-    void animatiumClientExclusionsFollowTheHarmLine() {
+    void modExclusionsFollowHarmLine() {
         CompatState s = new CompatState();
         s.apply(Compat18.config(), null);
-        s.setAnimatiumClient(true);
+        TestMods.defer(s, Capability.PICK_MARGIN, Capability.LEGACY_ANIMATIONS);
         assertFalse(s.stampsAttackRange());
         assertFalse(s.suppressesThrowSwing());
         assertFalse(s.fistRayHits());
@@ -132,7 +134,7 @@ class CompatStateTest extends HeadlessServerTest {
         // NOT excluded: Animatium only RESTYLES a block pose, so without the stamp there is nothing to restyle
         assertTrue(s.swordBlockingPose());
         assertNotNull(slotItem(s, ItemStack.of(Material.DIAMOND_SWORD)).get(DataComponents.BLOCKS_ATTACKS));
-        // NOT excluded: use_cooldown isn't an Animatium feature, and the glider strip matches its native disable
+        // NOT excluded: use_cooldown isn't a capability, and the glider strip matches a mod's glide_off
         assertTrue(s.stripsUseCooldowns());
         assertNull(slotItem(s, ItemStack.of(Material.ENDER_PEARL)).get(DataComponents.USE_COOLDOWN));
         assertTrue(s.stripsGlider());

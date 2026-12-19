@@ -1016,13 +1016,13 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         var pos = getPosition();
         var packet = new ParticlePacket(particle, pos.x(), pos.y(), pos.z(), 0f, 0f, 0f, offset, count);
         // 1.8-line sims self-predict the poof (1.8 onImpact particles are not isRemote-gated, and
-        // Animatium's 1.8 mechanics do the same) - packets would double them. Replays are unaffected:
+        // impact_particles mods do the same) - packets would double them. Replays are unaffected:
         // recorded FX re-broadcasts reach twins, whose starved sims never collide
         var clientInfo = io.github.term4.polyp.Polyp.getInstance().clientInfo();
         for (var viewer : getViewers()) {
             if (clientInfo.isLegacy(viewer)) continue;
             if (viewer instanceof io.github.term4.polyp.platform.player.PolypPlayer op
-                    && op.compat().isAnimatiumClient()) continue;
+                    && op.compat().mods().defers(io.github.term4.polyp.platform.clientmods.Capability.IMPACT_PARTICLES)) continue;
             viewer.sendPacket(packet);
         }
     }

@@ -1,17 +1,16 @@
 package io.github.term4.polyp.tracking;
 
-import io.github.term4.polyp.platform.compatibility.AnimatiumFeature;
+import io.github.term4.polyp.platform.clientmods.ClientModState;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Per-player view of client-side info: protocol version, Animatium status, and a typed store keyed by
+ * Per-player view of client-side info: protocol version, client mods, and a typed store keyed by
  * {@link ClientKey}. Obtained from {@code polyp.client(player)}; a fresh view each call, state lives on the player in a
  * transient tag and drops on disconnect.
  */
@@ -35,13 +34,8 @@ public final class ClientProfile {
     /** {@link ClientInfoTracker#setProtocol}: mark from the app's own source of truth; outranks Via detection. */
     public void protocol(int protocolVersion) { tracker.setProtocol(player, protocolVersion); }
 
-    public boolean isAnimatium() {
-        return player instanceof PolypPlayer op && op.compat().isAnimatiumClient();
-    }
-
-    /** Features this client applies natively (empty for non-Animatium clients). */
-    public Set<AnimatiumFeature> animatiumFeatures() {
-        return player instanceof PolypPlayer op ? op.compat().nativeFeatures() : Set.of();
+    public ClientModState mods() {
+        return player instanceof PolypPlayer op ? op.compat().mods() : new ClientModState();
     }
 
     @SuppressWarnings("unchecked")

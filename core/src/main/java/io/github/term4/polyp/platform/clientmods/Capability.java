@@ -1,0 +1,87 @@
+package io.github.term4.polyp.platform.clientmods;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Something a client mod can take over from the server, named in Polyp's words; each {@link ClientMod} maps it to
+ * its own wire. A system asks {@link ClientModState#defers}, never which mod a client runs.
+ */
+public final class Capability {
+
+    public enum Kind {
+        /** Turned on or off per player by the server. */
+        SWITCH,
+        /** Always on while the mod is present; nothing is sent. */
+        TRAIT,
+        /** Changes how packets are encoded: only from a client that advertised the decoder. */
+        WIRE
+    }
+
+    private static final Map<String, Capability> REGISTRY = new ConcurrentHashMap<>();
+
+    // Animatium offers these
+    public static final Capability MISS_PENALTY = register("miss_penalty", Kind.SWITCH);
+    public static final Capability LEFT_CLICK_ITEM_USE = register("left_click_item_use", Kind.SWITCH);
+    public static final Capability MINING_ITEM_USE = register("mining_item_use", Kind.SWITCH);
+    public static final Capability HIDE_ROD_BOBBER = register("hide_rod_bobber", Kind.SWITCH);
+    /** The 1.8 0.1 target border on the client's pick. */
+    public static final Capability PICK_MARGIN = register("pick_margin", Kind.SWITCH);
+    /** The real crouch box shrinks too, so it moves the client's pick eye. */
+    public static final Capability LEGACY_SNEAK_HEIGHT = register("legacy_sneak_height", Kind.SWITCH);
+    public static final Capability CLIENTSIDE_ENTITIES = register("clientside_entities", Kind.SWITCH);
+    public static final Capability SPRINT_ITEM_USE = register("sprint_item_use", Kind.SWITCH);
+    public static final Capability SPRINT_SNEAK = register("sprint_sneak", Kind.SWITCH);
+    /** 1.8 swing and use animations, keyed off the real item. */
+    public static final Capability LEGACY_ANIMATIONS = register("legacy_animations", Kind.TRAIT);
+
+    // no mod offers these yet: our own mod's list (docs/client-mod.md)
+    public static final Capability SWIM_POSE_OFF = register("swim_pose_off", Kind.SWITCH);
+    public static final Capability CRAWL_POSE_OFF = register("crawl_pose_off", Kind.SWITCH);
+    public static final Capability GLIDE_POSE_OFF = register("glide_pose_off", Kind.SWITCH);
+    public static final Capability LEGACY_FLUIDS = register("legacy_fluids", Kind.SWITCH);
+    public static final Capability GLIDE_OFF = register("glide_off", Kind.SWITCH);
+    public static final Capability LEGACY_FLIGHT = register("legacy_flight", Kind.SWITCH);
+    public static final Capability OFFHAND_OFF = register("offhand_off", Kind.SWITCH);
+    public static final Capability AUTO_SNEAK_OFF = register("auto_sneak_off", Kind.SWITCH);
+    public static final Capability LEGACY_MOMENTUM = register("legacy_momentum", Kind.SWITCH);
+    public static final Capability ENTITY_PUSH_OFF = register("entity_push_off", Kind.SWITCH);
+    public static final Capability LEGACY_PLACEMENT = register("legacy_placement", Kind.SWITCH);
+    public static final Capability BED_BOUNCE_OFF = register("bed_bounce_off", Kind.SWITCH);
+    public static final Capability HONEY_OFF = register("honey_off", Kind.SWITCH);
+    public static final Capability BUBBLE_COLUMN_OFF = register("bubble_column_off", Kind.SWITCH);
+    /** Every velocity packet as 1.8 shorts. */
+    public static final Capability VELOCITY_SHORTS = register("velocity_shorts", Kind.WIRE);
+    /** Predicts projectile impact particles itself, as a 1.8 client does. */
+    public static final Capability IMPACT_PARTICLES = register("impact_particles", Kind.TRAIT);
+
+    private final String id;
+    private final Kind kind;
+
+    private Capability(String id, Kind kind) {
+        this.id = id;
+        this.kind = kind;
+    }
+
+    /** Idempotent for the same kind. */
+    public static @NotNull Capability register(@NotNull String id, @NotNull Kind kind) {
+        Capability c = REGISTRY.computeIfAbsent(id, k -> new Capability(k, kind));
+        if (c.kind != kind) throw new IllegalArgumentException(id + " is already a " + c.kind);
+        return c;
+    }
+
+    public static @Nullable Capability byId(@NotNull String id) { return REGISTRY.get(id); }
+
+    public static @NotNull Collection<Capability> all() { return List.copyOf(REGISTRY.values()); }
+
+    public @NotNull String id() { return id; }
+
+    public @NotNull Kind kind() { return kind; }
+
+    @Override public String toString() { return id; }
+}

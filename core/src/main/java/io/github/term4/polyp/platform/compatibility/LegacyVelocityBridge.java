@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.player.HitHold;
 import io.github.term4.polyp.platform.compatibility.via.ViaBridgeRpc;
 import io.github.term4.polyp.Polyp;
@@ -28,7 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   translates it losslessly), only above 2 b/t where {@link LegacyVelocity#snap} drifts. Only a bridge that answered the
  *   login ping ({@link ViaBridgeRpc#available}) is used: an unproven one takes the lossy snap on time rather than a
  *   knockback that waits out an RPC timeout.</li>
- *   <li><b>Animatium</b> ({@link AnimatiumFeature#SHORTS_VELOCITY}) - the client decodes EVERY velocity packet as a 1.8 short, so the
+ *   <li><b>Client mods</b> ({@link Capability#VELOCITY_SHORTS}) - the client decodes EVERY velocity packet as a 1.8 short, so the
  *   {@link PlayerPacketOutEvent} listener rewrites all of its {@link EntityVelocityPacket}s to shorts via {@link LegacyShortVelocity} (what Via does for a real 1.8 client).</li>
  * </ul>
  */
@@ -42,7 +43,7 @@ public final class LegacyVelocityBridge {
     // A velocity packet about ANOTHER entity reaches a viewer through a grouped send, which never passes any
     // player's own sendPacket - so this one rewrite has to ride PlayerPacketOutEvent. Minestom pays an extract,
     // an allocation and a dispatch for every outgoing packet on the server while ANY listener sits there, so the
-    // node is attached only while a player actually needs it: an Animatium shorts client for their whole stay, a
+    // node is attached only while a player actually needs it: a velocity_shorts client for their whole stay, a
     // ViaBridge knockback for its one tick. With neither, nothing is listening.
     private static final EventNode<@NotNull PlayerEvent> NODE =
             EventNode.type("polyp:legacy-velocity-bridge", EventFilter.PLAYER);
@@ -79,11 +80,10 @@ public final class LegacyVelocityBridge {
         if (!(e.getPacket() instanceof EntityVelocityPacket vel)) return;
         Player p = e.getPlayer();
 
-        // gated on advertised decoder support so an ALL-features client lacking the decoder is untouched;
+        // deferred only to a mod that advertised the decoder;
         // the BufferedPacket send won't re-fire this event
         if (p instanceof PolypPlayer op
-                && op.compat().handlesNatively(AnimatiumFeature.SHORTS_VELOCITY)
-                && op.compat().supports(AnimatiumFeature.SHORTS_VELOCITY)) {
+                && op.compat().mods().defers(Capability.VELOCITY_SHORTS)) {
             e.setCancelled(true);
             // vel.velocity() is b/t (getVelocityForPacket divides by tps); wireShorts wants b/s. Clamp at the 1.8 cap, like Via.
             short[] s = LegacyVelocity.wireShorts(vel.velocity().mul(ServerFlag.SERVER_TICKS_PER_SECOND), LegacyVelocity.DEFAULT_CAP);
@@ -100,7 +100,7 @@ public final class LegacyVelocityBridge {
     /**
      * For a knocked 1.8/Via player above the LP-exact band, injects the byte-exact 1.8 short over ViaBridge (suppressing the
      * lossy LP self echo) and returns {@code true} (having already called {@code setVelocity}). {@code false} = not applicable
-     * (incl. Animatium clients, whose velocity the {@link #install outgoing listener} rewrites wholesale), so the caller broadcasts normally.
+     * (incl. velocity_shorts clients, whose velocity the {@link #install outgoing listener} rewrites wholesale), so the caller broadcasts normally.
      */
     public static boolean applyExact(@NotNull Entity target, @NotNull Vec rawBps, @NotNull Vec snappedBps, double capBt) {
         if (polyp == null || !(target instanceof Player player) || !ViaBridgeRpc.available(player)) return false;

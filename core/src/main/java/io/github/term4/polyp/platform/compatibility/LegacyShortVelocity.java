@@ -12,8 +12,8 @@ import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Sends a 1.8-wire {@code SET_ENTITY_MOTION} (entity id + three shorts) to an Animatium client that decodes it natively
- * ({@code ServerFeature.SHORTS_VELOCITY}), byte-exact where the modern LpVec3 wire isn't.
+ * Sends a 1.8-wire {@code SET_ENTITY_MOTION} (entity id + three shorts) to a client whose mod decodes it natively
+ * ({@code velocity_shorts}), byte-exact where the modern LpVec3 wire isn't.
  *
  * <p>No public seam emits custom bytes at a vanilla packet id ({@code SendablePacket} is sealed, {@link BufferedPacket} its
  * only raw-bytes member, registry class-keyed), so this frames the shorts via {@link PacketWriting} at the resolved id and

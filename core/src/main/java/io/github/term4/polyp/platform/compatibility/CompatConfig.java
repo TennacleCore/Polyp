@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.config.SubjectContext;
@@ -7,6 +8,8 @@ import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -19,15 +22,27 @@ public final class CompatConfig {
 
     /** Poses the server forces back to {@code STANDING}; the gameplay half is {@link #restrictMovement}. Empty = none disabled. */
     public final @Nullable FieldValue<CompatContext, Set<EntityPose>> disabledPoses;
+    // in-water swim and the squeeze-crawl are both Pose.SWIMMING
+    public static final Effect SWIM_POSE_OFF = Effect.of("swim_pose_off", s -> s.disabledPoses().contains(EntityPose.SWIMMING),
+            Lever.NATIVE, Lever.mod(Capability.SWIM_POSE_OFF));
+    public static final Effect CRAWL_OFF = Effect.of("crawl_off", s -> s.disabledPoses().contains(EntityPose.SWIMMING),
+            Lever.NATIVE, Lever.mod(Capability.CRAWL_POSE_OFF));
+    public static final Effect GLIDE_POSE_OFF = Effect.of("glide_pose_off", s -> s.disabledPoses().contains(EntityPose.FALL_FLYING),
+            Lever.NATIVE, Lever.mod(Capability.GLIDE_POSE_OFF));
     /**
      * Hold a {@link SprintGate} shut while the client stands in water deep enough for the swim pose (a second water
      * cell above or below the feet cell; the pose starts only once the eye goes under), so it never sprints into it.
-     * Non-Animatium modern clients only, never creative/spectator: mayfly bypasses the client's food gate.
+     * Modern clients without a swim_pose_off mod, never creative/spectator: mayfly bypasses the client's food gate.
      */
     public final @Nullable FieldValue<CompatContext, SprintGate> suppressSwim;
     /** 26.4+ clients swim only in fluids their {@code minecraft:swimmable} tag holds: take water out of it instead of
      *  holding a sprint gate. {@code null} = on; older clients keep the gate. {@link SwimZones} override where. */
     public final @Nullable FieldValue<CompatContext, Boolean> swimTag;
+    public static final Lever SWIMMABLE_TAG = Lever.server("swimmable_tag", CompatState::usesSwimTag);
+    public static final Lever SWIM_GATE = Lever.server("swim_gate");
+    /** Where water may not be swum in: {@link SwimZones}, else {@link #suppressSwim}. */
+    public static final Effect NO_SWIMMING = Effect.of("no_swimming", CompatState::swimOffWanted,
+            Lever.NATIVE, Lever.mod(Capability.SWIM_POSE_OFF), SWIMMABLE_TAG, SWIM_GATE);
     /** Hold a {@link SprintGate} shut always: no sprinting, on any client. Never creative/spectator; wins over {@link #suppressSwim}. */
     public final @Nullable FieldValue<CompatContext, SprintGate> suppressSprint;
     /**
@@ -45,15 +60,29 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> setbackRefusedBreak;
     /** Server box stays at standing dimensions (no crouch shrink) + 1.8 eye heights (1.54 sneaking); the client still renders its own pose. */
     public final @Nullable FieldValue<CompatContext, Boolean> legacyHitbox;
+    public static final Effect SNEAK_HEIGHT = Effect.knob("sneak_height", CompatConfig::legacyHitbox,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_SNEAK_HEIGHT));
     /** {@code attack_range.hitbox_margin} (1.8 = {@code 0.1f}, modern 0.3). Held-item only - bare-hand hardcodes 0
      *  client-side. The server pads by it for every modern client; only 1.21.11+ can be stamped with it. */
     public final @Nullable FieldValue<CompatContext, Float> attackHitboxMargin;
+    // below 1.21.11 Via backs the component up into custom_data: junk NBT that breaks pick block
+    public static final Lever ATTACK_RANGE_STAMP = Lever.server("attack_range",
+            s -> s.protocolAtLeast(io.github.term4.polyp.tracking.ClientVersion.ATTACK_RANGE_PROTOCOL));
+    public static final Effect PICK_MARGIN = Effect.of("pick_margin", s -> s.attackHitboxMargin() != null,
+            Lever.NATIVE, Lever.mod(Capability.PICK_MARGIN), ATTACK_RANGE_STAMP);
     /** F-swap + offhand-slot clicks cancelled; no effect on 1.8 clients. */
     public final @Nullable FieldValue<CompatContext, Boolean> disableOffhand;
+    public static final Effect OFFHAND_OFF = Effect.knob("offhand_off", CompatConfig::disableOffhand,
+            Lever.NATIVE, Lever.mod(Capability.OFFHAND_OFF));
     /** Cancel the sprint speed boost while sneaking (1.8 can't sprint-sneak). */
     public final @Nullable FieldValue<CompatContext, Boolean> restrictSprintSneak;
     /** Cancel the sprint speed boost while using an item (1.8 can't sprint-use). */
     public final @Nullable FieldValue<CompatContext, Boolean> restrictSprintUse;
+    public static final Lever SPRINT_STRIP = Lever.server("sprint_strip");
+    public static final Effect SPRINT_SNEAK = Effect.knob("sprint_sneak", CompatConfig::restrictSprintSneak,
+            Lever.NATIVE, Lever.mod(Capability.SPRINT_SNEAK), SPRINT_STRIP);
+    public static final Effect SPRINT_USE = Effect.knob("sprint_use", CompatConfig::restrictSprintUse,
+            Lever.NATIVE, Lever.mod(Capability.SPRINT_ITEM_USE), SPRINT_STRIP);
     /** Clear the server's sprint flag on every arrival (a non-first spawn); off = it follows the client's entity,
      *  cleared only where a respawn packet recreates it. */
     public final @Nullable FieldValue<CompatContext, Boolean> resetSprintOnSpawn;
@@ -67,8 +96,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Float> attackReach;
     /** Max blocks from the SERVER eye to a placement's clicked point; farther is cancelled (modern sneak-bridge over-reach). Pair with {@link #legacyHitbox}. */
     public final @Nullable FieldValue<CompatContext, Double> blockPlaceReach;
-    /** No placing against an air cell. Enforced client-side (Animatium) AND server-side ({@code CompatPlacement}, any client). */
+    /** No placing against an air cell. Enforced client-side (client mod) AND server-side ({@code CompatPlacement}, any client). */
     public final @Nullable FieldValue<CompatContext, Boolean> oldPlacement;
+    public static final Effect LEGACY_PLACEMENT = Effect.knob("legacy_placement", CompatConfig::oldPlacement,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_PLACEMENT));
     /** A LEGACY placer lands stairs in their own body, as a 1.8 client on Paper does; {@code null} = on.
      *  {@code false} = the hypixel refusal: they bounce. Nothing else lands there either way. */
     public final @Nullable FieldValue<CompatContext, Boolean> legacySelfPlace;
@@ -76,6 +107,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> removeAttackCooldown;
     /** No arm-swing when a modern client throws a projectile: its inventory VIEW shows a non-usable reskin; the server item stays the real snowball/egg/pearl. */
     public final @Nullable FieldValue<CompatContext, Boolean> suppressThrowSwing;
+    public static final Lever THROW_RESKIN = Lever.server("throw_reskin");
+    /** A legacy_animations mod keys its animations off the real item, so it gets no reskin. */
+    public static final Effect THROW_SWING_OFF = Effect.knob("throw_swing_off", CompatConfig::suppressThrowSwing,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_ANIMATIONS), THROW_RESKIN);
     /** Server-side ray fill for a modern client's bare-fist swings: {@link #attackHitboxMargin} only rides items, so an empty hand still picks with margin 0. */
     public final @Nullable FieldValue<CompatContext, Boolean> fistRayHits;
     /** {@code blocks_attacks} stamped on swords in a modern client's VIEW, so a right-click hold shows the native block animation; the server's blocking system stays damage-authoritative. */
@@ -85,16 +120,26 @@ public final class CompatConfig {
 
     /** 1.8 water/lava movement (drag/gravity, no swim sprint/buoyancy, no lava current). */
     public final @Nullable FieldValue<CompatContext, Boolean> legacyFluids;
-    /** {@code glider} stripped from every modern client's item VIEW, so the client never attempts a glide (Animatium also disables natively - harmless doubled). */
+    public static final Effect LEGACY_FLUIDS = Effect.knob("legacy_fluids", CompatConfig::legacyFluids,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_FLUIDS));
+    /** {@code glider} stripped from every modern client's item VIEW, so the client never attempts a glide (a glide_off mod also disables it - harmless doubled). */
     public final @Nullable FieldValue<CompatContext, Boolean> disableElytraFlight;
+    public static final Effect GLIDE_OFF = Effect.knob("glide_off", CompatConfig::disableElytraFlight,
+            Lever.NATIVE, Lever.mod(Capability.GLIDE_OFF));
     /** Opt-out for the hook prediction escort (default ON): on a silent hook wire, a viewer that can't predict the hook's water physics gets a dense server wire through the water window. */
     public final @Nullable FieldValue<CompatContext, Boolean> hookPredictionEscort;
     /** 1.8 creative/spectator flight (sneaking while flying slows horizontal). */
     public final @Nullable FieldValue<CompatContext, Boolean> oldFlight;
+    public static final Effect LEGACY_FLIGHT = Effect.knob("legacy_flight", CompatConfig::oldFlight,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_FLIGHT));
     /** Allow starting an item use while mining (modern MC blocks use-item during destroy; 1.8 doesn't). */
     public final @Nullable FieldValue<CompatContext, Boolean> leftClickItemUsage;
+    public static final Effect LEFT_CLICK_ITEM_USE = Effect.knob("left_click_item_use", CompatConfig::leftClickItemUsage,
+            Lever.NATIVE, Lever.mod(Capability.LEFT_CLICK_ITEM_USE));
     /** No auto-crouch under a low ceiling (1.8 sneak is shift-only). */
     public final @Nullable FieldValue<CompatContext, Boolean> disableAutoSneak;
+    public static final Effect AUTO_SNEAK_OFF = Effect.knob("auto_sneak_off", CompatConfig::disableAutoSneak,
+            Lever.NATIVE, Lever.mod(Capability.AUTO_SNEAK_OFF));
     /** Bundle for the four physics aspects below: {@code true} enables all; each per-aspect knob overrides it. */
     public final @Nullable FieldValue<CompatContext, Boolean> oldPhysics;
     /** 1.8 parkour momentum threshold; {@code null} follows {@link #oldPhysics}. */
@@ -105,14 +150,28 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> disableHoneyPhysics;
     /** No bubble-column push; {@code null} follows {@link #oldPhysics}. */
     public final @Nullable FieldValue<CompatContext, Boolean> disableBubbleColumn;
-    /** No entity-collision shove: a shared no-push TEAM for any modern client + the Animatium native feature. An app running its own teams must disable this and set collisionRule NEVER on them. */
+    public static final Effect LEGACY_MOMENTUM = Effect.of("legacy_momentum", s -> s.physics(CompatConfig::oldMomentum),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_MOMENTUM));
+    public static final Effect BED_BOUNCE_OFF = Effect.of("bed_bounce_off", s -> s.physics(CompatConfig::disableBedBounce),
+            Lever.NATIVE, Lever.mod(Capability.BED_BOUNCE_OFF));
+    public static final Effect HONEY_OFF = Effect.of("honey_off", s -> s.physics(CompatConfig::disableHoneyPhysics),
+            Lever.NATIVE, Lever.mod(Capability.HONEY_OFF));
+    public static final Effect BUBBLE_COLUMN_OFF = Effect.of("bubble_column_off", s -> s.physics(CompatConfig::disableBubbleColumn),
+            Lever.NATIVE, Lever.mod(Capability.BUBBLE_COLUMN_OFF));
+    /** No entity-collision shove: a shared no-push TEAM for any modern client + a mod's entity_push_off. An app running its own teams must disable this and set collisionRule NEVER on them. */
     public final @Nullable FieldValue<CompatContext, Boolean> disableEntityPush;
-    /** Byte-exact 1.8 velocity (3 shorts) for clients advertising {@code SHORTS_VELOCITY}; never sent to clients without the decoder. */
+    public static final Effect ENTITY_PUSH_OFF = Effect.knob("entity_push_off", CompatConfig::disableEntityPush,
+            Lever.NATIVE, Lever.mod(Capability.ENTITY_PUSH_OFF));
+    /** Byte-exact 1.8 velocity (3 shorts) for clients advertising {@code velocity_shorts}; never sent to clients without the decoder. */
     public final @Nullable FieldValue<CompatContext, Boolean> nativeShortVelocity;
-    /** Explicit override for the {@link AnimatiumFeature} set sent; {@code null} = derive from the knobs above. */
-    public final @Nullable FieldValue<CompatContext, Set<AnimatiumFeature>> animatiumFeatures;
-    /** Chat-message the player each time their {@code set_server_features} payload is sent (mod-dev debugging). */
-    public final @Nullable FieldValue<CompatContext, Boolean> animatiumDebug;
+    public static final Effect VELOCITY_SHORTS = Effect.knob("velocity_shorts", CompatConfig::nativeShortVelocity,
+            Lever.mod(Capability.VELOCITY_SHORTS));
+    /** What to ask client mods for, in place of what the effects above ask. */
+    public final @Nullable FieldValue<CompatContext, Set<Capability>> modCapabilities;
+    /** Per capability, the mod ids to prefer, first wins; unlisted mods follow by their own priority. */
+    public final @Nullable FieldValue<CompatContext, Map<Capability, List<String>>> modOrder;
+    /** Narrates each mod send in the player's chat. */
+    public final @Nullable FieldValue<CompatContext, Boolean> modDebug;
 
     private CompatConfig(Builder b) {
         disabledPoses = b.disabledPoses;
@@ -155,8 +214,9 @@ public final class CompatConfig {
         swordBlockingPose = b.swordBlockingPose;
         removeUseCooldowns = b.removeUseCooldowns;
         nativeShortVelocity = b.nativeShortVelocity;
-        animatiumFeatures = b.animatiumFeatures;
-        animatiumDebug = b.animatiumDebug;
+        modCapabilities = b.modCapabilities;
+        modOrder = b.modOrder;
+        modDebug = b.modDebug;
     }
 
     /** The two wire-drivable sprint gates, on every client. {@code FOOD} clamps outgoing food to 6 (a 3-shank HUD,
@@ -207,8 +267,9 @@ public final class CompatConfig {
     public @Nullable Boolean disableBubbleColumn(CompatContext ctx) { return FieldValue.resolve(disableBubbleColumn, ctx); }
     public @Nullable Boolean disableEntityPush(CompatContext ctx) { return FieldValue.resolve(disableEntityPush, ctx); }
     public @Nullable Boolean nativeShortVelocity(CompatContext ctx) { return FieldValue.resolve(nativeShortVelocity, ctx); }
-    public @Nullable Set<AnimatiumFeature> animatiumFeatures(CompatContext ctx) { return FieldValue.resolve(animatiumFeatures, ctx); }
-    public @Nullable Boolean animatiumDebug(CompatContext ctx) { return FieldValue.resolve(animatiumDebug, ctx); }
+    public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }
+    public @Nullable Map<Capability, List<String>> modOrder(CompatContext ctx) { return FieldValue.resolve(modOrder, ctx); }
+    public @Nullable Boolean modDebug(CompatContext ctx) { return FieldValue.resolve(modDebug, ctx); }
 
 
     /**
@@ -241,7 +302,7 @@ public final class CompatConfig {
         Builder(CompatConfig c) { super(c); }
 
         public Builder disabledPoses(EntityPose... poses) { return disabledPoses(Set.of(poses)); }
-        public Builder animatiumFeatures(AnimatiumFeature... features) { return animatiumFeatures(Set.of(features)); }
+        public Builder modCapabilities(Capability... capabilities) { return modCapabilities(Set.of(capabilities)); }
 
         public CompatConfig build() { return new CompatConfig(this); }
     }

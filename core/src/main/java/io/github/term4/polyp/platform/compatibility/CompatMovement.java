@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
@@ -52,7 +53,7 @@ public final class CompatMovement {
     /** An unanswered setback is dropped after this, as 1.8 re-teleports. */
     private static final int SETBACK_TICKS = 20;
 
-    /** Foreign-provider players' state; Animatium natives stay empty (undetectable without the provider). */
+    /** Foreign-provider players' state; mod sessions stay empty (undetectable without the provider). */
     private static final Tag<CompatState> FALLBACK_COMPAT = Tag.Transient("polyp:compat-movement-fallback");
 
     private CompatMovement() {}
@@ -109,9 +110,9 @@ public final class CompatMovement {
         Player player = event.getPlayer();
         CompatState c = compatOf(polyp, player);
         if (c == null) return;
-        // DISABLE_CRAWL_POSE clients block the squeeze-to-fit crawl natively; the revert would then only false-positive
+        // crawl_pose_off clients block the squeeze-to-fit crawl natively; the revert would then only false-positive
         // on their fast 1.8 fluid descent (box briefly overshoots the floor) and bounce them off water
-        boolean collision = c.restrictMovement() && !c.handlesNatively(AnimatiumFeature.DISABLE_CRAWL_POSE);
+        boolean collision = c.restrictMovement() && !c.mods().defers(Capability.CRAWL_POSE_OFF);
         boolean speed = c.anySpeedRestriction();
         if (!collision && !speed) return;
         // spectators noclip; a passenger's collision is the vehicle's - leave both alone
@@ -148,9 +149,9 @@ public final class CompatMovement {
 
         // skip the knockback i-frame window: a hit's velocity would be clamped away
         if (!speed || clientInfo.isLegacy(player) || DamageSystem.isInvulnerableToDamage(player)) return;
-        // OLD_FLUID_PHYSICS clients already move at 1.8 speed natively; the dampen would fight the 1.8 current
+        // legacy_fluids clients already move at 1.8 speed natively; the dampen would fight the 1.8 current
         if (c.restrictSwimSpeed() && player.isSprinting() && ClientEye.feetInWater(player, world)
-                && !c.handlesNatively(AnimatiumFeature.OLD_FLUID_PHYSICS)) {
+                && !c.mods().defers(Capability.LEGACY_FLUIDS)) {
             dampenSwim(player, c, from, to);
             return;
         }
@@ -206,9 +207,8 @@ public final class CompatMovement {
             c.setSprintStripped(false); // the sprint we stripped is over; a stale flag would restore the NEXT one
             return;
         }
-        // skip what Animatium fixes natively (forces sprint off client-side, no rubber-band)
-        boolean strip = (c.restrictSprintSneak() && player.isSneaking() && !c.handlesNatively(AnimatiumFeature.FIX_SPRINT_SNEAKING))
-                || (c.restrictSprintUse() && player.isUsingItem() && !c.handlesNatively(AnimatiumFeature.FIX_SPRINT_ITEM_USE));
+        boolean strip = (player.isSneaking() && c.lever(CompatConfig.SPRINT_SNEAK) == CompatConfig.SPRINT_STRIP)
+                || (player.isUsingItem() && c.lever(CompatConfig.SPRINT_USE) == CompatConfig.SPRINT_STRIP);
         if (strip) {
             if (player.isSprinting()) { player.setSprinting(false); c.setSprintStripped(true); }
         } else if (c.sprintStripped()) {

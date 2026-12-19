@@ -1,9 +1,11 @@
 package io.github.term4.polyp.platform.compatibility;
 
 import io.github.term4.polyp.platform.compatibility.CompatConfig.SprintGate;
+import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.testsupport.TestMods;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.GameMode;
@@ -126,10 +128,10 @@ class CompatSprintTest extends HeadlessServerTest {
             assertNull(op.compat().sprintGate(), "1.8 clients can't swim-pose");
             op.compat().setLegacyClient(false);
 
-            op.compat().setNativeFeatures(Set.of(AnimatiumFeature.DISABLE_SWIM_POSE));
+            TestMods.defer(op.compat(), Capability.SWIM_POSE_OFF);
             CompatSprint.tick(op);
-            assertNull(op.compat().sprintGate(), "Animatium disables natively");
-            op.compat().setNativeFeatures(Set.of());
+            assertNull(op.compat().sprintGate(), "a mod disables it natively");
+            op.compat().mods().clear();
 
             op.setGameMode(GameMode.CREATIVE);
             CompatSprint.tick(op);
@@ -196,10 +198,10 @@ class CompatSprintTest extends HeadlessServerTest {
             assertEquals(SprintGate.FOOD, op.compat().sprintGate(), "1.8 has the food gate too");
             op.compat().setLegacyClient(false);
 
-            op.compat().setNativeFeatures(Set.of(AnimatiumFeature.DISABLE_SWIM_POSE));
+            TestMods.defer(op.compat(), Capability.SWIM_POSE_OFF);
             CompatSprint.tick(op);
             assertEquals(SprintGate.FOOD, op.compat().sprintGate(), "the swim pose is not the sprint");
-            op.compat().setNativeFeatures(Set.of());
+            op.compat().mods().clear();
 
             // no pose implied: a crawl through a gap is not a swim
             op.setPose(EntityPose.SWIMMING);

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.tracking.ClientVersion;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -25,8 +26,8 @@ public final class ClientEye {
     public static final double POSE_EYE = 0.4;
 
     /**
-     * Every eye height {@code player}'s client could believe it has (unknown protocol = modern). Animatium's
-     * {@link AnimatiumFeature#OLD_SNEAK_HEIGHT} rewrites the real crouch dimensions client-side, which feed the pick
+     * Every eye height {@code player}'s client could believe it has (unknown protocol = modern). A mod's
+     * {@link Capability#LEGACY_SNEAK_HEIGHT} rewrites the real crouch dimensions client-side, which feed the pick
      * raytrace, so such a client's crouch candidate is {@link #LEGACY_SNEAKING}, not {@link #MODERN_CROUCH}.
      */
     public static double[] candidates(Player player, int protocol) {
@@ -49,7 +50,7 @@ public final class ClientEye {
     }
 
     private static boolean oldSneakHeight(Player player) {
-        return player instanceof PolypPlayer op && op.compat().handlesNatively(AnimatiumFeature.OLD_SNEAK_HEIGHT);
+        return player instanceof PolypPlayer op && op.compat().mods().defers(Capability.LEGACY_SNEAK_HEIGHT);
     }
 
     /** Feet cell (not eye): 1.8 slows wading too. */

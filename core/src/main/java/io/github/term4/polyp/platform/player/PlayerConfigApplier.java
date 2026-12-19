@@ -5,7 +5,6 @@ import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.MechanicsProfiles;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.SharedTeam;
-import io.github.term4.polyp.platform.compatibility.CompatAnimatium;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
@@ -92,7 +91,7 @@ public final class PlayerConfigApplier {
         applyTickRate(polyp, op, profile.get(MechanicsKeys.TICK_SCALING));
         // re-pushed on every apply: the client handshakes only once on join, so a kit/profile or instance swap must
         // re-send it. Runs even when compat is null, so a profile that drops compat clears the client's features.
-        CompatAnimatium.applyFeatures(polyp, player);
+        polyp.clientMods().apply(player);
     }
 
     /** Re-sends {@code player}'s inventory and every visible entity's equipment through its (now changed) item view. */

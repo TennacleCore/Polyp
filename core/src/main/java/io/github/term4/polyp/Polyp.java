@@ -3,7 +3,8 @@ package io.github.term4.polyp;
 import io.github.term4.polyp.platform.compatibility.SpectatorMode;
 import io.github.term4.polyp.mechanics.attack.FakeHits;
 import io.github.term4.polyp.platform.SharedTeam;
-import io.github.term4.polyp.platform.compatibility.CompatAnimatium;
+import io.github.term4.polyp.platform.clientmods.ClientMods;
+import io.github.term4.polyp.platform.clientmods.mods.AnimatiumMod;
 import io.github.term4.polyp.platform.compatibility.CompatCreativeGuard;
 import io.github.term4.polyp.platform.compatibility.CompatPickBlock;
 import io.github.term4.polyp.platform.compatibility.CompatSprint;
@@ -84,6 +85,7 @@ public final class Polyp {
     private EventNode<@NotNull Event> trackersNode;
 
     private ClientInfoTracker clientInfo; // built first in doInit, so no call site guards it
+    private ClientMods clientMods;
     private final MechanicsProfiles profiles = new MechanicsProfiles();
 
     private @Nullable SprintTracker sprintTracker;
@@ -150,6 +152,7 @@ public final class Polyp {
     private void doInit() {
         // first: every install below may read it, and a null window nobody can reach is still a guard in six places
         clientInfo = new ClientInfoTracker(viaConnectionDetails);
+        clientMods = new ClientMods(clientInfo);
         TickSystem.start();
 
         if (metaFix && !installPlayerProvider) {
@@ -204,12 +207,15 @@ public final class Polyp {
 
         if (installSprintTracker) mountTracker(sprintTracker = new SprintTracker());
         if (installMotionTracker) mountTracker(motionTracker = new MotionTracker(profiles));
-        // the client-info hub also routes Animatium handshakes
+        // the client-info hub also routes mod handshakes
         if (viaConnectionDetails || installPlayerProvider) mountTracker(clientInfo);
         if (installPlayerProvider) {
-            CompatAnimatium.install(this);
+            clientMods.demand(p -> p instanceof PolypPlayer op ? op.compat().wantedCapabilities() : java.util.Set.of());
+            clientMods.order(p -> p instanceof PolypPlayer op ? op.compat().modOrder() : java.util.Map.of());
+            clientMods.debug(p -> p instanceof PolypPlayer op && op.compat().modDebug());
+            clientMods.register(new AnimatiumMod());
             if (installViaBridge) ViaBridgeRpc.install(this);
-            LegacyVelocityBridge.install(this); // Animatium shorts need no proxy; the 1.8 route checks the bridge
+            LegacyVelocityBridge.install(this); // mod shorts need no proxy; the 1.8 route checks the bridge
         }
     }
 
@@ -231,8 +237,14 @@ public final class Polyp {
         return clientInfo;
     }
 
+    /** Never null once {@link #init} has run. */
+    public @NotNull ClientMods clientMods() {
+        ensureInitialized();
+        return clientMods;
+    }
+
     /**
-     * A per-player view of client-side info: protocol version, Animatium status, and a typed store keyed by
+     * A per-player view of client-side info: protocol version, client mods, and a typed store keyed by
      * {@code ClientKey} for custom data. A fresh lightweight view each call.
      */
     public ClientProfile client(@NotNull Player player) {

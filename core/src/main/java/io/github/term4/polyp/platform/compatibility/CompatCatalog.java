@@ -70,10 +70,11 @@ public final class CompatCatalog {
         add("disableBubbleColumn", ClientRange.ANY, "no bubble columns");
         add("disableEntityPush", ClientRange.ANY, "no entity push");
 
-        // the Animatium handshake decides these, not the protocol
-        add("nativeShortVelocity", ClientRange.ANY, "gated by the Animatium handshake, not the client's version");
-        add("animatiumFeatures", ClientRange.ANY, "gated by the Animatium handshake, not the client's version");
-        add("animatiumDebug", ClientRange.ANY, "gated by the Animatium handshake, not the client's version");
+        // the mod handshake decides these, not the protocol
+        add("nativeShortVelocity", ClientRange.ANY, "gated by the mod handshake, not the client's version");
+        add("modCapabilities", ClientRange.ANY, "gated by the mod handshake, not the client's version");
+        add("modOrder", ClientRange.ANY, "gated by the mod handshake, not the client's version");
+        add("modDebug", ClientRange.ANY, "gated by the mod handshake, not the client's version");
     }
 
     private CompatCatalog() {}

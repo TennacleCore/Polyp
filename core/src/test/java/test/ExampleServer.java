@@ -295,8 +295,8 @@ public class ExampleServer {
         });
         MinecraftServer.getCommandManager().register(compatCmd);
 
-        // /shorts: toggle nativeShortVelocity for this player (A/B the byte-exact Animatium velocity vs the lossy LpVec3). A
-        // profile change re-pushes the Animatium feature set, so it flips live - take a >2 b/t knockback to see a difference.
+        // /shorts: toggle nativeShortVelocity for this player (A/B a mod's byte-exact velocity vs the lossy LpVec3). A
+        // profile change re-pushes the mods' sets, so it flips live - take a >2 b/t knockback to see a difference.
         Command shortsCmd = new Command("shorts");
         shortsCmd.setDefaultExecutor((sender, ctx) -> {
             if (!(sender instanceof PolypPlayer op)) return;
