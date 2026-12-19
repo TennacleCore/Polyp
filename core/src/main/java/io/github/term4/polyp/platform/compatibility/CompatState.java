@@ -209,8 +209,10 @@ public final class CompatState {
     public boolean swimmableSent() { return swimmableSent; }
     public void setSwimmableSent(boolean v) { this.swimmableSent = v; }
 
-    /** The always gate; every client has both levers. */
-    public @Nullable CompatConfig.SprintGate suppressSprint() { return policy.suppressSprint(ctx); }
+    /** The always gate, unless a mod's {@code sprint_off} took it; every client has both gates. */
+    public @Nullable CompatConfig.SprintGate suppressSprint() {
+        return lever(CompatConfig.NO_SPRINT) == CompatConfig.SPRINT_GATE ? policy.suppressSprint(ctx) : null;
+    }
 
     /** Duration of the BLINDNESS gate's per-tick refresh; {@code null} = 60 (safely above the 20-tick fog knee). */
     public int blindnessGateTicks() { return or(policy.blindnessGateTicks(ctx), 60); }

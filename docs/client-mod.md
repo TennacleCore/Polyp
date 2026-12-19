@@ -1,47 +1,87 @@
 # Our client mod (planned)
 
-Polyp hands work to client mods through `platform/clientmods`: a system asks `compat().lever(effect)` or
-`compat().mods().defers(capability)`, never which mod a client runs. Each mod is one `ClientMod` adapter.
+Polyp hands work to client mods through `platform/clientmods`. A system asks `compat().lever(effect)` (which way an
+effect reaches this client) or `compat().mods().defers(capability)` (a fact about the client), never which mod a client
+runs. Each mod is one `ClientMod` adapter: `AnimatiumMod` and `PolypMod` (ours, server side built).
 
-Official Animatium (Legacy-Visuals-Project/Vidalia, `animatium` on the wire) covers ten switches and its 1.8
-animations. Everything below is ours to build. The Term4/Animatium fork that carried most of it (bits 10 to 24 and a
-listed capability set in its hello) is retired: Polyp no longer reads it.
+## What official Animatium covers
 
-## Capabilities it must offer
+Animatium (Legacy-Visuals-Project/Vidalia, `animatium` on the wire) reads nine switches: `miss_penalty`,
+`left_click_item_use`, `mining_item_use`, `hide_rod_bobber`, `pick_margin`, `legacy_sneak_height`,
+`clientside_entities`, `sprint_item_use`, `sprint_sneak` (bit 0 means all). Its hello lists nothing, so all nine are
+assumed.
 
-| Capability | Kind | What the server does until then |
-|---|---|---|
-| `swim_pose_off` | switch | 26.4+: the swimmable tag. Older: a FOOD or BLINDNESS sprint gate |
-| `crawl_pose_off` | switch | `restrictMovement` reverts squeeze-to-fit moves |
-| `glide_pose_off` | switch | pose forced back to standing |
-| `legacy_fluids` | switch | `restrictSwimSpeed` dampens the swim sprint; vertical swim speed stays modern |
-| `glide_off` | switch | `glider` stripped from the item view |
-| `legacy_flight` | switch | nothing |
-| `offhand_off` | switch | F-swap and offhand clicks cancelled |
-| `auto_sneak_off` | switch | nothing |
-| `legacy_momentum` | switch | nothing |
-| `entity_push_off` | switch | the shared no-push team |
-| `legacy_placement` | switch | `CompatPlacement` refuses air placements; the same-tick refill stays |
-| `bed_bounce_off` | switch | nothing |
-| `honey_off` | switch | nothing |
-| `bubble_column_off` | switch | nothing |
-| `velocity_shorts` | wire | lossy LpVec3 velocity |
-| `impact_particles` | trait | real particle packets on impact |
+It also draws 1.8 animations, offered as the `legacy_animations` trait. Those follow the player's own Animatium
+settings: the server cannot force them, and it has no throw-swing suppression, so an Animatium player sees the modern
+throw swing (the reskin is skipped for them to keep its item animations right).
+
+The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Polyp no longer reads it.
+
+## What ours must do
+
+"Wired" means Polyp already asks for it and steps its own fallback aside once the mod acks it.
+
+| Capability | Kind | What the server does meanwhile | Wired |
+|---|---|---|---|
+| `swim_pose_off` | switch | 26.4+: the swimmable tag. Older: a FOOD or BLINDNESS sprint gate | yes |
+| `legacy_fluids` | switch | `restrictSwimSpeed` dampens the swim sprint; vertical swim speed stays modern | yes |
+| `crawl_pose_off` | switch | `restrictMovement` reverts squeeze-to-fit moves | yes |
+| `glide_pose_off` | switch | pose forced back to standing | yes |
+| `glide_off` | switch | `glider` stripped from the item view | yes |
+| `legacy_flight` | switch | nothing | yes |
+| `offhand_off` | switch | F-swap and offhand clicks cancelled | yes |
+| `auto_sneak_off` | switch | nothing | yes |
+| `legacy_momentum` | switch | nothing | yes |
+| `bed_bounce_off` | switch | nothing | yes |
+| `honey_off` | switch | nothing | yes |
+| `bubble_column_off` | switch | nothing | yes |
+| `entity_push_off` | switch | the shared no-push team | yes |
+| `legacy_placement` | switch | `CompatPlacement` refuses air placements; the same-tick refill stays | yes |
+| `throw_swing_off` | switch | a non-usable reskin of the item (1.21.2+); nothing for Animatium players | yes |
+| `sprint_off` | switch | the `suppressSprint` FOOD or BLINDNESS gate | yes |
+| `hud_bars_off` | switch | nothing on a modern client (a 1.8 client is told game mode -1) | yes |
+| `velocity_shorts` | wire | lossy LpVec3 velocity | yes |
+| `impact_particles` | trait | particle packets on impact | yes |
+| `legacy_hook_physics` | switch | a dense velocity escort while the hook is in water | no |
+| `server_crits` | switch | nothing: the client predicts vanilla crits whatever the server's rule | no |
+| `legacy_sounds` | switch | nothing: a modern client predicts sounds 1.8 never made (buckets) | no |
+| `zero_counts` | trait | the stack shows as a lone icon | no |
+| `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5; nothing before | no |
 
 The server's own checks stay on whatever the mod does: a capability replaces a presentation trick, never a check.
 
-## Protocol sketch
+To stand alone it should also offer Animatium's nine. Ours outranks Animatium for any capability both offer.
 
-- `polyp:hello`, client to server: protocol version, the capability ids it offers, and the mods installed beside it
-  (`animatium@4.5`).
-- `polyp:want`, server to client: a sequence number, then capability ids with parameters (the swim factor, a hitbox
-  margin), where Animatium only has on and off.
-- `polyp:ack`, client to server: the sequence number and what it applied.
+The fork also changed two visuals that are player settings, not server switches: an instant crouch camera and the
+equip animation on item use.
 
-String ids, so nothing is renumbered. A wire capability switches over on the ack.
+## Protocol
+
+All built in `PolypMod`. Plugin channels; the server announces `polyp:hello` and `polyp:ack` in `minecraft:register`
+on first spawn, so Fabric's `canSend` lets the client send.
+
+- `polyp:hello`, client to server, on play join: `String` mod version, `VarInt` protocol (1), `List<String>`
+  capability ids it offers, `VarInt` count then `(String id, String version)` of other mods installed beside it.
+  Unknown ids are skipped, so a newer mod still talks to an older server.
+- `polyp:want`, server to client, on the hello and on every change: `VarInt` seq, `VarInt` count, then per capability
+  its `String` id and `VarInt` count of `(String key, Double value)` parameters (none sent yet). It is the whole set:
+  anything left out the mod must stop doing.
+- `polyp:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied. A stale seq is ignored.
+
+A capability counts as handed over only once acked: until then the server keeps its own lever. A dropped one stops
+counting at once. A trait needs no ack.
+
+`velocity_shorts`: once acked, every `SET_ENTITY_MOTION` arrives as `VarInt` entity id and three `Short`s in 1.8
+units (`LegacyShortVelocity`), never the LpVec3 form.
+
+Open: a clean switchover for a wire capability. The server rewrites velocity on the write thread once the ack lands,
+so a packet queued before it can go out as shorts ahead of anything that tells the client to switch. It needs a stream
+marker the write path itself flips on, settled when the mod is built.
+
+The mod clears everything on disconnect.
 
 ## Beside Animatium
 
-Each capability goes to one mod. `ClientMod.priority(capability)` ranks per capability, and a profile's `modOrder`
-overrides it per capability. The hello's list of co-installed mods lets ours refuse or warn where both patch the same
-client code unasked.
+Each capability goes to one mod. `ClientMod.priority(capability)` ranks per capability (ours 10, Animatium 0), and a
+profile's `modOrder` overrides it per capability. The hello's list of co-installed mods lets ours refuse or warn where
+both patch the same client code unasked.

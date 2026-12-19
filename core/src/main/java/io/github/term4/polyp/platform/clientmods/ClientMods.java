@@ -52,6 +52,12 @@ public final class ClientMods {
 
     private void onMessage(ClientMod mod, Player player, String channel, byte[] data) {
         if (!(player instanceof PolypPlayer op)) return;
+        ModSession current = op.compat().mods().session(mod.id());
+        if (current != null && current.receive(channel, data)) {
+            op.compat().deferralsChanged();
+            if (debug.test(player)) say(player, mod.id() + ": applied " + op.compat().mods());
+            return;
+        }
         ModSession session = mod.handshake(player, channel, data);
         if (session == null) return;
         op.compat().mods().attach(session);

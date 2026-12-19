@@ -59,6 +59,21 @@ public final class Capability {
     public static final Capability VELOCITY_SHORTS = register("velocity_shorts", Kind.WIRE);
     /** Predicts projectile impact particles itself, as a 1.8 client does. */
     public static final Capability IMPACT_PARTICLES = register("impact_particles", Kind.TRAIT);
+    /** No arm swing on a throw, with the real item in hand. */
+    public static final Capability THROW_SWING_OFF = register("throw_swing_off", Kind.SWITCH);
+    public static final Capability SPRINT_OFF = register("sprint_off", Kind.SWITCH);
+    /** Health, hunger and armor bars hidden in survival: what game mode -1 does to a 1.8 client. */
+    public static final Capability HUD_BARS_OFF = register("hud_bars_off", Kind.SWITCH);
+    /** 1.8 fishing hook buoyancy, predicted. */
+    public static final Capability LEGACY_HOOK_PHYSICS = register("legacy_hook_physics", Kind.SWITCH);
+    /** Its own crits are not predicted: the server's crit rule decides. */
+    public static final Capability SERVER_CRITS = register("server_crits", Kind.SWITCH);
+    /** Silent where 1.8 was: the sounds a modern client predicts that 1.8 never made (buckets). */
+    public static final Capability LEGACY_SOUNDS = register("legacy_sounds", Kind.SWITCH);
+    /** Draws a 0 on a stack carrying {@code viabridge:legacy_count} 0. */
+    public static final Capability ZERO_COUNTS = register("zero_counts", Kind.TRAIT);
+    /** The sword block pose for clients without {@code blocks_attacks} (before 1.21.5). */
+    public static final Capability SWORD_BLOCK_POSE = register("sword_block_pose", Kind.SWITCH);
 
     private final String id;
     private final Kind kind;

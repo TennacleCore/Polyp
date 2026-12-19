@@ -19,4 +19,10 @@ public interface ModSession {
 
     /** The whole set this mod should apply; anything left out it must not. */
     void send(@NotNull Player player, @NotNull Set<Capability> on);
+
+    /** Whether the client applies {@code capability} yet; a mod that confirms what it applied answers from that. */
+    default boolean applied(@NotNull Capability capability) { return true; }
+
+    /** A later message on one of the mod's channels; true when it changed what {@link #applied} answers. */
+    default boolean receive(@NotNull String channel, byte @NotNull [] data) { return false; }
 }

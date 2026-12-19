@@ -45,6 +45,9 @@ public final class CompatConfig {
             Lever.NATIVE, Lever.mod(Capability.SWIM_POSE_OFF), SWIMMABLE_TAG, SWIM_GATE);
     /** Hold a {@link SprintGate} shut always: no sprinting, on any client. Never creative/spectator; wins over {@link #suppressSwim}. */
     public final @Nullable FieldValue<CompatContext, SprintGate> suppressSprint;
+    public static final Lever SPRINT_GATE = Lever.server("sprint_gate");
+    public static final Effect NO_SPRINT = Effect.of("no_sprint", s -> s.resolve(CompatConfig::suppressSprint) != null,
+            Lever.mod(Capability.SPRINT_OFF), SPRINT_GATE);
     /**
      * Effect duration of the {@link SprintGate#BLINDNESS} refresh, re-sent every tick; {@code null} = 60. The client's
      * fog saturates at 20 ticks - below that it sits in the fade region and the per-tick refresh makes it strobe.
@@ -110,7 +113,7 @@ public final class CompatConfig {
     public static final Lever THROW_RESKIN = Lever.server("throw_reskin");
     /** A legacy_animations mod keys its animations off the real item, so it gets no reskin. */
     public static final Effect THROW_SWING_OFF = Effect.knob("throw_swing_off", CompatConfig::suppressThrowSwing,
-            Lever.NATIVE, Lever.mod(Capability.LEGACY_ANIMATIONS), THROW_RESKIN);
+            Lever.NATIVE, Lever.mod(Capability.THROW_SWING_OFF), Lever.mod(Capability.LEGACY_ANIMATIONS), THROW_RESKIN);
     /** Server-side ray fill for a modern client's bare-fist swings: {@link #attackHitboxMargin} only rides items, so an empty hand still picks with margin 0. */
     public final @Nullable FieldValue<CompatContext, Boolean> fistRayHits;
     /** {@code blocks_attacks} stamped on swords in a modern client's VIEW, so a right-click hold shows the native block animation; the server's blocking system stays damage-authoritative. */

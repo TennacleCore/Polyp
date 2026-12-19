@@ -19,20 +19,36 @@ import org.jetbrains.annotations.NotNull;
 public final class SpectatorHud {
 
     private static final Tag<Boolean> HIDDEN = Tag.Transient("polyp:hud-hidden");
+    private static final Tag<Boolean> WANTED = Tag.Transient("polyp:hud-bars-off");
     private static final float LEGACY_NOT_SET = -1f;
 
     private SpectatorHud() {}
 
     public static void hide(@NotNull Player player) {
-        if (!legacy(player)) return; // no modern lever keeps the survival inventory AND drops the bars
+        player.setTag(WANTED, true);
+        if (!legacy(player)) {
+            // no vanilla modern lever keeps the survival inventory AND drops the bars
+            Polyp.getInstance().clientMods().apply(player);
+            return;
+        }
         player.setTag(HIDDEN, true);
         player.sendPacket(spoof(player));
     }
 
     public static void show(@NotNull Player player) {
-        if (!hidden(player)) return;
-        player.removeTag(HIDDEN);
-        player.sendPacket(new ChangeGameStatePacket(ChangeGameStatePacket.Reason.CHANGE_GAMEMODE, player.getGameMode().ordinal()));
+        boolean wanted = wanted(player);
+        player.removeTag(WANTED);
+        if (hidden(player)) {
+            player.removeTag(HIDDEN);
+            player.sendPacket(new ChangeGameStatePacket(ChangeGameStatePacket.Reason.CHANGE_GAMEMODE, player.getGameMode().ordinal()));
+        } else if (wanted) {
+            Polyp.getInstance().clientMods().apply(player);
+        }
+    }
+
+    /** Asked to hide, on any client; a mod's {@code hud_bars_off} serves a modern one. */
+    public static boolean wanted(@NotNull Player player) {
+        return Boolean.TRUE.equals(player.getTag(WANTED));
     }
 
     public static boolean hidden(@NotNull Player player) {

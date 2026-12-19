@@ -37,7 +37,16 @@ public final class ClientModState {
     /** In handshake order. */
     public @NotNull List<ModSession> sessions() { return sessions; }
 
-    public boolean defers(@NotNull Capability capability) { return providers.containsKey(capability); }
+    /** Given to a mod, and applied by it. */
+    public boolean defers(@NotNull Capability capability) {
+        ModSession s = providers.get(capability);
+        return s != null && s.applied(capability);
+    }
+
+    public @Nullable ModSession session(@NotNull String modId) {
+        for (ModSession s : sessions) if (s.mod().id().equals(modId)) return s;
+        return null;
+    }
 
     public @Nullable ModSession provider(@NotNull Capability capability) { return providers.get(capability); }
 
