@@ -55,7 +55,7 @@ dependencies {
     api(project(":world"))
     compileOnly(project(":codegen"))
     annotationProcessor(project(":codegen"))
-    val minestomVersion = "2026.12.14a-26.4"
+    val minestomVersion = "2026.12.17a-26.4.1"
     val slf4jVersion = "2.0.18"
     val junitVersion = "6.1.3"
 

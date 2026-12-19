@@ -14,12 +14,11 @@ import net.kyori.adventure.text.Component;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
-import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.listener.common.KeepAliveListener;
 import net.minestom.server.network.ConnectionState;
 import net.minestom.server.network.packet.client.common.ClientKeepAlivePacket;
-import net.minestom.server.network.packet.client.play.ClientAnimationPacket;
+import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.play.DamageEventPacket;
 import net.minestom.server.network.packet.server.play.EntityPositionPacket;
@@ -64,7 +63,7 @@ class PacketDelayTest extends HeadlessServerTest {
     }
 
     private static void speak(FakePlayer p) {
-        p.player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
+        p.player.addPacketToQueue(new ClientPunchPacket());
     }
 
     private static void health(FakePlayer p, float health) {
@@ -175,7 +174,7 @@ class PacketDelayTest extends HeadlessServerTest {
             speak(p);
             p.sent.clear();
             assertFalse(mover.player.hasPredictableViewers(), "kept off Minestom's batch");
-            mover.player.sendPacketToViewers(new EntityPositionPacket(mover.player.getEntityId(), (short) 1, (short) 0, (short) 0, true));
+            mover.player.sendPacketToViewers(new EntityPositionPacket(mover.player.getEntityId(), new net.minestom.server.network.packet.server.play.data.VecDelta.Linear((short) 1, (short) 0, (short) 0), true));
             assertTrue(p.sent(EntityPositionPacket.class).isEmpty());
             speak(p);
             assertEquals(1, p.sent(EntityPositionPacket.class).size());

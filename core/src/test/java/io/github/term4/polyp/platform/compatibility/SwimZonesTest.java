@@ -100,7 +100,7 @@ class SwimZonesTest extends HeadlessServerTest {
 
             zone = SwimZones.add(world, new Vec(630, 50, 970), new Vec(650, 80, 980), true);
             CompatSprint.tick(op);
-            assertArrayEquals(new int[]{Fluid.FLOWING_WATER.id(), Fluid.WATER.id()},
+            assertArrayEquals(new int[]{Fluid.WATER.id()},
                     swimmable(fp.sent(TagsPacket.class).getLast()));
             op.setPose(EntityPose.SWIMMING);
             assertEquals(EntityPose.SWIMMING, op.getPose(), "a swimmable zone lets the pose stand");

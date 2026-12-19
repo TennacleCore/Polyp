@@ -3,7 +3,7 @@ package io.github.term4.polyp.platform.compatibility;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
 import net.minestom.server.MinecraftServer;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.network.ConnectionState;
 import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.network.packet.server.SendablePacket;
@@ -32,7 +32,7 @@ public final class LegacyShortVelocity {
         ServerPacket p = SendablePacket.extractServerPacket(ConnectionState.PLAY, packet);
         if (!(p instanceof EntityVelocityPacket vel)) return packet;
         // b/t on the packet, b/s for wireShorts; clamped at the 1.8 cap, like Via
-        short[] s = LegacyVelocity.wireShorts(vel.velocity().mul(ServerFlag.SERVER_TICKS_PER_SECOND), LegacyVelocity.DEFAULT_CAP);
+        short[] s = LegacyVelocity.wireShorts(vel.velocity().mul(ServerProperties.SERVER_TICKS_PER_SECOND.get()), LegacyVelocity.DEFAULT_CAP);
         return new PluginMessagePacket(channel, payload(vel.entityId(), s[0], s[1], s[2]));
     }
 

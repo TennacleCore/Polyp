@@ -76,7 +76,7 @@ class CompatSetbackTest extends HeadlessServerTest {
             p = FakePlayer.connect(instance, new Pos(0.5, 65, 0.5), name);
             polyp.clientInfo().setProtocol(p.player, 47);
             p.player.teleport(path.getFirst().pos()).join();
-            send(p, new ClientTeleportConfirmPacket(p.player.getLastSentTeleportId()));
+            send(p, new ClientTeleportConfirmPacket(p.player.getLastSentTeleportId(), p.player.getPosition()));
             if (dug) instance.setBlock(at, Block.WHITE_TERRACOTTA);
             if (dug && !stands) {
                 finishDig(p, at);

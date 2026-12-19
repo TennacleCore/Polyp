@@ -468,7 +468,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     @Override
-    public void sendPackets(@NotNull Collection<SendablePacket> packets) {
+    public void sendPackets(@NotNull Collection<? extends SendablePacket> packets) {
         outbox.release();
         super.sendPackets(packets);
     }

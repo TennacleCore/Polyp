@@ -3,7 +3,7 @@ package io.github.term4.polyp.platform.player;
 import io.github.term4.polyp.config.FieldFns;
 import io.github.term4.polyp.config.KeySet;
 import net.kyori.adventure.key.Key;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.network.packet.server.ServerPacket;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -104,7 +104,7 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
     }
 
     long timeoutNanos() {
-        return endsWithTick() ? TimeUnit.SECONDS.toNanos(1) / ServerFlag.SERVER_TICKS_PER_SECOND
+        return endsWithTick() ? TimeUnit.SECONDS.toNanos(1) / ServerProperties.SERVER_TICKS_PER_SECOND.get()
                 : TimeUnit.MILLISECONDS.toNanos(timeoutMs);
     }
 

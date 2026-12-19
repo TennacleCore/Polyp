@@ -8,7 +8,7 @@ import io.github.term4.polyp.testsupport.CapturingConnection;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.testsupport.TestMods;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.network.ConnectionState;
 import net.minestom.server.network.NetworkBuffer;
@@ -52,7 +52,7 @@ class VelocityShortsTest extends HeadlessServerTest {
         NetworkBuffer buf = NetworkBuffer.wrap(shorts.data(), 0, shorts.data().length);
         assertEquals(entityId, buf.read(NetworkBuffer.VAR_INT));
         short[] sent = { buf.read(NetworkBuffer.SHORT), buf.read(NetworkBuffer.SHORT), buf.read(NetworkBuffer.SHORT) };
-        assertArrayEquals(LegacyVelocity.wireShorts(VELOCITY_BT.mul(ServerFlag.SERVER_TICKS_PER_SECOND)), sent);
+        assertArrayEquals(LegacyVelocity.wireShorts(VELOCITY_BT.mul(ServerProperties.SERVER_TICKS_PER_SECOND.get())), sent);
         assertEquals(0, buf.readableBytes());
     }
 

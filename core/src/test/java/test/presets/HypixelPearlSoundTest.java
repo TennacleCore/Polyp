@@ -37,8 +37,7 @@ class HypixelPearlSoundTest extends HeadlessServerTest {
         Fx.play(polyp.services(), Fx.PEARL_TELEPORT,
                 FxContext.at(MechanicsWorld.of(thrower.player), landing, thrower.player));
         // Hypixel's packets wait for the client to speak
-        far.player.addPacketToQueue(new net.minestom.server.network.packet.client.play.ClientAnimationPacket(
-                net.minestom.server.entity.PlayerHand.MAIN));
+        far.player.addPacketToQueue(new net.minestom.server.network.packet.client.play.ClientPunchPacket());
         return soundFor(far);
     }
 

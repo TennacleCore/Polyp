@@ -33,6 +33,9 @@ class CompatSprintTest extends HeadlessServerTest {
     private static final CompatConfig FOOD = CompatConfig.builder().suppressSwim(SprintGate.FOOD).build();
     private static final CompatConfig BLINDNESS = CompatConfig.builder().suppressSwim(SprintGate.BLINDNESS).build();
 
+    /** Before the swimmable tag, so water rides the sprint gate. */
+    private static final int OLDER = ClientVersion.SWIMMABLE_TAG_PROTOCOL - 1;
+
     // two cells of water at x 0, the swim pose's depth; one at x 4, a wade
     private static void pool(int z) {
         instance.setBlock(0, 64, z, Block.WATER);
@@ -46,6 +49,7 @@ class CompatSprintTest extends HeadlessServerTest {
         pool(832);
         FakePlayer fp = FakePlayer.connect(instance, DEEP, "SprintGate");
         PolypPlayer op = (PolypPlayer) fp.player;
+        polyp.clientInfo().setProtocol(op, OLDER);
         try {
             op.compat().apply(FOOD, op);
 
@@ -121,13 +125,14 @@ class CompatSprintTest extends HeadlessServerTest {
         pool(848);
         FakePlayer fp = FakePlayer.connect(instance, new Pos(0.5, 64, 848.5), "SprintExempt");
         PolypPlayer op = (PolypPlayer) fp.player;
+        polyp.clientInfo().setProtocol(op, OLDER);
         try {
             op.compat().apply(FOOD, op);
 
             polyp.clientInfo().setProtocol(op, 47);
             CompatSprint.tick(op);
             assertNull(op.compat().sprintGate(), "1.8 clients can't swim-pose");
-            polyp.clientInfo().setProtocol(op, ClientVersion.UNKNOWN_PROTOCOL);
+            polyp.clientInfo().setProtocol(op, OLDER);
 
             TestMods.defer(op.compat(), Capability.SWIM_POSE_OFF);
             CompatSprint.tick(op);
@@ -158,6 +163,7 @@ class CompatSprintTest extends HeadlessServerTest {
         Block floor = instance.getBlock(4, 63, 864);
         FakePlayer fp = FakePlayer.connect(instance, new Pos(4.5, 64, 864.5), "SprintWade");
         PolypPlayer op = (PolypPlayer) fp.player;
+        polyp.clientInfo().setProtocol(op, OLDER);
         try {
             op.compat().apply(FOOD, op);
             fp.sent.clear();
@@ -197,7 +203,7 @@ class CompatSprintTest extends HeadlessServerTest {
             polyp.clientInfo().setProtocol(op, 47);
             CompatSprint.tick(op);
             assertEquals(SprintGate.FOOD, op.compat().sprintGate(), "1.8 has the food gate too");
-            polyp.clientInfo().setProtocol(op, ClientVersion.UNKNOWN_PROTOCOL);
+            polyp.clientInfo().setProtocol(op, OLDER);
 
             TestMods.defer(op.compat(), Capability.SWIM_POSE_OFF);
             CompatSprint.tick(op);

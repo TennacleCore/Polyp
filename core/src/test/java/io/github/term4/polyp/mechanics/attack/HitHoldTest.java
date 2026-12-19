@@ -137,7 +137,7 @@ class HitHoldTest extends HeadlessServerTest {
     void anyPacketReleasesIt() throws InterruptedException {
         Duo d = hit(PacketDelay.NEXT_PACKET, "AnyIn");
         try {
-            d.victim().player.addPacketToQueue(new ClientAnimationPacket(PlayerHand.MAIN));
+            d.victim().player.addPacketToQueue(new ClientPunchPacket());
             assertFalse(d.held());
         } finally {
             d.remove();
