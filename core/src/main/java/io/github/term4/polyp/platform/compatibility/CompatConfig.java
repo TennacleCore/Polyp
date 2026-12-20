@@ -228,6 +228,17 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> legacyItemUse;
     public static final Effect LEGACY_ITEM_USE = Effect.knob("legacy_item_use", CompatConfig::legacyItemUse,
             Lever.NATIVE, Lever.mod(Capability.LEGACY_ITEM_USE));
+    public final @Nullable FieldValue<CompatContext, Boolean> suppressDropSwing;
+    public static final Effect DROP_SWING_OFF = Effect.knob("drop_swing_off", CompatConfig::suppressDropSwing,
+            Lever.NATIVE, Lever.mod(Capability.DROP_SWING_OFF));
+    /** A right click on an entity; lighting a creeper still swings. */
+    public final @Nullable FieldValue<CompatContext, Boolean> suppressEntityUseSwing;
+    public static final Effect ENTITY_USE_SWING_OFF = Effect.knob("entity_use_swing_off", CompatConfig::suppressEntityUseSwing,
+            Lever.NATIVE, Lever.mod(Capability.ENTITY_USE_SWING_OFF));
+    /** 1.8 does not predict its drop. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldDrop;
+    public static final Effect LEGACY_DROP = Effect.knob("legacy_drop", CompatConfig::oldDrop,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_DROP));
     /** Byte-exact 1.8 velocity (3 shorts) for clients advertising {@code velocity_shorts}; never sent to clients without the decoder. */
     public final @Nullable FieldValue<CompatContext, Boolean> nativeShortVelocity;
     public static final Effect VELOCITY_SHORTS = Effect.knob("velocity_shorts", CompatConfig::nativeShortVelocity,
@@ -294,6 +305,9 @@ public final class CompatConfig {
         removeUseCooldowns = b.removeUseCooldowns;
         legacyAttack = b.legacyAttack;
         legacyItemUse = b.legacyItemUse;
+        suppressDropSwing = b.suppressDropSwing;
+        suppressEntityUseSwing = b.suppressEntityUseSwing;
+        oldDrop = b.oldDrop;
         nativeShortVelocity = b.nativeShortVelocity;
         modCapabilities = b.modCapabilities;
         modOrder = b.modOrder;
@@ -361,6 +375,9 @@ public final class CompatConfig {
     public @Nullable Boolean disableEntityPush(CompatContext ctx) { return FieldValue.resolve(disableEntityPush, ctx); }
     public @Nullable Boolean legacyAttack(CompatContext ctx) { return FieldValue.resolve(legacyAttack, ctx); }
     public @Nullable Boolean legacyItemUse(CompatContext ctx) { return FieldValue.resolve(legacyItemUse, ctx); }
+    public @Nullable Boolean suppressDropSwing(CompatContext ctx) { return FieldValue.resolve(suppressDropSwing, ctx); }
+    public @Nullable Boolean suppressEntityUseSwing(CompatContext ctx) { return FieldValue.resolve(suppressEntityUseSwing, ctx); }
+    public @Nullable Boolean oldDrop(CompatContext ctx) { return FieldValue.resolve(oldDrop, ctx); }
     public @Nullable Boolean nativeShortVelocity(CompatContext ctx) { return FieldValue.resolve(nativeShortVelocity, ctx); }
     public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }
     public @Nullable Map<Capability, List<String>> modOrder(CompatContext ctx) { return FieldValue.resolve(modOrder, ctx); }

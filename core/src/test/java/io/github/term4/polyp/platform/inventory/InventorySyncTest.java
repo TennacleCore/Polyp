@@ -422,6 +422,23 @@ class InventorySyncTest extends HeadlessServerTest {
     }
 
     @Test
+    void aModWithOldDropsIsToldWhatIsLeft() {
+        FakePlayer p = join("SyncDropMod", MODERN);
+        try {
+            TestMods.defer(((PolypPlayer) p.player).compat(), Capability.LEGACY_DROP);
+            give(p, 0, ItemStack.of(Material.STONE, 5));
+            p.sent.clear();
+            feed(p, drop());
+            sync(p).broadcast();
+            List<SetSlotPacket> slots = p.sent(SetSlotPacket.class);
+            assertEquals(1, slots.size());
+            assertEquals(4, slots.getFirst().itemStack().amount());
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    @Test
     void modernRecountKeepsTheEat() {
         FakePlayer p = join("SyncKeepNew", MODERN);
         try {

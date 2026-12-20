@@ -26,6 +26,7 @@ import net.minestom.server.network.packet.client.common.ClientPongPacket;
 import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionStatusPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
+import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.network.packet.server.play.ChangeGameStatePacket;
 import net.minestom.server.network.packet.server.play.DamageEventPacket;
@@ -126,8 +127,7 @@ class HitHoldTest extends HeadlessServerTest {
     void aStillAttackerStillHearsIt() throws InterruptedException {
         Duo d = hit(PacketDelay.NEXT_PACKET, "StillA");
         try {
-            lateTick(d.attacker());
-            assertFalse(d.attacker().sent(SoundEffectPacket.class).isEmpty());
+            assertTrue(timesOut(d.attacker(), SoundEffectPacket.class));
         } finally {
             d.remove();
         }
@@ -160,11 +160,8 @@ class HitHoldTest extends HeadlessServerTest {
     void theCutoffBeatsTheTick() throws InterruptedException {
         Duo d = hit(PacketDelay.NEXT_PACKET, "Cut");
         try {
-            long start = System.nanoTime();
             assertTrue(d.held());
-            // no sleep: Windows rounds short sleeps to 15.6 ms
-            while (d.held() && System.nanoTime() - start < 500_000_000L) Thread.onSpinWait();
-            assertFalse(d.held(), "out without a tick");
+            assertTrue(timesOut(d.victim(), EntityVelocityPacket.class), "out without a tick");
         } finally {
             d.remove();
         }
@@ -175,8 +172,8 @@ class HitHoldTest extends HeadlessServerTest {
         Duo d = hit(PacketDelay.NEXT_PACKET, "Still");
         try {
             assertTrue(d.held());
-            lateTick(d.victim());
-            assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size(), "the next tick at most");
+            assertTrue(timesOut(d.victim(), EntityVelocityPacket.class));
+            assertEquals(1, d.victim().sent(EntityVelocityPacket.class).size());
         } finally {
             d.remove();
         }
@@ -339,9 +336,12 @@ class HitHoldTest extends HeadlessServerTest {
         }
     }
 
-    private static void lateTick(FakePlayer p) throws InterruptedException {
-        Thread.sleep(45);
-        p.player.scheduler().processTick();
+    /** A timer thread lets it go, as late as a busy machine wakes it. */
+    private static boolean timesOut(FakePlayer p, Class<? extends ServerPacket> held) {
+        long start = System.nanoTime();
+        // no sleep: Windows rounds short sleeps to 15.6 ms
+        while (p.sent(held).isEmpty() && System.nanoTime() - start < 500_000_000L) Thread.onSpinWait();
+        return !p.sent(held).isEmpty();
     }
 
     private static int indexOf(FakePlayer p, Class<?> type) {

@@ -201,8 +201,9 @@ and add the entity's own movement. 26.3 and 26.4.1 replaced all of it with queue
 | Rule | What it matches |
 |---|---|
 | `legacy_placement` | No placing against a block that was just broken. Whoever is in the way, the player too, is checked by 1.8.9's boxes before anything is sent, and a refused click uses the item instead |
-| `drop_swing_off` (new) | Dropping an item swings nothing, and the item leaves the hand when the server says so |
-| `entity_use_swing_off` (new) | Right-clicking an entity does not swing |
+| `drop_swing_off` | Dropping an item swings nothing |
+| `legacy_drop` | A dropped item leaves the hand when the server says so |
+| `entity_use_swing_off` | Right-clicking an entity does not swing, except to light a creeper with flint and steel |
 | `offhand_off` | No offhand: key, slot and clicks |
 | `throw_swing_off` | No arm swing on a throw |
 | `legacy_hook_physics` | The whole flight of a fishing hook: air, walls, water and the server's moves |
@@ -317,7 +318,7 @@ The hello names only mods we know clash with a rule, not everything installed.
 
 ## Order
 
-Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook and `legacy_item_use`.
+Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item_use` and the swings.
 
 1. **Connection and combat.** The link, `velocity_shorts`, `pick_margin`, `legacy_sneak_height`, `legacy_attack`, the
    sprint rules. Small hooks, felt at once.
@@ -328,7 +329,7 @@ Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook and `legacy_i
 
 ## What Polyp needs
 
-- The new capabilities: `legacy_interpolation`, `explosion_push`, `drop_swing_off`, `entity_use_swing_off`.
+- The new capabilities: `legacy_interpolation`, `explosion_push`.
 - To ask for `server_crits` and `zero_counts`, and to forget a mod's session on a return to configuration.
 
 ## Licenses

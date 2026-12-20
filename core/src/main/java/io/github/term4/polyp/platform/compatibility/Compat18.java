@@ -33,6 +33,9 @@ public final class Compat18 {
                 .oldPlacement(true)        // our mod: no same-tick break+place refill, body checked by 1.8's boxes
                 .legacyAttack(true)        // our mod: swing before the attack, Knockback slowdown
                 .legacyItemUse(true)       // our mod: a new stack in the hand ends a use, the server's flag does not
+                .suppressDropSwing(true)   // our mod
+                .suppressEntityUseSwing(true) // our mod
+                .oldDrop(true)             // our mod: the item leaves the hand when the server says so
                 .nativeShortVelocity(true) // our mod: gated on the advertised decoder
                 .removeAttackCooldown(true) // server-side, any client
                 .suppressThrowSwing(true)  // modern only: 1.8 doesn't swing on use
@@ -87,6 +90,9 @@ public final class Compat18 {
                 .hookPredictionEscort(false)
                 .legacyAttack(false)
                 .legacyItemUse(false)
+                .suppressDropSwing(false)
+                .suppressEntityUseSwing(false)
+                .oldDrop(false)
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)
                 .suppressThrowSwing(false)

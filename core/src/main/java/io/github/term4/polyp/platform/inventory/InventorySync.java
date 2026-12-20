@@ -430,7 +430,7 @@ public final class InventorySync {
     void dropped(boolean wholeStack) {
         synchronized (this) {
             int held = player.getHeldSlot();
-            if (protocol() < PREDICTS_DROPS_PROTOCOL) {
+            if (protocol() < PREDICTS_DROPS_PROTOCOL || Polyp.getInstance().clientInfo().has(player, ClientFact.LEGACY_DROP)) {
                 forgetPlayerSlot(held);
                 return;
             }

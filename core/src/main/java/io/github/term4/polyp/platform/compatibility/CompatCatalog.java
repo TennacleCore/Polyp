@@ -41,6 +41,9 @@ public final class CompatCatalog {
         add("disableElytraFlight", ClientRange.MODERN, "the glider strip; a 1.8 client cannot glide");
         add("legacyAttack", ClientRange.MODERN, "a modern client attacks before it swings, and ignores a Knockback sword's slowdown");
         add("legacyItemUse", ClientRange.MODERN, "a modern client keeps its use while the item stays the same, and ends it when the server says so");
+        add("suppressDropSwing", ClientRange.MODERN, "1.8 sends a drop without a swing");
+        add("suppressEntityUseSwing", ClientRange.MODERN, "1.8 right-clicks an entity without a swing");
+        add("oldDrop", ClientRange.MODERN, "a modern client takes a dropped item out of its own hand");
         add("removeUseCooldowns", ClientRange.MODERN, "strips the cooldown a modern client gives itself; 1.8 has none");
         add("blockPlaceReach", ClientRange.MODERN, "only a modern survival client can sneak-bridge past 1.8 reach");
         add("legacySelfPlace", ClientRange.LEGACY, "stairs into a legacy placer's own body, as on Paper; nothing else lands there");

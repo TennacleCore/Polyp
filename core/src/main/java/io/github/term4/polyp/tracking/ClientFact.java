@@ -21,6 +21,8 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact LEGACY_PLACEMENT = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_PLACEMENT);
     /** Ends its use when the stack in use is sent again, and at no flag of the server's. */
     public static final ClientFact LEGACY_ITEM_USE = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_ITEM_USE);
+    /** Keeps a dropped item in the hand until the server takes it. */
+    public static final ClientFact LEGACY_DROP = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_DROP);
     /** Collides with 1.8's block shapes. */
     public static final ClientFact LEGACY_SHAPES = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_BLOCKS);
     /** Stays upright in a low space; and swimming; and gliding. */

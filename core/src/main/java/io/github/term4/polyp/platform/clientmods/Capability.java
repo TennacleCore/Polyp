@@ -70,6 +70,11 @@ public final class Capability {
     public static final Capability SERVER_CRITS = register("server_crits", Kind.SWITCH);
     /** Swings, then attacks, and a Knockback sword slows its holder without a sprint. */
     public static final Capability LEGACY_ATTACK = register("legacy_attack", Kind.SWITCH);
+    public static final Capability DROP_SWING_OFF = register("drop_swing_off", Kind.SWITCH);
+    /** A right click on an entity; lighting a creeper still swings. */
+    public static final Capability ENTITY_USE_SWING_OFF = register("entity_use_swing_off", Kind.SWITCH);
+    /** A dropped item leaves the hand when the server says so. */
+    public static final Capability LEGACY_DROP = register("legacy_drop", Kind.SWITCH);
     /** Any rewrite of the stack in use ends the use, and the server's flag about it is ignored. */
     public static final Capability LEGACY_ITEM_USE = register("legacy_item_use", Kind.SWITCH);
     /** Steps the keys as 1.8: sneaking and item use slow by {@code sneak} and {@code item_use}. */
