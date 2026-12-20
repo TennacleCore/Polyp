@@ -32,6 +32,7 @@ public final class Compat18 {
                 .disableEntityPush(true)   // all clients: the shared no-push collision team; disable if the app runs its own teams
                 .oldPlacement(true)        // our mod: no same-tick break+place refill, body checked by 1.8's boxes
                 .legacyAttack(true)        // our mod: swing before the attack, Knockback slowdown
+                .legacyItemUse(true)       // our mod: a new stack in the hand ends a use, the server's flag does not
                 .nativeShortVelocity(true) // our mod: gated on the advertised decoder
                 .removeAttackCooldown(true) // server-side, any client
                 .suppressThrowSwing(true)  // modern only: 1.8 doesn't swing on use
@@ -85,6 +86,7 @@ public final class Compat18 {
                 .legacySelfPlace(true) // legacy-native mechanic, not a modern-client knob: off keeps 1.8 placement
                 .hookPredictionEscort(false)
                 .legacyAttack(false)
+                .legacyItemUse(false)
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)
                 .suppressThrowSwing(false)

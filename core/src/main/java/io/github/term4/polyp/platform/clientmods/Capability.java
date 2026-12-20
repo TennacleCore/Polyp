@@ -70,6 +70,8 @@ public final class Capability {
     public static final Capability SERVER_CRITS = register("server_crits", Kind.SWITCH);
     /** Swings, then attacks, and a Knockback sword slows its holder without a sprint. */
     public static final Capability LEGACY_ATTACK = register("legacy_attack", Kind.SWITCH);
+    /** Any rewrite of the stack in use ends the use, and the server's flag about it is ignored. */
+    public static final Capability LEGACY_ITEM_USE = register("legacy_item_use", Kind.SWITCH);
     /** Steps the keys as 1.8: sneaking and item use slow by {@code sneak} and {@code item_use}. */
     public static final Capability LEGACY_INPUT = register("legacy_input", Kind.SWITCH);
     /** Only a wall or letting go ends a sprint, and any wall does. */

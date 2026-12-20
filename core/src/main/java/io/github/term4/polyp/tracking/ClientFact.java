@@ -19,6 +19,8 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact LEGACY_SNEAK_EYE = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_SNEAK_HEIGHT);
     /** Checks a block against itself before it sends the placement; one a modern client would refuse may land. */
     public static final ClientFact LEGACY_PLACEMENT = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_PLACEMENT);
+    /** Ends its use when the stack in use is sent again, and at no flag of the server's. */
+    public static final ClientFact LEGACY_ITEM_USE = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_ITEM_USE);
     /** Collides with 1.8's block shapes. */
     public static final ClientFact LEGACY_SHAPES = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_BLOCKS);
     /** Stays upright in a low space; and swimming; and gliding. */

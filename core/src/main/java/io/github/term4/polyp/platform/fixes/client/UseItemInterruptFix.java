@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import net.minestom.server.event.entity.EntityAttackEvent;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.player.PolypPlayer;
+import io.github.term4.polyp.tracking.ClientFact;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.Event;
@@ -57,7 +58,7 @@ public final class UseItemInterruptFix {
     /** A slot rewrite the client reads as "the item you are using changed": called from the send path, because a
      *  listener on {@code PlayerPacketOutEvent} taxes every outgoing packet server-wide. */
     public static void onOutgoing(@NotNull Player p, @NotNull SendablePacket packet) {
-        if (p.getItemUseHand() != PlayerHand.MAIN || !Polyp.getInstance().clientInfo().isLegacy(p)) return;
+        if (p.getItemUseHand() != PlayerHand.MAIN || !Polyp.getInstance().clientInfo().has(p, ClientFact.LEGACY_ITEM_USE)) return;
         if (p instanceof PolypPlayer op && op.inventorySync().recounting()) return;
         if (rewritesHand(packet, p.getHeldSlot())) interrupt(p, PlayerHand.MAIN);
     }

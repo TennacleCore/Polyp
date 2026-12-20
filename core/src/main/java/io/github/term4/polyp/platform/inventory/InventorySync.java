@@ -5,6 +5,7 @@ import io.github.term4.polyp.platform.PacketShapes;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.platform.player.PlayListeners;
+import io.github.term4.polyp.tracking.ClientFact;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Metadata;
@@ -609,9 +610,9 @@ public final class InventorySync {
                 return;
             }
             int handSlot = handSlot(window, hand);
-            boolean byReference = protocol() < COMPARES_USE_BY_ITEM_PROTOCOL;
+            boolean byReference = comparesUseByReference();
             boolean endsUse = recount && Boolean.TRUE.equals(countChangeEndsUse);
-            // 1.13.1-1.14 predicted the drop and kept their use
+            // 1.13.1-1.14, and a modern client with 1.8's use, predicted the drop and kept their use
             if (endsUse && byReference && handSlot >= 0) window.slot(handSlot).forget();
             for (int slot = 0; slot < window.size(); slot++) {
                 if (slot == handSlot && sameUse && holdsRecount()) continue;
@@ -638,7 +639,11 @@ public final class InventorySync {
 
     /** An old client ends its use at any rewrite of the stack in use, so a recount waits for the use to end. */
     private boolean holdsRecount() {
-        return Boolean.FALSE.equals(countChangeEndsUse) && protocol() < COMPARES_USE_BY_ITEM_PROTOCOL;
+        return Boolean.FALSE.equals(countChangeEndsUse) && comparesUseByReference();
+    }
+
+    private boolean comparesUseByReference() {
+        return protocol() < COMPARES_USE_BY_ITEM_PROTOCOL || Polyp.getInstance().clientInfo().has(player, ClientFact.LEGACY_ITEM_USE);
     }
 
     /** The window slot showing the hand in use, or -1. */

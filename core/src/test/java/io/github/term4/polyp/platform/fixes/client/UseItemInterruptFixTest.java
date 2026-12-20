@@ -1,7 +1,10 @@
 package io.github.term4.polyp.platform.fixes.client;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.testsupport.TestMods;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -18,6 +21,7 @@ import net.minestom.server.listener.PlayerActionListener;
 import net.minestom.server.listener.UseItemListener;
 import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
 import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
+import net.minestom.server.network.packet.server.play.SetSlotPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -105,6 +109,27 @@ class UseItemInterruptFixTest extends HeadlessServerTest {
             p.setHeldItemSlot((byte) 3); // scroll mid-draw: the 1.8 client stops silently
             tick(p);
             assertNull(p.getItemUseHand(), "a held-slot change must stop the use");
+        } finally {
+            p.remove();
+        }
+    }
+
+    @Test
+    void theSameBowAgainStopsAModWithOldUse() {
+        assertNotNull(handAfterResend("DrawModern"), "a modern client draws on");
+        assertNull(handAfterResend("DrawMod", Capability.LEGACY_ITEM_USE), "1.8's use is over");
+    }
+
+    private static PlayerHand handAfterResend(String name, Capability... taken) {
+        Player p = FakePlayer.connect(instance, new Pos(8.5, 42, 8.5), name).player;
+        try {
+            TestMods.defer(((PolypPlayer) p).compat(), taken);
+            ItemStack bow = ItemStack.of(Material.BOW);
+            p.setItemInMainHand(bow);
+            use(p);
+            assertNotNull(p.getItemUseHand());
+            p.sendPacket(new SetSlotPacket(0, 0, (short) 36, bow));
+            return p.getItemUseHand();
         } finally {
             p.remove();
         }

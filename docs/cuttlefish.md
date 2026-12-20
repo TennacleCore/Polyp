@@ -209,7 +209,7 @@ and add the entity's own movement. 26.3 and 26.4.1 replaced all of it with queue
 | `impact_particles` | Projectiles break on the client |
 | `sword_block_pose`, `zero_counts`, `hud_bars_off` | Drawn as a 1.8 client would |
 
-### Eating again: `legacy_item_use` (new, not built)
+### Eating again: `legacy_item_use`
 
 In both, the client cannot start the next bite until the server says the last one is done. What ends a use differs:
 
@@ -219,7 +219,9 @@ In both, the client cannot start the next bite until the server says the last on
 | Any update of the held slot | Ends it | Does not, while the item stays the same |
 | The server's "is using an item" flag about you | Ignored | Obeyed: a late "no" ends a use you have just started |
 
-So this one is gameplay, not looks. Polyp's `countChangeEndsUse` is the server's half.
+So this one is gameplay, not looks. Polyp's `countChangeEndsUse` is the server's half: to end a use it sends a modern client
+the flag, and a 1.8 client or one with this rule the stack. Polyp never sends players their own flag otherwise, so on a Polyp
+server the rest of the difference is the stack.
 
 Still to be read in both clients, when step 4 gets there: mining speed and hardness of blocks that changed since, mining
 fatigue (26.3), digging that stops on a teleport or an open screen (26.3), and right-clicks the modern client plays out on
@@ -262,19 +264,19 @@ depends on this.
 ### Smooth between ticks
 
 Some animations only change 20 times a second. Our old mod Butter fixed it for particles, by picking the picture from the
-age between ticks. Vidalia has the same fix. What else steps, read in 26.4.1:
+age between ticks, and Cuttlefish does the same. What else steps, read in 26.4.1:
 
 | | |
 |---|---|
 | Sun, moon, stars, sky color, rain | Smooth already |
 | Held item, camera bob | Smooth already |
 | Particle position, size, roll | Smooth already |
-| Particle picture | Steps: what Butter fixes |
+| Particle picture | Steps in vanilla. `smooth_particles` fixes it |
 | Particle color and fade | Steps |
 | Water, lava, fire, portal textures | Step, also where two pictures are blended |
 | Flicker of block light | Steps |
 
-All of it is drawing only, so it would be a player setting. Not built.
+All of it is drawing only, so it is the player's setting, on from the start. Only the particle picture is built.
 
 ## Connection
 
@@ -290,10 +292,11 @@ The hello names only mods we know clash with a rule, not everything installed.
 
 ## The player's side
 
+- **Smooth particles** (on). `/cuttlefish smooth_particles true` or `false`, kept in `config/cuttlefish.properties`. Built.
 - **Let servers set 1.8 rules** (on). Off sends no hello and plays as vanilla. No switch per rule: the player would be
   out of step with the server.
 - **Show active rules** (off): a line on the F3 screen.
-- `/cuttlefish` lists what the server has on.
+- `/cuttlefish` lists what the server has on. Built.
 
 ## Testing
 
@@ -314,7 +317,7 @@ The hello names only mods we know clash with a rule, not everything installed.
 
 ## Order
 
-Done: 1 to 3, and of step 4 the old fork's rules and the fishing hook.
+Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook and `legacy_item_use`.
 
 1. **Connection and combat.** The link, `velocity_shorts`, `pick_margin`, `legacy_sneak_height`, `legacy_attack`, the
    sprint rules. Small hooks, felt at once.
@@ -325,7 +328,7 @@ Done: 1 to 3, and of step 4 the old fork's rules and the fishing hook.
 
 ## What Polyp needs
 
-- The new capabilities: `legacy_item_use`, `legacy_interpolation`, `explosion_push`, `drop_swing_off`, `entity_use_swing_off`.
+- The new capabilities: `legacy_interpolation`, `explosion_push`, `drop_swing_off`, `entity_use_swing_off`.
 - To ask for `server_crits` and `zero_counts`, and to forget a mod's session on a return to configuration.
 
 ## Licenses

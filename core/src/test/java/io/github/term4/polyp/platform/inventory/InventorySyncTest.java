@@ -1,10 +1,12 @@
 package io.github.term4.polyp.platform.inventory;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.player.CreativeInventory;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.testsupport.TestMods;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
@@ -394,6 +396,25 @@ class InventorySyncTest extends HeadlessServerTest {
             assertEquals(1, meta.size());
             byte flags = (Byte) meta.getFirst().entries().get(MetadataDef.LivingEntity.LIVING_ENTITY_FLAGS.index()).value();
             assertEquals(0, flags & 1, "told its use ended");
+            assertTrue(p.player.isUsingItem(), "the server's eat runs on");
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    @Test
+    void aModWithOldUseGetsTheStack() {
+        FakePlayer p = join("SyncCutMod", MODERN);
+        try {
+            TestMods.defer(((PolypPlayer) p.player).compat(), Capability.LEGACY_ITEM_USE);
+            sync(p).countChangeEndsUse(true);
+            eat(p);
+            feed(p, drop());
+            sync(p).broadcast();
+            List<SetSlotPacket> slots = p.sent(SetSlotPacket.class);
+            assertEquals(1, slots.size(), "it reads no flag, only the stack");
+            assertEquals(4, slots.getFirst().itemStack().amount());
+            assertTrue(ownMeta(p).isEmpty());
             assertTrue(p.player.isUsingItem(), "the server's eat runs on");
         } finally {
             p.player.remove();
