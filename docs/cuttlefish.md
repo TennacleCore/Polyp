@@ -2,7 +2,7 @@
 
 Our client mod. Where a server asks for it, a modern client **plays exactly like 1.8.9**: movement, collision, block
 shapes, aiming, hits, velocity, poses, eye height, items. The server side of the connection exists already
-([client-mod.md](client-mod.md)). Step 1 of the order below is built.
+([client-mod.md](client-mod.md)). Steps 1 and 2 of the order below are built.
 
 The 1.8.9 column comes from the decompiled client (MCP-919), the modern one from 26.1 to 26.4.1.
 
@@ -103,6 +103,13 @@ Each line was read in both clients.
 | Poses | Standing and sneaking only | Swim, crawl, glide, forced sneak |
 | Flying | Descending slows and ends a sprint | It does not |
 | Beds, honey, bubble columns | No effect (the last two did not exist) | Bounce, slow, push |
+| Other players and mobs | Never push you; only the server does | Push you on your own screen too |
+| Diagonal keys | Added up, then shortened to 1 if longer | Shortened first, then stretched back to a square |
+| Sine table | 65536 steps, rounded down, in floats | The scale is a double; 26.4.1 also rounds to the nearest step |
+| Teleport | Stops the speed on each axis that is not relative, answers at once | Its own rules per part, answers with an id |
+
+`legacy/` needs 1.8's own sine table. Every jump, sprint and look direction goes through it, so the modern one puts each
+of them off by a hair.
 
 ### Position packets: `legacy_move_packets`
 
@@ -112,17 +119,32 @@ moves like 1.8 has to report like it too.
 
 ### Block shapes: `legacy_blocks`
 
-Both the box you stand on and the box you aim at. Examples:
+Both the box you stand on and the box you aim at. 1.8.9's own code was run for every block state and both boxes written
+down (`shapes.txt` in the Cuttlefish repository, 3076 states). Next to the modern ones, 98 of 345 blocks differ, and the
+same 98 on all four versions, so one set of shapes serves every jar.
+
+Boxes you stand on or run into:
 
 | | 1.8.9 | Modern |
 |---|---|---|
 | Ladder | 2/16 deep | 3/16 |
-| Farmland, to stand on | A full block | 15/16 |
-| Lily pad | 1/64 high | 1.5/16 |
+| Farmland | A full block | 15/16 |
+| Lily pad | The whole block, 1/64 high | 14/16 wide, 1.5/16 high |
+| Glass pane, iron bars, on their own | A full cross | Only the post |
+| Wall | One box around post and arms, so a corner is filled in | A post and thinner arms |
+| Bed | One slab, 9/16 | Legs with a gap under it |
+| Anvil | One box, 12/16 wide | Its real outline |
+| Cauldron, hopper | Walls and a floor, solid below | Legs; a funnel |
+| Brewing stand | A full width base | 14/16 wide base |
+| End portal frame, piston head | An eye of 6/16; a shaft of 12/16 | 8/16; 16/16 |
 
-The full list should not be written by hand. A script runs 1.8.9's own code for every block state, writes both boxes to
-a table, and keeps what differs from modern. The mod and Polyp load the same table, because the server checks movement
-and placement against its own shapes. Blocks newer than 1.8 keep theirs.
+Boxes you only aim at: corner stairs (as if straight), fences, panes and walls on a corner (one box around all of it), a
+lone pane (the whole block), crops (4/16 at any age), redstone wire (the whole block), rails on a slope, cactus, flowers,
+saplings, grass, torches, buttons, levers, tripwire, stems, vines. Fire cannot be aimed at.
+
+The mod writes each family's shape by hand and a test holds it to the table. That also gives blocks newer than 1.8 the
+shape of their family: copper bars behave like iron bars. Polyp needs the same shapes, because the server checks movement
+and placement against its own.
 
 ### Aim and hits
 
@@ -133,6 +155,12 @@ and placement against its own shapes. Blocks newer than 1.8 keep theirs.
 | `legacy_attack` | Swings, then attacks | Attacks, then swings |
 | `legacy_attack` | A Knockback sword slows the attacker without a sprint | The client does not predict that |
 | `server_crits` | Crits while sprinting | No crits while sprinting, so it draws the wrong ones |
+
+### Where you see other players: `legacy_interpolation`
+
+New. You hit what you see, so this is part of combat. 1.8.9 moves another player to each new position in 3 equal steps
+and starts over on every packet. 1.21.11 and 26.2 also take 3 steps, but do not start over when the target is the same,
+and add the entity's own movement. 26.3 and 26.4.1 replaced all of it with queued, weighted steps.
 
 ### Velocity
 
@@ -145,6 +173,8 @@ and placement against its own shapes. Blocks newer than 1.8 keep theirs.
 | Rule | What it matches |
 |---|---|
 | `legacy_placement` | No placing against a block that was just broken |
+| `drop_swing_off` (new) | Dropping an item swings nothing, and the item leaves the hand when the server says so |
+| `entity_use_swing_off` (new) | Right-clicking an entity does not swing |
 | `offhand_off` | No offhand: key, slot and clicks |
 | `throw_swing_off` | No arm swing on a throw |
 | `legacy_hook_physics` | A fishing hook in water |
@@ -152,13 +182,25 @@ and placement against its own shapes. Blocks newer than 1.8 keep theirs.
 | `legacy_sounds` | No bucket sounds |
 | `sword_block_pose`, `zero_counts`, `hud_bars_off` | Drawn as a 1.8 client would |
 
-Using an item, eating and mining speed looked the same, apart from the swings. They still get a test.
+Using an item and eating looked the same, apart from the swings. They still get a test.
+
+Still to be read in both clients, when step 4 gets there: mining speed and hardness of blocks that changed since, mining
+fatigue (26.3), digging that stops on a teleport or an open screen (26.3), and right-clicks the modern client plays out on
+its own that 1.8 does not have (stripping logs, making paths, swapping armor, putting out campfires, punching out fire).
 
 ### Offered, but not 1.8.9
 
-`miss_penalty`, `left_click_item_use`, `mining_item_use`, `hide_rod_bobber`, `clientside_entities` and
-`entity_push_off` are there because Animatium has them or a server may want them. 1.8.9 has the 10-tick wait after a
+`miss_penalty`, `left_click_item_use`, `mining_item_use`, `hide_rod_bobber` and `clientside_entities` are there because Animatium has them or a server may want them. 1.8.9 has the 10-tick wait after a
 miss, and refuses to use an item while mining or mine while using one. So does modern.
+
+`entity_push_off` used to be in this list by mistake. It is 1.8.9 behavior, and part of `legacy_movement`.
+
+### Where the list came from
+
+Vidalia, our retired Animatium fork and ViaFabricPlus were each read for differences we had missed, and every one taken
+was then checked in the 1.8.9 and modern clients. Vidalia had none left: its nine rules for servers are all here, the rest
+is looks. The fork's are all here too. ViaFabricPlus gave the swings, the smoothing of other players, the sine table and
+the list still to be read.
 
 ## Left out
 
@@ -197,10 +239,12 @@ The hello names only mods we know clash with a rule, not everything installed.
 
 ## Testing
 
-- **Against 1.8.9:** record the real client on a course with scripted keys, per tick: position, speed, ground, sprint,
-  and what it aims at. Run the same keys through `legacy/`. They have to agree every tick. Courses: flat and sprint
-  jumps, walls and corners, stairs and slabs, sneaking at edges, ladders, ice, soul sand, webs, water, lava, hits.
-- **Shapes:** the table is made by 1.8.9's code, so the test is that the mod returns it.
+- **Against 1.8.9:** `recorder/` in the Cuttlefish repository runs the real 1.8.9 player without a window or a server.
+  A course is a floor plan and a list of held keys. The result has position, speed, ground, sprint, sneak, fall and the
+  packets sent, for every tick. `legacy/` gets the same keys and has to agree on every tick. There are 25 courses: flat
+  and sprint jumps, walls and corners, stairs and slabs, sneaking at edges, ladders, ice, soul sand, webs, slime, water
+  and currents, lava, hits, teleports, flight, effects, hunger, drawing a bow, low ceilings, being inside a block.
+- **Shapes:** the mod has to return what the table says.
 - **Each rule:** Fabric's client tests run a real client, with an on and an off test.
 - **Protocol:** one file of example bytes, tested on both sides.
 
@@ -210,18 +254,20 @@ The hello names only mods we know clash with a rule, not everything installed.
    sprint rules. Small hooks, felt at once.
 2. **The 1.8.9 recorder and the shape table.** Everything after is checked against them.
 3. **`legacy_movement`, `legacy_blocks`, `legacy_move_packets`.** The largest part.
-4. **Items, projectiles, `explosion_push`, `server_crits`.**
+4. **Items, projectiles, `legacy_interpolation`, `explosion_push`, `server_crits`.**
 5. **Screen, looks if any.** Then a public release.
 
 ## What Polyp needs
 
-- The new capabilities: `legacy_movement`, `legacy_blocks`, `legacy_move_packets`, `explosion_push`.
+- The new capabilities: `legacy_movement`, `legacy_blocks`, `legacy_move_packets`, `legacy_interpolation`, `explosion_push`,
+  `drop_swing_off`, `entity_use_swing_off`.
 - To treat a player with `legacy_movement` as a 1.8 client where it simulates motion and checks collisions.
 - The 1.8 block shapes on the server, from the same table.
 - To ask for `server_crits` and `zero_counts`, and to forget a mod's session on a return to configuration.
 
 ## Licenses
 
-Animatium's old repository is GPL-3.0 and Vidalia is PolyForm Shield, so no code comes from either. What we share with
-them is written fresh. Three things the fork got wrong are fixed by this design: a 1.65 sneaking box (that is 1.9's), a
+Animatium's old repository and ViaFabricPlus are GPL-3.0 and Vidalia is PolyForm Shield, so no code comes from any of
+them. What we share with them is written fresh. The recorder reads a 1.8.9 checkout it is pointed at; our repository holds
+only the numbers it wrote down. Three things the fork got wrong are fixed by this design: a 1.65 sneaking box (that is 1.9's), a
 crawl change that applied to every player drawn, and an offhand key found by counting key checks.
