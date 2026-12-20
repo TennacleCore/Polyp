@@ -220,10 +220,6 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> disableEntityPush;
     public static final Effect ENTITY_PUSH_OFF = Effect.knob("entity_push_off", CompatConfig::disableEntityPush,
             Lever.NATIVE, Lever.mod(Capability.ENTITY_PUSH_OFF));
-    /** Silent where 1.8 was: a modern client plays its own bucket sounds, whatever the server sends. */
-    public final @Nullable FieldValue<CompatContext, Boolean> legacySounds;
-    public static final Effect LEGACY_SOUNDS = Effect.knob("legacy_sounds", CompatConfig::legacySounds,
-            Lever.NATIVE, Lever.mod(Capability.LEGACY_SOUNDS));
     /** 1.8 swings, then attacks, and predicts its own slowdown from a Knockback sword. */
     public final @Nullable FieldValue<CompatContext, Boolean> legacyAttack;
     public static final Effect LEGACY_ATTACK = Effect.knob("legacy_attack", CompatConfig::legacyAttack,
@@ -292,7 +288,6 @@ public final class CompatConfig {
         fistRayHits = b.fistRayHits;
         swordBlockingPose = b.swordBlockingPose;
         removeUseCooldowns = b.removeUseCooldowns;
-        legacySounds = b.legacySounds;
         legacyAttack = b.legacyAttack;
         nativeShortVelocity = b.nativeShortVelocity;
         modCapabilities = b.modCapabilities;
@@ -359,7 +354,6 @@ public final class CompatConfig {
     public @Nullable Boolean oldMovePackets(CompatContext ctx) { return FieldValue.resolve(oldMovePackets, ctx); }
     public @Nullable Boolean oldBlockShapes(CompatContext ctx) { return FieldValue.resolve(oldBlockShapes, ctx); }
     public @Nullable Boolean disableEntityPush(CompatContext ctx) { return FieldValue.resolve(disableEntityPush, ctx); }
-    public @Nullable Boolean legacySounds(CompatContext ctx) { return FieldValue.resolve(legacySounds, ctx); }
     public @Nullable Boolean legacyAttack(CompatContext ctx) { return FieldValue.resolve(legacyAttack, ctx); }
     public @Nullable Boolean nativeShortVelocity(CompatContext ctx) { return FieldValue.resolve(nativeShortVelocity, ctx); }
     public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }

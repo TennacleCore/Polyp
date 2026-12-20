@@ -284,6 +284,9 @@ public final class CompatState {
     /** 1.8 and older, as {@link io.github.term4.polyp.tracking.ClientInfoTracker#isLegacy} answers it. */
     public boolean legacyClient() { return legacyClient; }
 
+    /** As {@link io.github.term4.polyp.tracking.ClientInfoTracker#has} answers it. */
+    public boolean does(@NotNull ClientFact fact) { return fact.holds(protocol, mods); }
+
     public void recordInterceptedPose(@NotNull EntityPose pose) { this.interceptedPose = pose; }
 
     /** Called once per tick before pose recomputation. */

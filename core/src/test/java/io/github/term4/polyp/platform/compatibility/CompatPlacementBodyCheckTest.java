@@ -1,9 +1,11 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.util.BlockContact;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.testsupport.TestMods;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -51,6 +53,20 @@ class CompatPlacementBodyCheckTest extends HeadlessServerTest {
             assertFalse(BlockContact.isFullCube(Block.OAK_STAIRS) && BlockContact.overlapsBody(Block.OAK_STAIRS, feet, fp.player),
                     "a full-cube-only policy lets partial blocks through");
             assertTrue(BlockContact.isFullCube(Block.STONE) && BlockContact.overlapsBody(Block.STONE, feet, fp.player));
+        } finally {
+            fp.player.remove();
+        }
+    }
+
+    @Test
+    void aModThatPlacesAsIn18() {
+        FakePlayer fp = FakePlayer.connect(instance, new Pos(0.5, 65, 888.5), "ModGate");
+        PolypPlayer op = (PolypPlayer) fp.player;
+        try {
+            TestMods.defer(op.compat(), Capability.LEGACY_PLACEMENT);
+            assertFalse(blocks(op, op, Block.OAK_STAIRS, CENTERED), "its client already checked");
+            assertFalse(blocks(op, op, Block.LADDER, CENTERED));
+            assertTrue(blocks(op, op, Block.STONE, CENTERED));
         } finally {
             fp.player.remove();
         }

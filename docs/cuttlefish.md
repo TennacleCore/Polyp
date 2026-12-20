@@ -200,14 +200,13 @@ and add the entity's own movement. 26.3 and 26.4.1 replaced all of it with queue
 
 | Rule | What it matches |
 |---|---|
-| `legacy_placement` | No placing against a block that was just broken |
+| `legacy_placement` | No placing against a block that was just broken. Whoever is in the way, the player too, is checked by 1.8.9's boxes before anything is sent, and a refused click uses the item instead |
 | `drop_swing_off` (new) | Dropping an item swings nothing, and the item leaves the hand when the server says so |
 | `entity_use_swing_off` (new) | Right-clicking an entity does not swing |
 | `offhand_off` | No offhand: key, slot and clicks |
 | `throw_swing_off` | No arm swing on a throw |
-| `legacy_hook_physics` | A fishing hook in water |
+| `legacy_hook_physics` | The whole flight of a fishing hook: air, walls, water and the server's moves |
 | `impact_particles` | Projectiles break on the client |
-| `legacy_sounds` | No bucket sounds |
 | `sword_block_pose`, `zero_counts`, `hud_bars_off` | Drawn as a 1.8 client would |
 
 ### Eating again: `legacy_item_use` (new, not built)
@@ -242,6 +241,7 @@ the list still to be read.
 
 ## Left out
 
+- **Bucket sounds.** 1.8.9 has none. A resource pack can silence them, on every server at once, so it needs no rule.
 - **Arrows that let go.** When the block under an arrow breaks, 1.8.9 decides for itself that the arrow falls, with its own
   random speed, so it can end up somewhere the server does not have it. Modern waits for the server. It never decides a
   hit or a pickup, so it stays modern.
@@ -305,11 +305,16 @@ The hello names only mods we know clash with a rule, not everything installed.
 - **In the game:** a real client of each version walks the same 31 courses with every movement rule on. Position, speed,
   ground, sprint and sneak have to be 1.8.9's to the last digit, and the movement packets in 1.8.9's order. Then each rule
   a course covers is turned off alone, and some course has to go wrong. Flight, sneak height and the packet rule are only
-  tested together; beds are covered, but no course can have honey, bubble columns or another player.
+  tested together; beds are covered. 1.8.9 has no honey, no bubble columns and no push from a crowd, so those are not courses:
+  with the rule on they have to act like a plain block, plain water and nobody at all.
 - **Each other rule:** Fabric's client tests, with an on and an off test.
+- **Fishing hooks:** the recorder also flies nine hooks (walls, corners, pools, currents, slime, a moved hook), and the tests
+  compare them to the last digit in `legacy/` and in the running client.
 - **Protocol:** one file of example bytes, tested on both sides.
 
 ## Order
+
+Done: 1 to 3, and of step 4 the old fork's rules and the fishing hook.
 
 1. **Connection and combat.** The link, `velocity_shorts`, `pick_margin`, `legacy_sneak_height`, `legacy_attack`, the
    sprint rules. Small hooks, felt at once.
@@ -321,8 +326,6 @@ The hello names only mods we know clash with a rule, not everything installed.
 ## What Polyp needs
 
 - The new capabilities: `legacy_item_use`, `legacy_interpolation`, `explosion_push`, `drop_swing_off`, `entity_use_swing_off`.
-- To treat a player with the movement rules as a 1.8 client where it simulates motion and checks collisions.
-- The 1.8 block shapes on the server, from the same table.
 - To ask for `server_crits` and `zero_counts`, and to forget a mod's session on a return to configuration.
 
 ## Licenses

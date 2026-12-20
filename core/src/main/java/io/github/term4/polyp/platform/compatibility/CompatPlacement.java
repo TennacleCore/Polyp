@@ -4,6 +4,7 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.util.BlockContact;
 import io.github.term4.polyp.world.MechanicsWorld;
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.coordinate.Point;
@@ -45,7 +46,7 @@ public final class CompatPlacement {
      */
     public static boolean placementBodyCheck(@NotNull Player placer, @NotNull Entity body, @NotNull Block placing,
                                              @NotNull Point cellRelativeBody, @NotNull BoundingBox bodyBox) {
-        if (placer instanceof PolypPlayer op && op.compat().legacyClient()) {
+        if (placer instanceof PolypPlayer op && op.compat().does(ClientFact.LEGACY_PLACEMENT)) {
             if (BlockContact.isPassable(placing)) return false;
             if (body == placer && op.compat().legacySelfPlace() && isStairs(placing)) return false;
         }

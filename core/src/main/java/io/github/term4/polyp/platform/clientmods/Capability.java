@@ -68,8 +68,6 @@ public final class Capability {
     public static final Capability LEGACY_HOOK_PHYSICS = register("legacy_hook_physics", Kind.SWITCH);
     /** Its own crits are not predicted: the server's crit rule decides. */
     public static final Capability SERVER_CRITS = register("server_crits", Kind.SWITCH);
-    /** Silent where 1.8 was: the sounds a modern client predicts that 1.8 never made (buckets). */
-    public static final Capability LEGACY_SOUNDS = register("legacy_sounds", Kind.SWITCH);
     /** Swings, then attacks, and a Knockback sword slows its holder without a sprint. */
     public static final Capability LEGACY_ATTACK = register("legacy_attack", Kind.SWITCH);
     /** Steps the keys as 1.8: sneaking and item use slow by {@code sneak} and {@code item_use}. */

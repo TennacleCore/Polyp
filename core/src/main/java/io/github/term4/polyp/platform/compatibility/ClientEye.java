@@ -33,7 +33,10 @@ public final class ClientEye {
      */
     public static double[] candidates(Player player, ClientInfoTracker clientInfo) {
         if (clientInfo.isLegacy(player)) return new double[]{STANDING, LEGACY_SNEAKING};
-        return new double[]{STANDING, clientInfo.has(player, ClientFact.LEGACY_SNEAK_EYE) ? LEGACY_SNEAKING : MODERN_CROUCH, POSE_EYE};
+        double crouch = clientInfo.has(player, ClientFact.LEGACY_SNEAK_EYE) ? LEGACY_SNEAKING : MODERN_CROUCH;
+        boolean upright = clientInfo.has(player, ClientFact.NO_CRAWL_POSE) && clientInfo.has(player, ClientFact.NO_SWIM_POSE)
+                && clientInfo.has(player, ClientFact.NO_GLIDE_POSE);
+        return upright ? new double[]{STANDING, crouch} : new double[]{STANDING, crouch, POSE_EYE};
     }
 
     /** Single best-guess client-perceived eye for {@code player} from its version + the pose the client believes it's in. */
@@ -42,10 +45,12 @@ public final class ClientEye {
         // believed pose: the disabled pose we intercepted, even though the server pose is forced to STANDING
         EntityPose pose = player instanceof PolypPlayer op ? op.compat().clientPose(op.getPose()) : player.getPose();
         return switch (pose) {
-            case FALL_FLYING, SWIMMING, SPIN_ATTACK -> POSE_EYE; // crawl / elytra / riptide
+            case SPIN_ATTACK -> POSE_EYE;
+            case FALL_FLYING -> clientInfo.has(player, ClientFact.NO_GLIDE_POSE) ? STANDING : POSE_EYE;
+            case SWIMMING -> clientInfo.has(player, ClientFact.NO_CRAWL_POSE) ? STANDING : POSE_EYE;
             case SNEAKING -> clientInfo.has(player, ClientFact.LEGACY_SNEAK_EYE) ? LEGACY_SNEAKING : MODERN_CROUCH;
             // Minestom never computes the swim pose (no client signal), so detect sprint-swimming directly
-            default -> player.isSprinting() && player.getInstance() != null
+            default -> player.isSprinting() && player.getInstance() != null && !clientInfo.has(player, ClientFact.NO_SWIM_POSE)
                     && swimDepth(player, MechanicsWorld.viewed(player)) ? POSE_EYE : STANDING;
         };
     }

@@ -1,0 +1,350 @@
+# what 1.8.9 collides with and aims at where newer versions differ: blocks, then their states, in sixteenths; = is the same
+acacia_fence birch_fence dark_oak_fence jungle_fence nether_brick_fence oak_fence spruce_fence
+  east=false,north=false,south=true,west=true | = | 0 0 6 10 16 16
+  east=false,north=true,south=false,west=true | = | 0 0 0 10 16 10
+  east=false,north=true,south=true,west=true | = | 0 0 0 10 16 16
+  east=true,north=false,south=true,west=false | = | 6 0 6 16 16 16
+  east=true,north=false,south=true,west=true | = | 0 0 6 16 16 16
+  east=true,north=true,south=false,west=false | = | 6 0 0 16 16 10
+  east=true,north=true,south=false,west=true | = | 0 0 0 16 16 10
+  east=true,north=true,south=true,west=false | = | 6 0 0 16 16 16
+  east=true,north=true,south=true,west=true | = | 0 0 0 16 16 16
+acacia_sapling birch_sapling dark_oak_sapling dead_bush fern jungle_sapling oak_sapling short_grass spruce_sapling
+   | = | 1.5999999046325684 0 1.5999999046325684 14.399999618530273 12.800000190734863 14.399999618530273
+acacia_stairs birch_stairs brick_stairs cobblestone_stairs dark_oak_stairs jungle_stairs nether_brick_stairs oak_stairs quartz_stairs red_sandstone_stairs sandstone_stairs spruce_stairs stone_brick_stairs
+  facing=east,half=bottom,shape=inner_left | = | 0 0 0 16 8 16, 8 8 0 16 16 16
+  facing=east,half=bottom,shape=inner_right | = | 0 0 0 16 8 16, 8 8 0 16 16 16
+  facing=east,half=bottom,shape=outer_left | = | 0 0 0 16 8 16, 8 8 0 16 16 16
+  facing=east,half=bottom,shape=outer_right | = | 0 0 0 16 8 16, 8 8 0 16 16 16
+  facing=east,half=top,shape=inner_left | = | 0 8 0 16 16 16, 8 0 0 16 8 16
+  facing=east,half=top,shape=inner_right | = | 0 8 0 16 16 16, 8 0 0 16 8 16
+  facing=east,half=top,shape=outer_left | = | 0 8 0 16 16 16, 8 0 0 16 8 16
+  facing=east,half=top,shape=outer_right | = | 0 8 0 16 16 16, 8 0 0 16 8 16
+  facing=north,half=bottom,shape=inner_left | = | 0 0 0 16 8 16, 0 8 0 16 16 8
+  facing=north,half=bottom,shape=inner_right | = | 0 0 0 16 8 16, 0 8 0 16 16 8
+  facing=north,half=bottom,shape=outer_left | = | 0 0 0 16 8 16, 0 8 0 16 16 8
+  facing=north,half=bottom,shape=outer_right | = | 0 0 0 16 8 16, 0 8 0 16 16 8
+  facing=north,half=top,shape=inner_left | = | 0 8 0 16 16 16, 0 0 0 16 8 8
+  facing=north,half=top,shape=inner_right | = | 0 8 0 16 16 16, 0 0 0 16 8 8
+  facing=north,half=top,shape=outer_left | = | 0 8 0 16 16 16, 0 0 0 16 8 8
+  facing=north,half=top,shape=outer_right | = | 0 8 0 16 16 16, 0 0 0 16 8 8
+  facing=south,half=bottom,shape=inner_left | = | 0 0 0 16 8 16, 0 8 8 16 16 16
+  facing=south,half=bottom,shape=inner_right | = | 0 0 0 16 8 16, 0 8 8 16 16 16
+  facing=south,half=bottom,shape=outer_left | = | 0 0 0 16 8 16, 0 8 8 16 16 16
+  facing=south,half=bottom,shape=outer_right | = | 0 0 0 16 8 16, 0 8 8 16 16 16
+  facing=south,half=top,shape=inner_left | = | 0 8 0 16 16 16, 0 0 8 16 8 16
+  facing=south,half=top,shape=inner_right | = | 0 8 0 16 16 16, 0 0 8 16 8 16
+  facing=south,half=top,shape=outer_left | = | 0 8 0 16 16 16, 0 0 8 16 8 16
+  facing=south,half=top,shape=outer_right | = | 0 8 0 16 16 16, 0 0 8 16 8 16
+  facing=west,half=bottom,shape=inner_left | = | 0 0 0 16 8 16, 0 8 0 8 16 16
+  facing=west,half=bottom,shape=inner_right | = | 0 0 0 16 8 16, 0 8 0 8 16 16
+  facing=west,half=bottom,shape=outer_left | = | 0 0 0 16 8 16, 0 8 0 8 16 16
+  facing=west,half=bottom,shape=outer_right | = | 0 0 0 16 8 16, 0 8 0 8 16 16
+  facing=west,half=top,shape=inner_left | = | 0 8 0 16 16 16, 0 0 0 8 8 16
+  facing=west,half=top,shape=inner_right | = | 0 8 0 16 16 16, 0 0 0 8 8 16
+  facing=west,half=top,shape=outer_left | = | 0 8 0 16 16 16, 0 0 0 8 8 16
+  facing=west,half=top,shape=outer_right | = | 0 8 0 16 16 16, 0 0 0 8 8 16
+activator_rail detector_rail powered_rail rail
+  shape=ascending_east | = | 0 0 0 16 10 16
+  shape=ascending_north | = | 0 0 0 16 10 16
+  shape=ascending_south | = | 0 0 0 16 10 16
+  shape=ascending_west | = | 0 0 0 16 10 16
+allium azure_bluet blue_orchid dandelion orange_tulip oxeye_daisy pink_tulip poppy red_tulip white_tulip
+   | = | 4.800000190734863 0 4.800000190734863 11.199999809265137 9.600000381469727 11.199999809265137
+anvil chipped_anvil damaged_anvil
+  facing=east | 0 0 2 16 16 14 | 0 0 2 16 16 14
+  facing=north | 2 0 0 14 16 16 | 2 0 0 14 16 16
+  facing=south | 2 0 0 14 16 16 | 2 0 0 14 16 16
+  facing=west | 0 0 2 16 16 14 | 0 0 2 16 16 14
+black_stained_glass_pane blue_stained_glass_pane brown_stained_glass_pane cyan_stained_glass_pane glass_pane gray_stained_glass_pane green_stained_glass_pane iron_bars light_blue_stained_glass_pane light_gray_stained_glass_pane lime_stained_glass_pane magenta_stained_glass_pane orange_stained_glass_pane pink_stained_glass_pane purple_stained_glass_pane red_stained_glass_pane white_stained_glass_pane yellow_stained_glass_pane
+  east=false,north=false,south=false,west=false | 0 0 7 16 16 9, 7 0 0 9 16 16 | 0 0 0 16 16 16
+  east=false,north=false,south=false,west=true | 0 0 7 8 16 9 | =
+  east=false,north=false,south=true,west=false | 7 0 8 9 16 16 | =
+  east=false,north=false,south=true,west=true | 0 0 7 8 16 9, 7 0 8 9 16 16 | 0 0 7 9 16 16
+  east=false,north=true,south=false,west=false | 7 0 0 9 16 8 | =
+  east=false,north=true,south=false,west=true | 0 0 7 8 16 9, 7 0 0 9 16 8 | 0 0 0 9 16 9
+  east=false,north=true,south=true,west=true | = | 0 0 0 9 16 16
+  east=true,north=false,south=false,west=false | 8 0 7 16 16 9 | =
+  east=true,north=false,south=true,west=false | 8 0 7 16 16 9, 7 0 8 9 16 16 | 7 0 7 16 16 16
+  east=true,north=false,south=true,west=true | = | 0 0 7 16 16 16
+  east=true,north=true,south=false,west=false | 8 0 7 16 16 9, 7 0 0 9 16 8 | 7 0 0 16 16 9
+  east=true,north=true,south=false,west=true | = | 0 0 0 16 16 9
+  east=true,north=true,south=true,west=false | = | 7 0 0 16 16 16
+  east=true,north=true,south=true,west=true | = | 0 0 0 16 16 16
+brewing_stand
+   | 7 0 7 9 14 9, 0 0 0 16 2 16 | 0 0 0 16 2 16
+brown_mushroom red_mushroom
+   | = | 4.800000190734863 0 4.800000190734863 11.199999809265137 6.400000095367432 11.199999809265137
+cactus
+   | = | 0 0 0 16 16 16
+carrots potatoes
+  age=0 | = | 0 0 0 16 4 16
+  age=1 | = | 0 0 0 16 4 16
+  age=3 | = | 0 0 0 16 4 16
+  age=4 | = | 0 0 0 16 4 16
+  age=5 | = | 0 0 0 16 4 16
+  age=6 | = | 0 0 0 16 4 16
+  age=7 | = | 0 0 0 16 4 16
+cauldron water_cauldron
+   | 0 0 0 16 5 16, 0 0 0 2 16 16, 0 0 0 16 16 2, 14 0 0 16 16 16, 0 0 14 16 16 16 | 0 0 0 16 16 16
+cobblestone_wall mossy_cobblestone_wall
+  east=low,north=low,south=low,up=false,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=low,south=low,up=false,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=low,north=low,south=low,up=false,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=low,south=low,up=true,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=low,south=low,up=true,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=low,north=low,south=low,up=true,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=low,south=none,up=false,west=low | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=low,north=low,south=none,up=false,west=none | 4 0 0 16 24 12 | 4 0 0 16 16 12
+  east=low,north=low,south=none,up=false,west=tall | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=low,north=low,south=none,up=true,west=low | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=low,north=low,south=none,up=true,west=none | 4 0 0 16 24 12 | 4 0 0 16 16 12
+  east=low,north=low,south=none,up=true,west=tall | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=low,north=low,south=tall,up=false,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=low,south=tall,up=false,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=low,north=low,south=tall,up=false,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=low,south=tall,up=true,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=low,south=tall,up=true,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=low,north=low,south=tall,up=true,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=none,south=low,up=false,west=low | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=low,north=none,south=low,up=false,west=none | 4 0 4 16 24 16 | 4 0 4 16 16 16
+  east=low,north=none,south=low,up=false,west=tall | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=low,north=none,south=low,up=true,west=low | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=low,north=none,south=low,up=true,west=none | 4 0 4 16 24 16 | 4 0 4 16 16 16
+  east=low,north=none,south=low,up=true,west=tall | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=low,north=none,south=none,up=false,west=low | = | 0 0 5 16 13 11
+  east=low,north=none,south=none,up=false,west=none | 4 0 4 16 24 12 | 4 0 4 16 16 12
+  east=low,north=none,south=none,up=false,west=tall | = | 0 0 5 16 13 11
+  east=low,north=none,south=none,up=true,west=low | 0 0 5 16 24 11 | 0 0 5 16 13 11
+  east=low,north=none,south=none,up=true,west=none | 4 0 4 16 24 12 | 4 0 4 16 16 12
+  east=low,north=none,south=none,up=true,west=tall | 0 0 5 16 24 11 | 0 0 5 16 13 11
+  east=low,north=none,south=tall,up=false,west=low | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=low,north=none,south=tall,up=false,west=none | 4 0 4 16 24 16 | 4 0 4 16 16 16
+  east=low,north=none,south=tall,up=false,west=tall | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=low,north=none,south=tall,up=true,west=low | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=low,north=none,south=tall,up=true,west=none | 4 0 4 16 24 16 | 4 0 4 16 16 16
+  east=low,north=none,south=tall,up=true,west=tall | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=low,north=tall,south=low,up=false,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=tall,south=low,up=false,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=low,north=tall,south=low,up=false,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=tall,south=low,up=true,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=tall,south=low,up=true,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=low,north=tall,south=low,up=true,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=tall,south=none,up=false,west=low | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=low,north=tall,south=none,up=false,west=none | 4 0 0 16 24 12 | 4 0 0 16 16 12
+  east=low,north=tall,south=none,up=false,west=tall | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=low,north=tall,south=none,up=true,west=low | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=low,north=tall,south=none,up=true,west=none | 4 0 0 16 24 12 | 4 0 0 16 16 12
+  east=low,north=tall,south=none,up=true,west=tall | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=low,north=tall,south=tall,up=false,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=tall,south=tall,up=false,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=low,north=tall,south=tall,up=false,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=tall,south=tall,up=true,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=low,north=tall,south=tall,up=true,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=low,north=tall,south=tall,up=true,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=none,north=low,south=low,up=false,west=low | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=low,south=low,up=false,west=none | = | 5 0 0 11 13 16
+  east=none,north=low,south=low,up=false,west=tall | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=low,south=low,up=true,west=low | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=low,south=low,up=true,west=none | 5 0 0 11 24 16 | 5 0 0 11 13 16
+  east=none,north=low,south=low,up=true,west=tall | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=low,south=none,up=false,west=low | 0 0 0 12 24 12 | 0 0 0 12 16 12
+  east=none,north=low,south=none,up=false,west=none | 4 0 0 12 24 12 | 4 0 0 12 16 12
+  east=none,north=low,south=none,up=false,west=tall | 0 0 0 12 24 12 | 0 0 0 12 16 12
+  east=none,north=low,south=none,up=true,west=low | 0 0 0 12 24 12 | 0 0 0 12 16 12
+  east=none,north=low,south=none,up=true,west=none | 4 0 0 12 24 12 | 4 0 0 12 16 12
+  east=none,north=low,south=none,up=true,west=tall | 0 0 0 12 24 12 | 0 0 0 12 16 12
+  east=none,north=low,south=tall,up=false,west=low | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=low,south=tall,up=false,west=none | = | 5 0 0 11 13 16
+  east=none,north=low,south=tall,up=false,west=tall | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=low,south=tall,up=true,west=low | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=low,south=tall,up=true,west=none | 5 0 0 11 24 16 | 5 0 0 11 13 16
+  east=none,north=low,south=tall,up=true,west=tall | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=none,south=low,up=false,west=low | 0 0 4 12 24 16 | 0 0 4 12 16 16
+  east=none,north=none,south=low,up=false,west=none | 4 0 4 12 24 16 | 4 0 4 12 16 16
+  east=none,north=none,south=low,up=false,west=tall | 0 0 4 12 24 16 | 0 0 4 12 16 16
+  east=none,north=none,south=low,up=true,west=low | 0 0 4 12 24 16 | 0 0 4 12 16 16
+  east=none,north=none,south=low,up=true,west=none | 4 0 4 12 24 16 | 4 0 4 12 16 16
+  east=none,north=none,south=low,up=true,west=tall | 0 0 4 12 24 16 | 0 0 4 12 16 16
+  east=none,north=none,south=none,up=false,west=low | 0 0 4 12 24 12 | 0 0 4 12 16 12
+  east=none,north=none,south=none,up=false,west=none | 4 0 4 12 24 12 | 4 0 4 12 16 12
+  east=none,north=none,south=none,up=false,west=tall | 0 0 4 12 24 12 | 0 0 4 12 16 12
+  east=none,north=none,south=none,up=true,west=low | 0 0 4 12 24 12 | 0 0 4 12 16 12
+  east=none,north=none,south=none,up=true,west=tall | 0 0 4 12 24 12 | 0 0 4 12 16 12
+  east=none,north=none,south=tall,up=false,west=low | 0 0 4 12 24 16 | 0 0 4 12 16 16
+  east=none,north=none,south=tall,up=false,west=none | 4 0 4 12 24 16 | 4 0 4 12 16 16
+  east=none,north=none,south=tall,up=false,west=tall | 0 0 4 12 24 16 | 0 0 4 12 16 16
+  east=none,north=none,south=tall,up=true,west=low | 0 0 4 12 24 16 | 0 0 4 12 16 16
+  east=none,north=none,south=tall,up=true,west=none | 4 0 4 12 24 16 | 4 0 4 12 16 16
+  east=none,north=none,south=tall,up=true,west=tall | 0 0 4 12 24 16 | 0 0 4 12 16 16
+  east=none,north=tall,south=low,up=false,west=low | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=tall,south=low,up=false,west=none | = | 5 0 0 11 13 16
+  east=none,north=tall,south=low,up=false,west=tall | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=tall,south=low,up=true,west=low | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=tall,south=low,up=true,west=none | 5 0 0 11 24 16 | 5 0 0 11 13 16
+  east=none,north=tall,south=low,up=true,west=tall | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=tall,south=none,up=false,west=low | 0 0 0 12 24 12 | 0 0 0 12 16 12
+  east=none,north=tall,south=none,up=false,west=none | 4 0 0 12 24 12 | 4 0 0 12 16 12
+  east=none,north=tall,south=none,up=false,west=tall | 0 0 0 12 24 12 | 0 0 0 12 16 12
+  east=none,north=tall,south=none,up=true,west=low | 0 0 0 12 24 12 | 0 0 0 12 16 12
+  east=none,north=tall,south=none,up=true,west=none | 4 0 0 12 24 12 | 4 0 0 12 16 12
+  east=none,north=tall,south=none,up=true,west=tall | 0 0 0 12 24 12 | 0 0 0 12 16 12
+  east=none,north=tall,south=tall,up=false,west=low | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=tall,south=tall,up=false,west=none | = | 5 0 0 11 13 16
+  east=none,north=tall,south=tall,up=false,west=tall | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=tall,south=tall,up=true,west=low | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=none,north=tall,south=tall,up=true,west=none | 5 0 0 11 24 16 | 5 0 0 11 13 16
+  east=none,north=tall,south=tall,up=true,west=tall | 0 0 0 12 24 16 | 0 0 0 12 16 16
+  east=tall,north=low,south=low,up=false,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=low,south=low,up=false,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=tall,north=low,south=low,up=false,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=low,south=low,up=true,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=low,south=low,up=true,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=tall,north=low,south=low,up=true,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=low,south=none,up=false,west=low | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=tall,north=low,south=none,up=false,west=none | 4 0 0 16 24 12 | 4 0 0 16 16 12
+  east=tall,north=low,south=none,up=false,west=tall | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=tall,north=low,south=none,up=true,west=low | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=tall,north=low,south=none,up=true,west=none | 4 0 0 16 24 12 | 4 0 0 16 16 12
+  east=tall,north=low,south=none,up=true,west=tall | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=tall,north=low,south=tall,up=false,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=low,south=tall,up=false,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=tall,north=low,south=tall,up=false,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=low,south=tall,up=true,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=low,south=tall,up=true,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=tall,north=low,south=tall,up=true,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=none,south=low,up=false,west=low | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=tall,north=none,south=low,up=false,west=none | 4 0 4 16 24 16 | 4 0 4 16 16 16
+  east=tall,north=none,south=low,up=false,west=tall | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=tall,north=none,south=low,up=true,west=low | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=tall,north=none,south=low,up=true,west=none | 4 0 4 16 24 16 | 4 0 4 16 16 16
+  east=tall,north=none,south=low,up=true,west=tall | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=tall,north=none,south=none,up=false,west=low | = | 0 0 5 16 13 11
+  east=tall,north=none,south=none,up=false,west=none | 4 0 4 16 24 12 | 4 0 4 16 16 12
+  east=tall,north=none,south=none,up=false,west=tall | = | 0 0 5 16 13 11
+  east=tall,north=none,south=none,up=true,west=low | 0 0 5 16 24 11 | 0 0 5 16 13 11
+  east=tall,north=none,south=none,up=true,west=none | 4 0 4 16 24 12 | 4 0 4 16 16 12
+  east=tall,north=none,south=none,up=true,west=tall | 0 0 5 16 24 11 | 0 0 5 16 13 11
+  east=tall,north=none,south=tall,up=false,west=low | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=tall,north=none,south=tall,up=false,west=none | 4 0 4 16 24 16 | 4 0 4 16 16 16
+  east=tall,north=none,south=tall,up=false,west=tall | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=tall,north=none,south=tall,up=true,west=low | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=tall,north=none,south=tall,up=true,west=none | 4 0 4 16 24 16 | 4 0 4 16 16 16
+  east=tall,north=none,south=tall,up=true,west=tall | 0 0 4 16 24 16 | 0 0 4 16 16 16
+  east=tall,north=tall,south=low,up=false,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=tall,south=low,up=false,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=tall,north=tall,south=low,up=false,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=tall,south=low,up=true,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=tall,south=low,up=true,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=tall,north=tall,south=low,up=true,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=tall,south=none,up=false,west=low | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=tall,north=tall,south=none,up=false,west=none | 4 0 0 16 24 12 | 4 0 0 16 16 12
+  east=tall,north=tall,south=none,up=false,west=tall | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=tall,north=tall,south=none,up=true,west=low | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=tall,north=tall,south=none,up=true,west=none | 4 0 0 16 24 12 | 4 0 0 16 16 12
+  east=tall,north=tall,south=none,up=true,west=tall | 0 0 0 16 24 12 | 0 0 0 16 16 12
+  east=tall,north=tall,south=tall,up=false,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=tall,south=tall,up=false,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=tall,north=tall,south=tall,up=false,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=tall,south=tall,up=true,west=low | 0 0 0 16 24 16 | 0 0 0 16 16 16
+  east=tall,north=tall,south=tall,up=true,west=none | 4 0 0 16 24 16 | 4 0 0 16 16 16
+  east=tall,north=tall,south=tall,up=true,west=tall | 0 0 0 16 24 16 | 0 0 0 16 16 16
+end_portal redstone_wire
+   | = | 0 0 0 16 1 16
+end_portal_frame
+  eye=true | 0 0 0 16 13 16, 5 13 5 11 16 11 | 0 0 0 16 13 16
+farmland
+   | 0 0 0 16 16 16 | =
+fire
+   | = | -
+hopper
+   | 0 0 0 16 10 16, 0 0 0 2 16 16, 0 0 0 16 16 2, 14 0 0 16 16 16, 0 0 14 16 16 16 | 0 0 0 16 16 16
+ladder
+  facing=east | 0 0 0 2 16 16 | 0 0 0 2 16 16
+  facing=north | 0 0 14 16 16 16 | 0 0 14 16 16 16
+  facing=south | 0 0 0 16 16 2 | 0 0 0 16 16 2
+  facing=west | 14 0 0 16 16 16 | 14 0 0 16 16 16
+lever
+  face=ceiling,facing=east | = | 4 6.400000095367432 4 12 16 12
+  face=ceiling,facing=north | = | 4 6.400000095367432 4 12 16 12
+  face=floor,facing=east | = | 4 0 4 12 9.600000381469727 12
+  face=floor,facing=north | = | 4 0 4 12 9.600000381469727 12
+  face=wall,facing=east | = | 0 3.200000047683716 5 6 12.800000190734863 11
+  face=wall,facing=north | = | 5 3.200000047683716 10 11 12.800000190734863 16
+  face=wall,facing=south | = | 5 3.200000047683716 0 11 12.800000190734863 6
+  face=wall,facing=west | = | 10 3.200000047683716 5 16 12.800000190734863 11
+lily_pad
+   | 0 0 0 16 0.25 16 | 0 0 0 16 0.25 16
+melon_stem pumpkin_stem
+  age=0 | = | 6 0 6 10 2 10
+  age=1 | = | 6 0 6 10 4 10
+  age=2 | = | 6 0 6 10 6 10
+  age=3 | = | 6 0 6 10 8 10
+  age=4 | = | 6 0 6 10 10 10
+  age=5 | = | 6 0 6 10 12 10
+  age=6 | = | 6 0 6 10 14 10
+  age=7 | = | 6 0 6 10 16 10
+nether_wart
+   | = | 0 0 0 16 4 16
+oak_button stone_button
+  face=ceiling,powered=false | = | 5 14 6 11 16 10
+  face=floor,powered=false | = | 5 0 6 11 2 10
+piston_head
+  facing=down | 0 0 0 16 4 16, 6 4 6 10 16 10 | 0 0 0 16 4 16
+  facing=east | 12 0 0 16 16 16, 0 6 4 12 10 12 | 12 0 0 16 16 16
+  facing=north | 0 0 0 16 16 4, 4 6 4 12 10 16 | 0 0 0 16 16 4
+  facing=south | 0 0 12 16 16 16, 4 6 0 12 10 12 | 0 0 12 16 16 16
+  facing=up | 0 12 0 16 16 16, 6 0 6 10 12 10 | 0 12 0 16 16 16
+  facing=west | 0 0 0 4 16 16, 6 4 4 10 12 16 | 0 0 0 4 16 16
+black_bed blue_bed brown_bed cyan_bed gray_bed green_bed light_blue_bed light_gray_bed lime_bed magenta_bed orange_bed pink_bed purple_bed red_bed white_bed yellow_bed
+   | 0 0 0 16 9 16 | 0 0 0 16 9 16
+redstone_torch torch
+   | = | 6.400000095367432 0 6.400000095367432 9.600000381469727 9.600000381469727 9.600000381469727
+redstone_wall_torch wall_torch
+  facing=east | = | 0 3.200000047683716 5.599999904632568 4.800000190734863 12.800000190734863 10.399999618530273
+  facing=north | = | 5.599999904632568 3.200000047683716 11.199999809265137 10.399999618530273 12.800000190734863 16
+  facing=south | = | 5.599999904632568 3.200000047683716 0 10.399999618530273 12.800000190734863 4.800000190734863
+  facing=west | = | 11.199999809265137 3.200000047683716 5.599999904632568 16 12.800000190734863 10.399999618530273
+tripwire
+   | = | 0 0 0 16 1.5 16
+tripwire_hook
+  facing=east | = | 0 3.200000047683716 5 6 12.800000190734863 11
+  facing=north | = | 5 3.200000047683716 10 11 12.800000190734863 16
+  facing=south | = | 5 3.200000047683716 0 11 12.800000190734863 6
+  facing=west | = | 10 3.200000047683716 5 16 12.800000190734863 11
+vine
+  east=false,north=false,south=false,up=false,west=false | = | -
+  east=false,north=false,south=false,up=true,west=true | = | 0 0 0 1 16 16
+  east=false,north=false,south=true,up=false,west=true | = | 0 0 0 16 16 16
+  east=false,north=false,south=true,up=true,west=false | = | 0 0 15 16 16 16
+  east=false,north=false,south=true,up=true,west=true | = | 0 0 0 16 16 16
+  east=false,north=true,south=false,up=false,west=true | = | 0 0 0 16 16 16
+  east=false,north=true,south=false,up=true,west=false | = | 0 0 0 16 16 1
+  east=false,north=true,south=false,up=true,west=true | = | 0 0 0 16 16 16
+  east=false,north=true,south=true,up=false,west=false | = | 0 0 0 16 16 16
+  east=false,north=true,south=true,up=false,west=true | = | 0 0 0 16 16 16
+  east=false,north=true,south=true,up=true,west=false | = | 0 0 0 16 16 16
+  east=false,north=true,south=true,up=true,west=true | = | 0 0 0 16 16 16
+  east=true,north=false,south=false,up=false,west=true | = | 0 0 0 16 16 16
+  east=true,north=false,south=false,up=true,west=false | = | 15 0 0 16 16 16
+  east=true,north=false,south=false,up=true,west=true | = | 0 0 0 16 16 16
+  east=true,north=false,south=true,up=false,west=false | = | 0 0 0 16 16 16
+  east=true,north=false,south=true,up=false,west=true | = | 0 0 0 16 16 16
+  east=true,north=false,south=true,up=true,west=false | = | 0 0 0 16 16 16
+  east=true,north=false,south=true,up=true,west=true | = | 0 0 0 16 16 16
+  east=true,north=true,south=false,up=false,west=false | = | 0 0 0 16 16 16
+  east=true,north=true,south=false,up=false,west=true | = | 0 0 0 16 16 16
+  east=true,north=true,south=false,up=true,west=false | = | 0 0 0 16 16 16
+  east=true,north=true,south=false,up=true,west=true | = | 0 0 0 16 16 16
+  east=true,north=true,south=true,up=false,west=false | = | 0 0 0 16 16 16
+  east=true,north=true,south=true,up=false,west=true | = | 0 0 0 16 16 16
+  east=true,north=true,south=true,up=true,west=false | = | 0 0 0 16 16 16
+  east=true,north=true,south=true,up=true,west=true | = | 0 0 0 16 16 16
+wheat
+  age=0 | = | 0 0 0 16 4 16
+  age=2 | = | 0 0 0 16 4 16
+  age=3 | = | 0 0 0 16 4 16
+  age=4 | = | 0 0 0 16 4 16
+  age=5 | = | 0 0 0 16 4 16
+  age=6 | = | 0 0 0 16 4 16
+  age=7 | = | 0 0 0 16 4 16

@@ -24,14 +24,13 @@ public final class Compat18 {
                 .restrictSprintUse(true)
                 .restrictSwimSpeed(true)
                 .blockPlaceReach(4.5) // 1.8 survival block reach
-                .legacyFluids(true)   // our mod (planned): also suppresses the modern swim state
-                .disableElytraFlight(true) // glider view strip; natively in our mod (planned)
-                .oldFlight(true)           // our mod (planned): 1.8 creative/spectator flight (sneak slows horizontal)
-                .disableAutoSneak(true)    // our mod (planned): no auto-crouch-to-fit under a low ceiling
-                .oldPhysics(true)          // our mod (planned): 1.8 movement, every aspect
+                .legacyFluids(true)   // our mod: also suppresses the modern swim state
+                .disableElytraFlight(true) // glider view strip; natively in our mod
+                .oldFlight(true)           // our mod: 1.8 creative/spectator flight (sneak slows horizontal)
+                .disableAutoSneak(true)    // our mod: no auto-crouch-to-fit under a low ceiling
+                .oldPhysics(true)          // our mod: 1.8 movement, every aspect
                 .disableEntityPush(true)   // all clients: the shared no-push collision team; disable if the app runs its own teams
-                .oldPlacement(true)        // our mod (planned): no same-tick break+place refill
-                .legacySounds(true)        // our mod (planned): no bucket sounds
+                .oldPlacement(true)        // our mod: no same-tick break+place refill, body checked by 1.8's boxes
                 .legacyAttack(true)        // our mod: swing before the attack, Knockback slowdown
                 .nativeShortVelocity(true) // our mod: gated on the advertised decoder
                 .removeAttackCooldown(true) // server-side, any client
@@ -85,7 +84,6 @@ public final class Compat18 {
                 .oldPlacement(false)
                 .legacySelfPlace(true) // legacy-native mechanic, not a modern-client knob: off keeps 1.8 placement
                 .hookPredictionEscort(false)
-                .legacySounds(false)
                 .legacyAttack(false)
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)

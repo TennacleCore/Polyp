@@ -1,6 +1,7 @@
 package io.github.term4.polyp.platform.fixes.client;
 
 import io.github.term4.polyp.platform.player.PolypPlayer;
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.platform.player.PlayListeners;
 import net.minestom.server.entity.Player;
 import net.minestom.server.listener.BlockPlacementListener;
@@ -65,6 +66,6 @@ public final class LegacySelfPlacementFix {
 
     /** The null guard scopes the arming to actual block placements (a non-block item has a {@code null} {@code Material#block()}). */
     private static boolean excludesPlacer(ClientPlayerBlockPlacementPacket packet, PolypPlayer player) {
-        return player.compat().legacyClient() && player.getItemInHand(packet.hand()).material().block() != null;
+        return player.compat().does(ClientFact.LEGACY_PLACEMENT) && player.getItemInHand(packet.hand()).material().block() != null;
     }
 }

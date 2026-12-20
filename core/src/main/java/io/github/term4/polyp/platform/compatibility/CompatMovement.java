@@ -5,12 +5,14 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.platform.player.PolypPlayer;
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.tracking.SprintTracker;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.util.BlockContact;
+import io.github.term4.polyp.util.LegacyShapes;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Point;
@@ -110,9 +112,7 @@ public final class CompatMovement {
         Player player = event.getPlayer();
         CompatState c = compatOf(polyp, player);
         if (c == null) return;
-        // crawl_pose_off clients block the squeeze-to-fit crawl natively; the revert would then only false-positive
-        // on their fast 1.8 fluid descent (box briefly overshoots the floor) and bounce them off water
-        boolean collision = c.restrictMovement() && !c.mods().defers(Capability.CRAWL_POSE_OFF);
+        boolean collision = c.restrictMovement();
         boolean speed = c.anySpeedRestriction();
         if (!collision && !speed) return;
         // spectators noclip; a passenger's collision is the vehicle's - leave both alone
@@ -128,17 +128,18 @@ public final class CompatMovement {
 
         BoundingBox box = player.getBoundingBox();
         Set<BlockVec> open = c.setbackRefusedBreak() ? Set.of() : c.dug().keySet();
-        BlockVec entered = collision ? enteredBlock(world, box, from, to, open) : null;
+        boolean legacy = collision && clientInfo.has(player, ClientFact.LEGACY_SHAPES);
+        BlockVec entered = collision ? enteredBlock(world, box, from, to, open, legacy) : null;
         if (entered != null) {
             boolean stood = c.dug().containsKey(entered); // the server never lost it, so the player was already up against it
-            Pos back = stood ? from : clearOf(world, box, entered, from, c);
+            Pos back = stood ? from : clearOf(world, box, entered, from, c, legacy);
             Pos pos = hold(player, back, to);
             c.setSetback(new CompatState.Setback(back, TickSystem.tick(player)));
             c.setLastStep(null);
             player.sendPacket(new PlayerPositionAndLookPacket(-1, pos, Vec.ZERO, 0f, 0f, RelativeFlags.VIEW));
             if (c.setbackMomentum()) {
                 Vec moved = to.sub(from).asVec();
-                Vec kept = stood ? clipped(world, box, entered, from, moved) : moved;
+                Vec kept = stood ? clipped(world, box, entered, from, moved, legacy) : moved;
                 boolean landed = event.isOnGround() || (moved.y() < 0 && kept.y() == 0);
                 Vec carried = MotionTracker.carried(player, kept, landed);
                 player.sendPacket(new EntityVelocityPacket(player.getEntityId(), carried));
@@ -179,21 +180,25 @@ public final class CompatMovement {
     }
 
     /** {@code moved} without the axes {@code block} stops. */
-    private static Vec clipped(MechanicsWorld world, BoundingBox box, BlockVec block, Pos from, Vec moved) {
-        var shape = world.getBlock(block).collisionShape();
+    private static Vec clipped(MechanicsWorld world, BoundingBox box, BlockVec block, Pos from, Vec moved, boolean legacy) {
+        Block stops = world.getBlock(block);
         Point rel = from.sub(block);
-        return new Vec(shape.intersectBox(rel.add(moved.x(), 0, 0), box) ? 0 : moved.x(),
-                shape.intersectBox(rel.add(0, moved.y(), 0), box) ? 0 : moved.y(),
-                shape.intersectBox(rel.add(0, 0, moved.z()), box) ? 0 : moved.z());
+        return new Vec(collides(stops, rel.add(moved.x(), 0, 0), box, legacy) ? 0 : moved.x(),
+                collides(stops, rel.add(0, moved.y(), 0), box, legacy) ? 0 : moved.y(),
+                collides(stops, rel.add(0, 0, moved.z()), box, legacy) ? 0 : moved.z());
     }
 
     /** {@code from}, or the move before it when {@code from} is within the setback clearance of {@code block}. */
-    private static Pos clearOf(MechanicsWorld world, BoundingBox box, Point block, Pos from, CompatState c) {
+    private static Pos clearOf(MechanicsWorld world, BoundingBox box, Point block, Pos from, CompatState c, boolean legacy) {
         double clearance = c.setbackClearance();
         CompatState.Step last = c.lastStep();
         if (clearance <= 0 || last == null || !last.to().samePoint(from)) return from;
-        var shape = world.getBlock(block).collisionShape();
-        return shape.intersectBox(from.sub(block), box.growSymmetrically(clearance, clearance, clearance)) ? last.from() : from;
+        BoundingBox grown = box.growSymmetrically(clearance, clearance, clearance);
+        return collides(world.getBlock(block), from.sub(block), grown, legacy) ? last.from() : from;
+    }
+
+    private static boolean collides(Block block, Point rel, BoundingBox box, boolean legacy) {
+        return legacy ? LegacyShapes.collides(block, rel, box) : block.collisionShape().intersectBox(rel, box);
     }
 
     /**
@@ -231,7 +236,8 @@ public final class CompatMovement {
      * The solid block the move newly puts {@code box} into, or null. One it already overlaps at {@code from} is ignored,
      * so a player stuck in a block can still slide out; {@code open} cells count as air.
      */
-    private static @Nullable BlockVec enteredBlock(MechanicsWorld world, BoundingBox box, Pos from, Pos to, Set<BlockVec> open) {
+    private static @Nullable BlockVec enteredBlock(MechanicsWorld world, BoundingBox box, Pos from, Pos to, Set<BlockVec> open,
+                                                   boolean legacy) {
         var blocks = box.getBlocks(to);
         while (blocks.hasNext()) {
             var bp = blocks.next();
@@ -244,9 +250,8 @@ public final class CompatMovement {
             // passable blocks are meant to be occupied (vanilla ladders carry a wall-side slab, which was setting climb
             // moves back); scaffolding's dynamic shape Minestom doesn't model
             if (block == null || BlockContact.isPassable(block) || block.id() == Block.SCAFFOLDING.id()) continue;
-            var shape = block.collisionShape();
-            if (!shape.intersectBox(to.sub(bp.blockX(), bp.blockY(), bp.blockZ()), box)) continue;
-            if (shape.intersectBox(from.sub(bp.blockX(), bp.blockY(), bp.blockZ()), box)) continue; // already inside -> allow sliding out
+            if (!collides(block, to.sub(bp.blockX(), bp.blockY(), bp.blockZ()), box, legacy)) continue;
+            if (collides(block, from.sub(bp.blockX(), bp.blockY(), bp.blockZ()), box, legacy)) continue; // already inside -> allow sliding out
             BlockVec cell = new BlockVec(bp.blockX(), bp.blockY(), bp.blockZ());
             if (open.contains(cell)) continue;
             return cell;

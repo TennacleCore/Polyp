@@ -17,6 +17,14 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact LEGACY_HOOK = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_HOOK_PHYSICS);
     /** Crouches to 1.54, not 1.27. */
     public static final ClientFact LEGACY_SNEAK_EYE = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_SNEAK_HEIGHT);
+    /** Checks a block against itself before it sends the placement; one a modern client would refuse may land. */
+    public static final ClientFact LEGACY_PLACEMENT = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_PLACEMENT);
+    /** Collides with 1.8's block shapes. */
+    public static final ClientFact LEGACY_SHAPES = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_BLOCKS);
+    /** Stays upright in a low space; and swimming; and gliding. */
+    public static final ClientFact NO_CRAWL_POSE = new ClientFact(ClientRange.LEGACY, Capability.CRAWL_POSE_OFF);
+    public static final ClientFact NO_SWIM_POSE = new ClientFact(ClientRange.LEGACY, Capability.SWIM_POSE_OFF);
+    public static final ClientFact NO_GLIDE_POSE = new ClientFact(ClientRange.LEGACY, Capability.GLIDE_POSE_OFF);
     /** Picks entities with 1.8's 0.1 border, on an empty hand too. */
     public static final ClientFact PICK_BORDER = new ClientFact(ClientRange.LEGACY, Capability.PICK_MARGIN);
     /** Slows to the tick rate it is sent; none runs past 20. */
