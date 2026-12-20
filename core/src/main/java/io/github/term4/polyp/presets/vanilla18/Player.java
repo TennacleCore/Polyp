@@ -17,6 +17,7 @@ public final class Player {
                 .positionBroadcastInterval(2)
                 .positionRelay(PlayerConfig.PositionRelay.LEGACY)
                 .countChangeEndsUse(true)
+                .armorSwap(false)
                 .cursorOnClose(PlayerConfig.CursorOnClose.DROP)
                 .inputOrder(InputOrder.VANILLA)
                 .build();

@@ -14,6 +14,7 @@ public final class Player {
     public static PlayerConfig config() {
         return PlayerConfig.builder()
                 .countChangeEndsUse(false)
+                .armorSwap(true)
                 .cursorOnClose(PlayerConfig.CursorOnClose.RETURN)
                 .inputOrder(InputOrder.VANILLA)
                 .build();

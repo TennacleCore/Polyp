@@ -46,6 +46,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
+import java.util.stream.Collectors;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -419,6 +421,56 @@ class InventorySyncTest extends HeadlessServerTest {
         } finally {
             p.player.remove();
         }
+    }
+
+    @Test
+    void refusedSwapPutsBothSlotsBack() {
+        FakePlayer p = join("SyncArmorOff", MODERN);
+        try {
+            wearIron(p);
+            sync(p).armorSwap(false);
+            feed(p, new ClientUseItemPacket(PlayerHand.MAIN, 1, 0f, 0f));
+            sync(p).broadcast();
+            assertEquals(Material.IRON_CHESTPLATE, p.player.getChestplate().material());
+            assertEquals(Material.DIAMOND_CHESTPLATE, p.player.getItemInMainHand().material());
+            assertEquals(Set.of(Material.IRON_CHESTPLATE, Material.DIAMOND_CHESTPLATE),
+                    p.sent(SetSlotPacket.class).stream().map(s -> s.itemStack().material()).collect(Collectors.toSet()));
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    @Test
+    void armorStillFillsAnEmptySlot() {
+        FakePlayer p = join("SyncArmorFill", MODERN);
+        try {
+            sync(p).armorSwap(false);
+            give(p, 0, ItemStack.of(Material.DIAMOND_CHESTPLATE));
+            feed(p, new ClientUseItemPacket(PlayerHand.MAIN, 1, 0f, 0f));
+            assertEquals(Material.DIAMOND_CHESTPLATE, p.player.getChestplate().material());
+            assertTrue(p.player.getItemInMainHand().isAir());
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    @Test
+    void armorSwapsWhereAllowed() {
+        FakePlayer p = join("SyncArmorOn", MODERN);
+        try {
+            wearIron(p);
+            sync(p).armorSwap(true);
+            feed(p, new ClientUseItemPacket(PlayerHand.MAIN, 1, 0f, 0f));
+            assertEquals(Material.DIAMOND_CHESTPLATE, p.player.getChestplate().material());
+            assertEquals(Material.IRON_CHESTPLATE, p.player.getItemInMainHand().material());
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    private static void wearIron(FakePlayer p) {
+        p.player.setChestplate(ItemStack.of(Material.IRON_CHESTPLATE));
+        give(p, 0, ItemStack.of(Material.DIAMOND_CHESTPLATE));
     }
 
     @Test

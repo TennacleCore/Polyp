@@ -59,6 +59,7 @@ public final class PlayerConfigApplier {
         if (interval != null) op.setPositionBroadcastInterval(Math.max(1, interval));
         op.setPositionRelay(cfg != null ? FieldValue.resolve(cfg.positionRelay, ctx) : null);
         op.inventorySync().countChangeEndsUse(cfg != null ? FieldValue.resolve(cfg.countChangeEndsUse, ctx) : null);
+        op.inventorySync().armorSwap(cfg != null ? FieldValue.resolve(cfg.armorSwap, ctx) : null);
         op.inventorySync().cursorOnClose(cfg != null ? FieldValue.resolve(cfg.cursorOnClose, ctx) : null);
         op.tickPing().enabled(cfg != null && Boolean.TRUE.equals(FieldValue.resolve(cfg.tickPing, ctx)));
         op.packetDelay(cfg != null ? FieldValue.resolve(cfg.packetDelay, ctx) : null);

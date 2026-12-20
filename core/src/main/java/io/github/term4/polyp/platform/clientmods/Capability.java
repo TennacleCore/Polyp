@@ -70,6 +70,8 @@ public final class Capability {
     public static final Capability SERVER_CRITS = register("server_crits", Kind.SWITCH);
     /** Swings, then attacks, and a Knockback sword slows its holder without a sprint. */
     public static final Capability LEGACY_ATTACK = register("legacy_attack", Kind.SWITCH);
+    /** Armor used from the hand only fills an empty slot. */
+    public static final Capability ARMOR_SWAP_OFF = register("armor_swap_off", Kind.SWITCH);
     public static final Capability DROP_SWING_OFF = register("drop_swing_off", Kind.SWITCH);
     /** A right click on an entity; lighting a creeper still swings. */
     public static final Capability ENTITY_USE_SWING_OFF = register("entity_use_swing_off", Kind.SWITCH);

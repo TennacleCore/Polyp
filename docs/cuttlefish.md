@@ -179,7 +179,7 @@ their modern shape. Polyp needs the same shapes, because the server checks movem
 | Rule | 1.8.9 | Modern |
 |---|---|---|
 | `pick_margin` | Targets grow by 0.1 | No growth, unless the held item sets one |
-| `legacy_sneak_height` | Sneaking eye at 1.54 at once, box stays 1.8 | Eye 1.27 and eased, box 1.5 |
+| `legacy_sneak_height` | Sneaking eye at 1.54 at once, box stays 1.8. 1.7's eye glides | Eye at 1.27 at once, but the camera glides after it; box 1.5 |
 | `legacy_attack` | Swings, then attacks | Attacks, then swings |
 | `legacy_attack` | A Knockback sword slows the attacker without a sprint | The client does not predict that |
 | `server_crits` | Crits while sprinting | No crits while sprinting, so it draws the wrong ones |
@@ -210,6 +210,7 @@ Two things stay modern: a jump of more than 64 blocks is shown at once, where 1.
 | Rule | What it matches |
 |---|---|
 | `legacy_placement` | No placing against a block that was just broken. Whoever is in the way, the player too, is checked by 1.8.9's boxes before anything is sent, and a refused click uses the item instead |
+| `armor_swap_off` | Armor used from the hand only fills an empty slot. Since 1.19.4 it trades places with what is worn. The server decides, with Polyp's `armorSwap`, and asks for this rule by itself |
 | `drop_swing_off` | Dropping an item swings nothing |
 | `legacy_drop` | A dropped item leaves the hand when the server says so |
 | `entity_use_swing_off` | Right-clicking an entity does not swing, except to light a creeper with flint and steel |
@@ -235,7 +236,7 @@ server the rest of the difference is the stack.
 
 Still to be read in both clients, when step 4 gets there: mining speed and hardness of blocks that changed since, mining
 fatigue (26.3), digging that stops on a teleport or an open screen (26.3), and right-clicks the modern client plays out on
-its own that 1.8 does not have (stripping logs, making paths, swapping armor, putting out campfires, punching out fire).
+its own that 1.8 does not have (stripping logs, making paths, putting out campfires, punching out fire).
 
 ### Offered, but not 1.8.9
 
@@ -278,7 +279,7 @@ part that is ours. Only the sneak is read in 1.7.10 so far, the rest has to be b
 
 | | 1.8 | 1.7 |
 |---|---|---|
-| Sneaking camera | Snaps | Glides |
+| Sneaking camera | Snaps | Glides. Built |
 | Using an item while digging | Nothing drawn | The arm swings with the item in use; with Vidalia's option also block particles |
 | Blocking in third person | 1.8's arm | 1.7's arm |
 | Held items, fishing rod, equip animation | 1.8's place and timing | 1.7's |
@@ -291,7 +292,12 @@ The swing while digging is drawing only. The server never sees a use, and mining
 The sneak is more than a look. In 1.7.10 the eye is lowered by an offset that shrinks to 0.4 of itself each tick: down to
 1.54 over one tick, back up over several. The aim starts at that moving eye, drawn between ticks, so a player can hit blocks
 in between. 1.8.9 moves the eye and the aim at once. So it is a number of `legacy_sneak_height`, set by the server: `ease`, 0
-for 1.8 and 0.4 for 1.7. The camera has to follow the same eye; today it still glides at the modern speed. Not built.
+for 1.8 and 0.4 for 1.7.
+
+The camera is apart from that eye and the player's own: `sneak_camera` is `server` (as the server's rule has it, modern without
+the rule), `modern`, `1.8` or `1.7`. A player can watch 1.7's glide on a server that is strict about 1.8's snap. The aim stays
+the server's, so for the few ticks of a glide the crosshair is up to 0.08 blocks off what it hits. Modern does that to
+everyone, by up to 0.35.
 
 ### Smooth between ticks
 
@@ -325,6 +331,7 @@ The hello names only mods we know clash with a rule, not everything installed.
 ## The player's side
 
 - **Smooth particles** (on). `/cuttlefish smooth_particles true` or `false`, kept in `config/cuttlefish.properties`. Built.
+- **Sneak camera** (`server`). `/cuttlefish sneak_camera server`, `modern`, `1.8` or `1.7`. Built, see below.
 - **Let servers set 1.8 rules** (on). Off plays as vanilla. No switch per rule: the player would be out of step with the
   server. See below for games that do not allow it.
 - **Show active rules** (off): a line on the F3 screen.
@@ -339,7 +346,7 @@ Not built.
   already lists what is really on.
 - A player who refuses a required rule cannot queue for, join or be warped into that game, and is told which switch to turn
   on. The lobby and other games stay open. Turning it off during a game takes effect after that game.
-- A modern player without the mod is a separate setting per game: let in on the server's own fallback, as now, or kept out.
+- A modern player without the mod is let in, on the server's own fallback. A game can be set to keep them out.
 - The ack is the client's word. A changed client can lie, so movement and hits are still checked on the server.
 
 ## Testing
@@ -361,7 +368,7 @@ Not built.
 
 ## Order
 
-Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item_use`, the swings and `legacy_interpolation`.
+Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item_use`, the swings, `legacy_interpolation`, the sneak of 1.7 and `armor_swap_off`.
 
 1. **Connection and combat.** The link, `velocity_shorts`, `pick_margin`, `legacy_sneak_height`, `legacy_attack`, the
    sprint rules. Small hooks, felt at once.

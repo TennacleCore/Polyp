@@ -102,6 +102,7 @@ public final class InventorySync {
     private ItemStack refusedDrop = ItemStack.AIR;
     private long refusedDropAt;
     private @Nullable PlayerConfig.CursorOnClose cursorOnClose;
+    private boolean armorSwap = true;
     /** The ping a 1.8 client has to answer before its clicks count again; 0 when none is out. */
     private int fence;
     private int lastFence;
@@ -180,8 +181,12 @@ public final class InventorySync {
                     next.accept(packet, player);
                 });
         PlayListeners.wrap(ClientUseItemPacket.class, UseItemListener::useItemListener, (packet, player, next) -> {
-            next.accept(packet, player);
-            if (player instanceof PolypPlayer op) op.inventorySync().afterUse(packet.hand());
+            if (!(player instanceof PolypPlayer op)) {
+                next.accept(packet, player);
+                return;
+            }
+            if (!ArmorSwap.refuses(packet, op)) next.accept(packet, player);
+            op.inventorySync().afterUse(packet.hand());
         });
     }
 
@@ -196,6 +201,15 @@ public final class InventorySync {
     /** {@link PlayerConfig#countChangeEndsUse}, resolved for this player. */
     public synchronized void countChangeEndsUse(@Nullable Boolean ends) {
         this.countChangeEndsUse = ends;
+    }
+
+    /** {@link PlayerConfig#armorSwap}, resolved for this player. */
+    public synchronized void armorSwap(@Nullable Boolean swaps) {
+        this.armorSwap = !Boolean.FALSE.equals(swaps);
+    }
+
+    public synchronized boolean armorSwap() {
+        return armorSwap;
     }
 
     /** {@link PlayerConfig#cursorOnClose}, resolved for this player. */
@@ -418,6 +432,11 @@ public final class InventorySync {
             int containerSlot = containerSlot(PlayerInventoryUtils.convertWindow0SlotToMinestomSlot(windowSlot));
             if (containerSlot >= 0) container.slot(containerSlot).reported(hash);
         }
+    }
+
+    /** 1.19.4 and up show the swap before the server answers. */
+    synchronized void swapPredicted(int armorSlot) {
+        forgetPlayerSlot(armorSlot);
     }
 
     void handUsed(@NotNull PlayerHand hand) {
