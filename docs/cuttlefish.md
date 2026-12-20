@@ -186,9 +186,18 @@ their modern shape. Polyp needs the same shapes, because the server checks movem
 
 ### Where you see other players: `legacy_interpolation`
 
-New. You hit what you see, so this is part of combat. 1.8.9 moves another player to each new position in 3 equal steps
-and starts over on every packet. 1.21.11 and 26.2 also take 3 steps, but do not start over when the target is the same,
-and add the entity's own movement. 26.3 and 26.4.1 replaced all of it with queued, weighted steps.
+You hit what you see, so this is part of combat. 1.8.9 moves another player to each new position in 3 equal steps
+and starts over on every packet, also one that changes nothing. A packet with a move and no turn stops a turn halfway.
+1.21.11 and 26.2 also take 3 steps, but do not start over when the target is the same, and finish the turn. 26.3 and 26.4.1
+replaced all of it with queued, weighted steps. It covers players and mobs. Animatium has nothing like it; its "Disable Head
+Rotation Interpolation" is about heads alone.
+
+- `steps` (3): how many ticks the glide takes.
+- `grid` (0, exact): 32 rounds each position down to 1/32 of a block, as a 1.8 connection does. Off because it is a limit of
+  the old packet, not of how 1.8 plays, and it puts players up to 0.03 blocks from where the server has them.
+
+Two things stay modern: a jump of more than 64 blocks is shown at once, where 1.8.9 glides there too, and heads turn over
+3 ticks, where 1.8.9 turns them at once. The second is a look (below).
 
 ### Velocity
 
@@ -253,7 +262,7 @@ the list still to be read.
 
 ## Looks
 
-Not decided. A split that would work:
+Which ones we draw ourselves is not decided. A split that would work:
 
 - **Ours, if you want it:** looks that change how a fight reads. Sword blocking, item use and swing, the instant crouch
   camera, the equip animation, the red hurt tint.
@@ -261,6 +270,28 @@ Not decided. A split that would work:
 
 Looks are the player's choice and never a server's, so they are settings, not rules. Nothing in the first three steps
 depends on this.
+
+### 1.7 as well as 1.8
+
+Decided: where 1.7 and 1.8 differ, the setting has three values, modern, 1.8 and 1.7. Vidalia's list of what differs, for the
+part that is ours. Only the sneak is read in 1.7.10 so far, the rest has to be before it is built:
+
+| | 1.8 | 1.7 |
+|---|---|---|
+| Sneaking camera | Snaps | Glides |
+| Using an item while digging | Nothing drawn | The arm swings with the item in use; with Vidalia's option also block particles |
+| Blocking in third person | 1.8's arm | 1.7's arm |
+| Held items, fishing rod, equip animation | 1.8's place and timing | 1.7's |
+| Red hurt tint | 1.8's red | 1.7's red, on armor too |
+| Heads of others | At once | At once |
+| Hearts | Flash | Do not flash |
+
+The swing while digging is drawing only. The server never sees a use, and mining goes on as before.
+
+The sneak is more than a look. In 1.7.10 the eye is lowered by an offset that shrinks to 0.4 of itself each tick: down to
+1.54 over one tick, back up over several. The aim starts at that moving eye, drawn between ticks, so a player can hit blocks
+in between. 1.8.9 moves the eye and the aim at once. So it is a number of `legacy_sneak_height`, set by the server: `ease`, 0
+for 1.8 and 0.4 for 1.7. The camera has to follow the same eye; today it still glides at the modern speed. Not built.
 
 ### Smooth between ticks
 
@@ -294,10 +325,22 @@ The hello names only mods we know clash with a rule, not everything installed.
 ## The player's side
 
 - **Smooth particles** (on). `/cuttlefish smooth_particles true` or `false`, kept in `config/cuttlefish.properties`. Built.
-- **Let servers set 1.8 rules** (on). Off sends no hello and plays as vanilla. No switch per rule: the player would be
-  out of step with the server.
+- **Let servers set 1.8 rules** (on). Off plays as vanilla. No switch per rule: the player would be out of step with the
+  server. See below for games that do not allow it.
 - **Show active rules** (off): a line on the F3 screen.
 - `/cuttlefish` lists what the server has on. Built.
+
+### Rules a player cannot refuse
+
+Not built.
+
+- The server marks a rule as required or not. Which ones is a setting per game, next to the rules themselves.
+- The mod still says hello with the switch off, so the server knows the player refuses, rather than has no mod. The ack
+  already lists what is really on.
+- A player who refuses a required rule cannot queue for, join or be warped into that game, and is told which switch to turn
+  on. The lobby and other games stay open. Turning it off during a game takes effect after that game.
+- A modern player without the mod is a separate setting per game: let in on the server's own fallback, as now, or kept out.
+- The ack is the client's word. A changed client can lie, so movement and hits are still checked on the server.
 
 ## Testing
 
@@ -318,7 +361,7 @@ The hello names only mods we know clash with a rule, not everything installed.
 
 ## Order
 
-Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item_use` and the swings.
+Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item_use`, the swings and `legacy_interpolation`.
 
 1. **Connection and combat.** The link, `velocity_shorts`, `pick_margin`, `legacy_sneak_height`, `legacy_attack`, the
    sprint rules. Small hooks, felt at once.
@@ -329,7 +372,7 @@ Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item
 
 ## What Polyp needs
 
-- The new capabilities: `legacy_interpolation`, `explosion_push`.
+- The new capability: `explosion_push`.
 - To ask for `server_crits` and `zero_counts`, and to forget a mod's session on a return to configuration.
 
 ## Licenses

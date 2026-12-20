@@ -73,6 +73,8 @@ public final class Capability {
     public static final Capability DROP_SWING_OFF = register("drop_swing_off", Kind.SWITCH);
     /** A right click on an entity; lighting a creeper still swings. */
     public static final Capability ENTITY_USE_SWING_OFF = register("entity_use_swing_off", Kind.SWITCH);
+    /** Other bodies glide to each packet's place in 3 equal steps. Numbers: {@code steps}, and {@code grid} (32 rounds as a 1.8 wire does, 0 is exact). */
+    public static final Capability LEGACY_INTERPOLATION = register("legacy_interpolation", Kind.SWITCH);
     /** A dropped item leaves the hand when the server says so. */
     public static final Capability LEGACY_DROP = register("legacy_drop", Kind.SWITCH);
     /** Any rewrite of the stack in use ends the use, and the server's flag about it is ignored. */

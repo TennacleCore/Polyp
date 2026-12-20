@@ -235,6 +235,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> suppressEntityUseSwing;
     public static final Effect ENTITY_USE_SWING_OFF = Effect.knob("entity_use_swing_off", CompatConfig::suppressEntityUseSwing,
             Lever.NATIVE, Lever.mod(Capability.ENTITY_USE_SWING_OFF));
+    /** Other bodies glide to each packet's place in 1.8's steps. */
+    public final @Nullable FieldValue<CompatContext, Boolean> legacyInterpolation;
+    public static final Effect LEGACY_INTERPOLATION = Effect.knob("legacy_interpolation", CompatConfig::legacyInterpolation,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_INTERPOLATION));
     /** 1.8 does not predict its drop. */
     public final @Nullable FieldValue<CompatContext, Boolean> oldDrop;
     public static final Effect LEGACY_DROP = Effect.knob("legacy_drop", CompatConfig::oldDrop,
@@ -308,6 +312,7 @@ public final class CompatConfig {
         suppressDropSwing = b.suppressDropSwing;
         suppressEntityUseSwing = b.suppressEntityUseSwing;
         oldDrop = b.oldDrop;
+        legacyInterpolation = b.legacyInterpolation;
         nativeShortVelocity = b.nativeShortVelocity;
         modCapabilities = b.modCapabilities;
         modOrder = b.modOrder;
@@ -377,6 +382,7 @@ public final class CompatConfig {
     public @Nullable Boolean legacyItemUse(CompatContext ctx) { return FieldValue.resolve(legacyItemUse, ctx); }
     public @Nullable Boolean suppressDropSwing(CompatContext ctx) { return FieldValue.resolve(suppressDropSwing, ctx); }
     public @Nullable Boolean suppressEntityUseSwing(CompatContext ctx) { return FieldValue.resolve(suppressEntityUseSwing, ctx); }
+    public @Nullable Boolean legacyInterpolation(CompatContext ctx) { return FieldValue.resolve(legacyInterpolation, ctx); }
     public @Nullable Boolean oldDrop(CompatContext ctx) { return FieldValue.resolve(oldDrop, ctx); }
     public @Nullable Boolean nativeShortVelocity(CompatContext ctx) { return FieldValue.resolve(nativeShortVelocity, ctx); }
     public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }

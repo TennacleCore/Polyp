@@ -35,6 +35,7 @@ public final class Compat18 {
                 .legacyItemUse(true)       // our mod: a new stack in the hand ends a use, the server's flag does not
                 .suppressDropSwing(true)   // our mod
                 .suppressEntityUseSwing(true) // our mod
+                .legacyInterpolation(true) // our mod
                 .oldDrop(true)             // our mod: the item leaves the hand when the server says so
                 .nativeShortVelocity(true) // our mod: gated on the advertised decoder
                 .removeAttackCooldown(true) // server-side, any client
@@ -93,6 +94,7 @@ public final class Compat18 {
                 .suppressDropSwing(false)
                 .suppressEntityUseSwing(false)
                 .oldDrop(false)
+                .legacyInterpolation(false)
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)
                 .suppressThrowSwing(false)

@@ -51,6 +51,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `legacy_item_use` | switch | nothing: a modern client keeps a use while the item stays the same, and ends it at the server's flag | yes |
 | `drop_swing_off` | switch | nothing | yes |
 | `entity_use_swing_off` | switch | nothing | yes |
+| `legacy_interpolation` | switch, with `steps` and `grid` | nothing | yes |
 | `legacy_drop` | switch | nothing: a modern client takes a dropped item out of its own hand | yes |
 | `zero_counts` | trait | the stack shows as a lone icon | no |
 | `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5, and the mod is not asked; nothing before | yes |
