@@ -50,6 +50,12 @@ public final class ClientModState {
 
     public @Nullable ModSession provider(@NotNull Capability capability) { return providers.get(capability); }
 
+    /** Whether the player turned a server's rules off in any of their mods. */
+    public boolean refuses() {
+        for (ModSession s : sessions) if (s.refuses()) return true;
+        return false;
+    }
+
     public boolean offered(@NotNull Capability capability) {
         for (ModSession s : sessions) if (s.offers().contains(capability)) return true;
         return false;

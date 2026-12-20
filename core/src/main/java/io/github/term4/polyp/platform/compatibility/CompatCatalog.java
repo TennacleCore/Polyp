@@ -90,12 +90,17 @@ public final class CompatCatalog {
         add("oldBlockShapes", ClientRange.MODERN, "block shapes; a 1.8 client has its own (client mod)");
         add("disableEntityPush", ClientRange.ANY, "no entity push");
 
+        add("nativeImpactParticles", ClientRange.MODERN, "snowballs and eggs breaking; a 1.8 client draws its own (client mod)");
+        add("zeroCounts", ClientRange.MODERN, "a stack of zero; a 1.8 client shows it through the bridge (client mod)");
+
         // the mod handshake decides these, not the protocol
         add("nativeExplosionPush", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("nativeShortVelocity", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("modCapabilities", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("modOrder", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("modValues", ClientRange.ANY, "gated by the mod handshake, not the client's version");
+        add("requiredRules", ClientRange.ANY, "rules a player may not turn off in their mod");
+        add("requiresMod", ClientRange.ANY, "keeps out a modern client with no mod for the required rules");
         add("modDebug", ClientRange.ANY, "gated by the mod handshake, not the client's version");
     }
 

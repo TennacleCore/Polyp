@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -30,6 +31,7 @@ public final class ClientMods {
     private final List<Function<Player, Set<Capability>>> demand = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Map<Capability, List<String>>>> order = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Map<Capability, Map<String, Double>>>> values = new CopyOnWriteArrayList<>();
+    private final List<BiPredicate<Player, Capability>> required = new CopyOnWriteArrayList<>();
     private final List<Predicate<Player>> debug = new CopyOnWriteArrayList<>();
 
     public ClientMods(@NotNull ClientInfoTracker clientInfo) { this.clientInfo = clientInfo; }
@@ -61,6 +63,14 @@ public final class ClientMods {
 
     /** A source of numbers for capabilities, by key; a later one wins a key both set. */
     public void values(@NotNull Function<Player, Map<Capability, Map<String, Double>>> source) { values.add(source); }
+
+    /** A source of what a player may not turn off in their mod, by any source. */
+    public void required(@NotNull BiPredicate<Player, Capability> source) { required.add(source); }
+
+    private boolean requires(Player player, Capability capability) {
+        for (BiPredicate<Player, Capability> source : required) if (source.test(player, capability)) return true;
+        return false;
+    }
 
     /** Players who get each send narrated in chat, by any source. */
     public void debug(@NotNull Predicate<Player> on) { debug.add(on); }
@@ -117,7 +127,7 @@ public final class ClientMods {
         sends.forEach((session, on) -> {
             Map<Capability, Map<String, Double>> send = new HashMap<>();
             for (Capability c : on) send.put(c, numbers.getOrDefault(c, Map.of()));
-            session.send(player, send);
+            session.send(player, send, on.stream().filter(c -> requires(player, c)).collect(Collectors.toSet()));
             if (narrate) say(player, session.mod().id() + " " + session.version() + ": sent " + on.size() + ": "
                     + on.stream().map(Capability::id).sorted().collect(Collectors.joining(", ")));
         });

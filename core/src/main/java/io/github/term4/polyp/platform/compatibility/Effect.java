@@ -61,5 +61,15 @@ public final class Effect {
         return null;
     }
 
+    /** The mod capability this client needs for it: no lever before that one fits. */
+    @Nullable Capability needs(CompatState state) {
+        if (!wanted.test(state)) return null;
+        for (Lever l : levers) {
+            if (l.capability() != null) return l.capability();
+            if (l.takes(state)) return null;
+        }
+        return null;
+    }
+
     @Override public String toString() { return id; }
 }

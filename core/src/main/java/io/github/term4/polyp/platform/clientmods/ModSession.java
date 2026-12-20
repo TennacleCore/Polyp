@@ -19,8 +19,11 @@ public interface ModSession {
     /** Whether {@link #offers} is the client's own list rather than assumed from its version; a WIRE capability needs it. */
     boolean advertised();
 
-    /** The whole set this mod should apply, each with its numbers by key; anything left out it must not. */
-    void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on);
+    /** The whole set this mod should apply, each with its numbers by key; anything left out it must not. {@code required}: the part a player may not turn off midway. */
+    void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required);
+
+    /** Whether the player turned the server's rules off in the mod: it keeps a required one on until the server drops it. */
+    default boolean refuses() { return false; }
 
     /** Whether the client applies {@code capability} yet; a mod that confirms what it applied answers from that. */
     default boolean applied(@NotNull Capability capability) { return true; }

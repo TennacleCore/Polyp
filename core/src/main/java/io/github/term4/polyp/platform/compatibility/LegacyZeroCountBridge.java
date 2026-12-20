@@ -7,8 +7,8 @@ import org.jetbrains.annotations.NotNull;
 /**
  * A stack of zero on the 1.8 wire. The client draws a "0" over the icon; the modern wire cannot carry it (a count of
  * 0 is an empty slot), so an item marked {@link #zero} goes out as count 1 carrying {@value #TAG} = 0 in its custom
- * data, and the ViaBridge proxy plugin patches the 1.8 count inside ViaRewind's own translation. A modern client,
- * or a proxy without the plugin, keeps the lone icon.
+ * data, and the ViaBridge proxy plugin patches the 1.8 count inside ViaRewind's own translation. A modern client
+ * without a mod for {@code zero_counts}, or a proxy without the plugin, keeps the lone icon.
  */
 public final class LegacyZeroCountBridge {
 

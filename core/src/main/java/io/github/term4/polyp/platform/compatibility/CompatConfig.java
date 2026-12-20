@@ -6,6 +6,7 @@ import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import org.jetbrains.annotations.Nullable;
 
@@ -255,6 +256,14 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> disableModernUses;
     public static final Effect MODERN_USES_OFF = Effect.knob("modern_uses_off", CompatConfig::disableModernUses,
             Lever.NATIVE, Lever.mod(Capability.MODERN_USES_OFF));
+    /** A mod breaks snowballs and eggs on its own screen; the others are sent the particles. */
+    public final @Nullable FieldValue<CompatContext, Boolean> nativeImpactParticles;
+    public static final Effect IMPACT_PARTICLES = Effect.knob("impact_particles", CompatConfig::nativeImpactParticles,
+            Lever.NATIVE, Lever.mod(Capability.IMPACT_PARTICLES));
+    /** A stack of zero ({@link LegacyZeroCountBridge}) shows its 0. */
+    public final @Nullable FieldValue<CompatContext, Boolean> zeroCounts;
+    public static final Effect ZERO_COUNTS = Effect.knob("zero_counts", CompatConfig::zeroCounts,
+            Lever.NATIVE, Lever.mod(Capability.ZERO_COUNTS));
     /** An explosion's push as 1.8's floats, for clients advertising {@code explosion_push}. */
     public final @Nullable FieldValue<CompatContext, Boolean> nativeExplosionPush;
     public static final Effect EXPLOSION_PUSH = Effect.knob("explosion_push", CompatConfig::nativeExplosionPush,
@@ -269,6 +278,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Map<Capability, List<String>>> modOrder;
     /** Numbers for a capability, by the mod's own keys, over the 1.8 ones it starts with. */
     public final @Nullable FieldValue<CompatContext, Map<Capability, Map<String, Double>>> modValues;
+    /** Which of the rules asked of a mod a player may not refuse, by capability id; unset = all of them may. {@link CompatState#barred} answers for a world. */
+    public final @Nullable FieldValue<CompatContext, KeySet> requiredRules;
+    /** A client that neither plays by {@link #requiredRules} itself nor has a mod for them is kept out too, not only a refusing one. */
+    public final @Nullable FieldValue<CompatContext, Boolean> requiresMod;
     /** Narrates each mod send in the player's chat. */
     public final @Nullable FieldValue<CompatContext, Boolean> modDebug;
 
@@ -332,11 +345,15 @@ public final class CompatConfig {
         legacyCrits = b.legacyCrits;
         oldMining = b.oldMining;
         disableModernUses = b.disableModernUses;
+        nativeImpactParticles = b.nativeImpactParticles;
+        zeroCounts = b.zeroCounts;
         nativeExplosionPush = b.nativeExplosionPush;
         nativeShortVelocity = b.nativeShortVelocity;
         modCapabilities = b.modCapabilities;
         modOrder = b.modOrder;
         modValues = b.modValues;
+        requiredRules = b.requiredRules;
+        requiresMod = b.requiresMod;
         modDebug = b.modDebug;
     }
 
@@ -407,11 +424,15 @@ public final class CompatConfig {
     public @Nullable Boolean legacyCrits(CompatContext ctx) { return FieldValue.resolve(legacyCrits, ctx); }
     public @Nullable Boolean oldMining(CompatContext ctx) { return FieldValue.resolve(oldMining, ctx); }
     public @Nullable Boolean disableModernUses(CompatContext ctx) { return FieldValue.resolve(disableModernUses, ctx); }
+    public @Nullable Boolean nativeImpactParticles(CompatContext ctx) { return FieldValue.resolve(nativeImpactParticles, ctx); }
+    public @Nullable Boolean zeroCounts(CompatContext ctx) { return FieldValue.resolve(zeroCounts, ctx); }
     public @Nullable Boolean nativeExplosionPush(CompatContext ctx) { return FieldValue.resolve(nativeExplosionPush, ctx); }
     public @Nullable Boolean nativeShortVelocity(CompatContext ctx) { return FieldValue.resolve(nativeShortVelocity, ctx); }
     public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }
     public @Nullable Map<Capability, List<String>> modOrder(CompatContext ctx) { return FieldValue.resolve(modOrder, ctx); }
     public @Nullable Map<Capability, Map<String, Double>> modValues(CompatContext ctx) { return FieldValue.resolve(modValues, ctx); }
+    public @Nullable KeySet requiredRules(CompatContext ctx) { return FieldValue.resolve(requiredRules, ctx); }
+    public @Nullable Boolean requiresMod(CompatContext ctx) { return FieldValue.resolve(requiresMod, ctx); }
     public @Nullable Boolean modDebug(CompatContext ctx) { return FieldValue.resolve(modDebug, ctx); }
 
 

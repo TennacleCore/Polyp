@@ -57,8 +57,8 @@ public final class Capability {
     public static final Capability BUBBLE_COLUMN_OFF = register("bubble_column_off", Kind.SWITCH);
     /** Every velocity as 1.8 shorts on the mod's channel for it, in place of {@code SET_ENTITY_MOTION}. */
     public static final Capability VELOCITY_SHORTS = register("velocity_shorts", Kind.WIRE);
-    /** Predicts projectile impact particles itself, as a 1.8 client does. */
-    public static final Capability IMPACT_PARTICLES = register("impact_particles", Kind.TRAIT);
+    /** Breaks a snowball or an egg on a block itself, as a 1.8 client does. */
+    public static final Capability IMPACT_PARTICLES = register("impact_particles", Kind.SWITCH);
     /** No arm swing on a throw, with the real item in hand. */
     public static final Capability THROW_SWING_OFF = register("throw_swing_off", Kind.SWITCH);
     public static final Capability SPRINT_OFF = register("sprint_off", Kind.SWITCH);
@@ -107,8 +107,8 @@ public final class Capability {
     public static final Capability WATERLOGGING_OFF = register("waterlogging_off", Kind.SWITCH);
     /** An explosion's own push as 1.8's three floats, in place of {@code ADD_ENTITY_MOTION}. */
     public static final Capability EXPLOSION_PUSH = register("explosion_push", Kind.WIRE);
-    /** Draws a 0 on a stack carrying {@code viabridge:legacy_count} 0. */
-    public static final Capability ZERO_COUNTS = register("zero_counts", Kind.TRAIT);
+    /** Draws the count a stack carries as {@code viabridge:legacy_count}, a 0 in red. */
+    public static final Capability ZERO_COUNTS = register("zero_counts", Kind.SWITCH);
     /** The sword block pose for clients without {@code blocks_attacks} (before 1.21.5). */
     public static final Capability SWORD_BLOCK_POSE = register("sword_block_pose", Kind.SWITCH);
 

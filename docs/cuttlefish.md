@@ -218,8 +218,12 @@ Two things stay modern: a jump of more than 64 blocks is shown at once, where 1.
 | `offhand_off` | No offhand: key, slot and clicks |
 | `throw_swing_off` | No arm swing on a throw |
 | `legacy_hook_physics` | The whole flight of a fishing hook: air, walls, water and the server's moves |
-| `impact_particles` | Projectiles break on the client |
-| `sword_block_pose`, `zero_counts`, `hud_bars_off` | Drawn as a 1.8 client would |
+| `impact_particles` | Snowballs and eggs break on a block by themselves, and show nothing on a body. Pearls do so in every version |
+| `zero_counts` | A stack the server marks with `viabridge:legacy_count` shows that count, a red 0 too |
+| `hud_bars_off` | No health, hunger, armor, air, mount or experience, and the hotbar stays: 1.8.9 without a game mode |
+
+`sword_block_pose` is not one of them. From 1.21.5 the server's `blocks_attacks` on the sword does it, and Cuttlefish starts
+at 1.21.11.
 
 ### Mining: `legacy_mining`
 
@@ -353,21 +357,26 @@ The hello names only mods we know clash with a rule, not everything installed.
 
 - **Smooth particles** (on). `/cuttlefish smooth_particles true` or `false`, kept in `config/cuttlefish.properties`. Built.
 - **Sneak camera** (`server`). `/cuttlefish sneak_camera server`, `modern`, `1.8` or `1.7`. Built, see below.
-- **Let servers set 1.8 rules** (on). Off plays as vanilla. No switch per rule: the player would be out of step with the
+- **Server rules** (on). `/cuttlefish server_rules true` or `false`. Built. Off plays as vanilla. No switch per rule: the player would be out of step with the
   server. See below for games that do not allow it.
-- **Show active rules** (off): a line on the F3 screen.
+- **Active rules on the F3 screen** (off). An entry of the game's own F3 options (F3 + F6), `cuttlefish:rules`. Built.
 - `/cuttlefish` lists what the server has on. Built.
+- `/cuttlefish settings`, or the settings button in Mod Menu, opens a screen with all of these and what the server has on,
+  by name. Built.
 
 ### Rules a player cannot refuse
 
-Not built.
+Built.
 
 - The server marks a rule as required or not. Which ones is a setting per game, next to the rules themselves.
 - The mod still says hello with the switch off, so the server knows the player refuses, rather than has no mod. The ack
   already lists what is really on.
 - A player who refuses a required rule cannot queue for, join or be warped into that game, and is told which switch to turn
   on. The lobby and other games stay open. Turning it off during a game takes effect after that game.
-- A modern player without the mod is let in, on the server's own fallback. A game can be set to keep them out.
+- A modern player without the mod is let in, on the server's own fallback. A game can be set to keep them out, or keep out a
+  mod too old for the rules it requires.
+- On Tennacle every game requires all the rules it turns on, and the lobby requires none. `compat/requiredRules` and
+  `compat/requiresMod` change both per game.
 - The ack is the client's word. A changed client can lie, so movement and hits are still checked on the server.
 
 ## Testing
@@ -390,7 +399,8 @@ Not built.
 ## Order
 
 Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item_use`, the swings, `legacy_interpolation`, the sneak of 1.7,
-`armor_swap_off`, `legacy_crits`, `legacy_mining`, the right clicks and `explosion_push`.
+`armor_swap_off`, `legacy_crits`, `legacy_mining`, the right clicks, `explosion_push`, the HUD rules and `impact_particles`;
+of step 5 the screen.
 
 1. **Connection and combat.** The link, `velocity_shorts`, `pick_margin`, `legacy_sneak_height`, `legacy_attack`, the
    sprint rules. Small hooks, felt at once.
@@ -401,7 +411,7 @@ Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item
 
 ## What Polyp needs
 
-- To ask for `zero_counts`, and to forget a mod's session on a return to configuration.
+- To forget a mod's session on a return to configuration.
 
 ## Licenses
 

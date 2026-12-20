@@ -48,13 +48,13 @@ public final class ProtocolMod implements ClientMod {
     /** Ours: above Animatium's 0 for any capability both offer. */
     public static @NotNull ProtocolMod cuttlefish() { return new ProtocolMod(CUTTLEFISH, 10); }
 
-    /** {@code String} mod version, {@code VarInt} protocol, capability ids, then {@code (id, version)} of mods beside it. */
+    /** {@code String} mod version, {@code VarInt} protocol, capability ids, {@code (id, version)} of mods beside it, then whether the player refuses a server's rules. */
     public @NotNull String hello() { return hello; }
 
-    /** {@code VarInt} seq, then per capability its id and {@code (String, Double)} parameters. */
+    /** {@code VarInt} seq, per capability its id and {@code (String, Double)} parameters, then the ids a player may not turn off. */
     public @NotNull String want() { return want; }
 
-    /** {@code VarInt} seq, then the ids it applied. */
+    /** {@code VarInt} seq, the ids it applied, then whether the player refuses. */
     public @NotNull String ack() { return ack; }
 
     @Override public @NotNull String id() { return namespace; }
@@ -79,11 +79,14 @@ public final class ProtocolMod implements ClientMod {
             Map<String, String> beside = new HashMap<>();
             int mods = buf.read(NetworkBuffer.VAR_INT);
             for (int i = 0; i < mods; i++) beside.put(buf.read(NetworkBuffer.STRING), buf.read(NetworkBuffer.STRING));
-            return new Session(this, version, protocol, Set.copyOf(offers), Map.copyOf(beside));
+            return new Session(this, version, protocol, Set.copyOf(offers), Map.copyOf(beside), flag(buf));
         } catch (RuntimeException malformed) {
             return null;
         }
     }
+
+    // left out by a mod from before it
+    private static boolean flag(NetworkBuffer buf) { return buf.readableBytes() > 0 && buf.read(NetworkBuffer.BOOLEAN); }
 
     public static final class Session implements ModSession {
         private final ProtocolMod mod;
@@ -94,19 +97,22 @@ public final class ProtocolMod implements ClientMod {
         private int seq;
         private volatile Set<Capability> wanted = Set.of();
         private volatile Set<Capability> acked = Set.of();
+        private volatile boolean refuses;
 
-        Session(ProtocolMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside) {
+        Session(ProtocolMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside, boolean refuses) {
             this.mod = mod;
             this.version = version;
             this.protocol = protocol;
             this.offers = offers;
             this.beside = beside;
+            this.refuses = refuses;
         }
 
         @Override public @NotNull ClientMod mod() { return mod; }
         @Override public @NotNull String version() { return version; }
         @Override public @NotNull Set<Capability> offers() { return offers; }
         @Override public boolean advertised() { return true; }
+        @Override public boolean refuses() { return refuses; }
 
         public int protocol() { return protocol; }
 
@@ -114,7 +120,7 @@ public final class ProtocolMod implements ClientMod {
         public @NotNull Map<String, String> beside() { return beside; }
 
         @Override
-        public synchronized void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on) {
+        public synchronized void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required) {
             wanted = Set.copyOf(on.keySet());
             // a dropped capability stops counting at once; an added one waits for the ack
             Set<Capability> kept = new HashSet<>(acked);
@@ -131,6 +137,7 @@ public final class ProtocolMod implements ClientMod {
                     buf.write(NetworkBuffer.DOUBLE, value);
                 });
             });
+            buf.write(NetworkBuffer.STRING.list(), required.stream().map(Capability::id).sorted().toList());
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
             player.sendPluginMessage(mod.want, out);
@@ -160,6 +167,7 @@ public final class ProtocolMod implements ClientMod {
                     if (c != null && wanted.contains(c)) applied.add(c);
                 }
                 acked = Set.copyOf(applied);
+                refuses = flag(buf);
                 return true;
             } catch (RuntimeException malformed) {
                 return false;

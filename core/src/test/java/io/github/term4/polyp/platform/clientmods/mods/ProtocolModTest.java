@@ -1,17 +1,20 @@
 package io.github.term4.polyp.platform.clientmods.mods;
 
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.clientmods.ClientMod;
 import io.github.term4.polyp.platform.clientmods.ClientMods;
 import io.github.term4.polyp.platform.clientmods.ModSession;
 import io.github.term4.polyp.platform.compatibility.Compat18;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
+import io.github.term4.polyp.platform.compatibility.CompatState;
 import io.github.term4.polyp.platform.compatibility.SpectatorHud;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.CapturingConnection;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
+import net.kyori.adventure.key.Key;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
@@ -70,7 +73,7 @@ class ProtocolModTest extends HeadlessServerTest {
         });
     }
 
-    private record Want(int seq, Set<String> ids) {}
+    private record Want(int seq, Set<String> ids, List<String> required) {}
 
     private static Want lastWant(CapturingConnection conn) { return lastWant(conn, CUTTLEFISH.want()); }
 
@@ -87,7 +90,7 @@ class ProtocolModTest extends HeadlessServerTest {
             ids.add(buf.read(NetworkBuffer.STRING));
             assertEquals(0, buf.read(NetworkBuffer.VAR_INT), "no parameters yet");
         }
-        return new Want(seq, ids);
+        return new Want(seq, ids, buf.read(NetworkBuffer.STRING.list()));
     }
 
     private static PolypPlayer player(CapturingConnection conn) {
@@ -104,13 +107,13 @@ class ProtocolModTest extends HeadlessServerTest {
     void ackHandsItOver() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
-        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK, Capability.IMPACT_PARTICLES));
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK, Capability.LEGACY_ANIMATIONS));
 
         Want want = lastWant(conn);
         assertEquals(Set.of("sprint_sneak"), want.ids());
         assertFalse(p.compat().mods().defers(Capability.SPRINT_SNEAK), "not before the ack");
         assertEquals(CompatConfig.SPRINT_STRIP, p.compat().lever(CompatConfig.SPRINT_SNEAK));
-        assertTrue(p.compat().mods().defers(Capability.IMPACT_PARTICLES), "a trait needs no ack");
+        assertTrue(p.compat().mods().defers(Capability.LEGACY_ANIMATIONS), "a trait needs no ack");
 
         message(p, CUTTLEFISH.ack(), ack(want.seq(), Capability.SPRINT_SNEAK));
         assertTrue(p.compat().mods().defers(Capability.SPRINT_SNEAK));
@@ -198,6 +201,53 @@ class ProtocolModTest extends HeadlessServerTest {
         ModSession s = p.compat().mods().session(ProtocolMod.CUTTLEFISH);
         assertEquals("cuttlefish:velocity_shorts", s.channel(Capability.VELOCITY_SHORTS));
         assertNull(s.channel(Capability.SPRINT_SNEAK));
+    }
+
+    private static byte[] refusal(byte[] message) {
+        byte[] out = java.util.Arrays.copyOf(message, message.length + 1);
+        out[message.length] = 1;
+        return out;
+    }
+
+    @Test
+    void refuserBarred() {
+        CompatConfig needs = Compat18.config().toBuilder().requiredRules(KeySet.only(Key.key("sprint_sneak"))).build();
+        PolypPlayer p = player(new CapturingConnection());
+        assertNull(p.compat().barred(needs), "no mod is no refusal");
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
+        assertNull(p.compat().barred(needs));
+
+        message(p, CUTTLEFISH.hello(), refusal(hello(Capability.SPRINT_SNEAK)));
+        assertEquals(CompatState.Barred.REFUSES, p.compat().barred(needs));
+        assertNull(p.compat().barred(Compat18.config()), "nothing required");
+        assertNull(p.compat().barred(CompatConfig.builder(needs).restrictSprintSneak(false).build()), "required, but not asked for");
+        p.compat().protocol(47);
+        assertNull(p.compat().barred(needs), "a 1.8 client plays by it already");
+    }
+
+    @Test
+    void modlessBarred() {
+        CompatConfig needs = Compat18.config().toBuilder().requiredRules(KeySet.only(Key.key("sprint_sneak"))).requiresMod(true).build();
+        PolypPlayer p = player(new CapturingConnection());
+        assertEquals(CompatState.Barred.LACKS, p.compat().barred(needs));
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_ITEM_USE));
+        assertEquals(CompatState.Barred.LACKS, p.compat().barred(needs), "a mod without the rule");
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
+        assertNull(p.compat().barred(needs));
+        p.compat().protocol(47);
+        message(p, CUTTLEFISH.hello(), hello());
+        assertNull(p.compat().barred(needs));
+    }
+
+    @Test
+    void requiredNamedInTheWant() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        p.compat().apply(Compat18.config().toBuilder().requiredRules(KeySet.except(Key.key("sprint_item_use"))).build(), p);
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK, Capability.SPRINT_ITEM_USE));
+        Want want = lastWant(conn);
+        assertEquals(Set.of("sprint_sneak", "sprint_item_use"), want.ids());
+        assertEquals(List.of("sprint_sneak"), want.required());
     }
 
     @Test

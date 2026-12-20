@@ -44,7 +44,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `sprint_off` | switch | the `suppressSprint` FOOD or BLINDNESS gate | yes |
 | `hud_bars_off` | switch | nothing on a modern client (a 1.8 client is told game mode -1) | yes |
 | `velocity_shorts` | wire | lossy LpVec3 velocity | yes |
-| `impact_particles` | trait | particle packets on impact | yes |
+| `impact_particles` | switch | particle packets on impact | yes |
 | `legacy_hook_physics` | switch | a dense velocity escort while the hook is in water | yes |
 | `legacy_crits` | switch | nothing: a modern client draws no crit on a sprint and no Sharpness sparkles of its own | yes |
 | `legacy_attack` | switch | nothing: a modern client attacks, then swings, and misses a Knockback sword's slowdown | yes |
@@ -58,8 +58,8 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `explosion_push` | wire | `ADD_ENTITY_MOTION`, rounded | yes |
 | `legacy_interpolation` | switch, with `steps` and `grid` | nothing | yes |
 | `legacy_drop` | switch | nothing: a modern client takes a dropped item out of its own hand | yes |
-| `zero_counts` | trait | the stack shows as a lone icon | no |
-| `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5, and the mod is not asked; nothing before | yes |
+| `zero_counts` | switch | the stack shows as a lone icon | yes |
+| `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5, and the mod is not asked; nothing before. Cuttlefish starts at 1.21.11, so it does not offer it | yes |
 
 The server's own checks stay on whatever the mod does: a capability replaces a presentation trick, never a check.
 
@@ -75,15 +75,23 @@ equip animation on item use.
 
 - `:hello`, client to server, on play join: `String` mod version, `VarInt` protocol (1), `List<String>`
   capability ids it offers, `VarInt` count then `(String id, String version)` of other mods installed beside it.
-  Unknown ids are skipped, so a newer mod still talks to an older server.
+  Unknown ids are skipped, so a newer mod still talks to an older server. Last a `Boolean`, true when the player refuses
+  server rules; a hello that ends before it does not refuse.
 - `:want`, server to client, on the hello and on every change: `VarInt` seq, `VarInt` count, then per capability
   its `String` id and `VarInt` count of `(String key, Double value)` parameters. It is the whole set:
   anything left out the mod must stop doing. A key left out means the mod's own 1.8 number, and the mod skips ids and keys
-  it does not know. The numbers come from the profile's `modValues` and any `ClientMods.values` source.
-- `:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied. A stale seq is ignored.
+  it does not know. The numbers come from the profile's `modValues` and any `ClientMods.values` source. Last a
+  `List<String>` of the ids in it the player may not refuse, from the profile's `requiredRules`.
+- `:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied, then the same `Boolean` as the hello. A stale
+  seq is ignored.
 
 A capability counts as handed over only once acked: until then the server keeps its own lever. A dropped one stops
 counting at once. A trait needs no ack.
+
+A player who refuses turns nothing on. What is required and already on stays on until a want leaves it out, so refusing in
+a game waits for its end; the ack says so. `CompatState.barred(CompatConfig)` tells a server whether a profile would keep
+the player out: `REFUSES`, or `LACKS` where the profile sets `requiresMod` and no mod offers what it requires. Keeping them
+out is the server's to do.
 
 A wire capability's data goes out on `<namespace>:<capability id>` (`ModSession.channel`), server to client.
 

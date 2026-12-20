@@ -1,8 +1,10 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.clientmods.ModSession;
 import io.github.term4.polyp.platform.clientmods.ClientModState;
+import net.kyori.adventure.key.Key;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Entity;
@@ -72,9 +74,13 @@ public final class CompatState {
     private boolean swimForbidden;
     private boolean swimmableSent = true;
     private @Nullable EntityPose interceptedPose;
-    private final ClientModState mods = new ClientModState();
+    private final ClientModState mods;
     private int protocol = MinecraftServer.PROTOCOL_VERSION;
     private boolean legacyClient;
+    public CompatState() { this(new ClientModState()); }
+
+    private CompatState(ClientModState mods) { this.mods = mods; }
+
     /** What the scope set, before {@link CompatCatalog} narrowing; {@link #policy} is the scoped view. */
     private CompatConfig configured = OFF;
 
@@ -248,6 +254,39 @@ public final class CompatState {
             if (c != null) out.add(c);
         }
         return out;
+    }
+
+    /** Whether the player may not turn {@code capability} off in their mod here. */
+    public boolean requires(@NotNull Capability capability) {
+        KeySet required = policy.requiredRules(ctx);
+        return required != null && required.admits(Key.key(capability.id()));
+    }
+
+    public enum Barred {
+        /** The player turned the server's rules off in their mod. */
+        REFUSES,
+        /** No mod of theirs takes a required rule. */
+        LACKS
+    }
+
+    /** Why this client may not play in a world under {@code there}; null when it may. */
+    public @Nullable Barred barred(@Nullable CompatConfig there) {
+        if (there == null) return null;
+        CompatState in = new CompatState(mods);
+        in.protocol = protocol;
+        in.legacyClient = legacyClient;
+        in.ctx = ctx;
+        in.policy = there.scopedTo(protocol);
+        boolean needsMod = on(in.policy.requiresMod(ctx));
+        if (!mods.refuses() && !needsMod) return null;
+        for (Effect effect : Effect.all()) {
+            Capability c = effect.needs(in);
+            if (c == null || !in.requires(c)) continue;
+            if (!mods.canTake(c)) {
+                if (needsMod) return Barred.LACKS;
+            } else if (mods.refuses()) return Barred.REFUSES;
+        }
+        return null;
     }
 
     public @NotNull Map<Capability, List<String>> modOrder() { return or(policy.modOrder(ctx), Map.of()); }

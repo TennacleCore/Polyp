@@ -56,7 +56,7 @@ public final class TestMods {
         @Override public @NotNull String version() { return "test"; }
         @Override public @NotNull Set<Capability> offers() { return offers; }
         @Override public boolean advertised() { return advertised; }
-        @Override public void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on) { sent.add(Set.copyOf(on.keySet())); }
+        @Override public void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required) { sent.add(Set.copyOf(on.keySet())); }
         @Override public @Nullable String channel(@NotNull Capability c) {
             return c.kind() == Capability.Kind.WIRE ? mod.id() + ":" + c.id() : null;
         }

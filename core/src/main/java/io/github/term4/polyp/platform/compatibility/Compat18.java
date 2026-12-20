@@ -40,6 +40,8 @@ public final class Compat18 {
                 .legacyCrits(true)         // our mod
                 .oldMining(true)           // our mod
                 .disableModernUses(true)   // our mod: no stripping, paths, mud, carving
+                .nativeImpactParticles(true) // our mod
+                .zeroCounts(true)          // our mod
                 .nativeExplosionPush(true) // our mod: gated on the advertised decoder
                 .nativeShortVelocity(true) // our mod: gated on the advertised decoder
                 .removeAttackCooldown(true) // server-side, any client
@@ -102,6 +104,8 @@ public final class Compat18 {
                 .legacyCrits(false)
                 .oldMining(false)
                 .disableModernUses(false)
+                .nativeImpactParticles(false)
+                .zeroCounts(false)
                 .nativeExplosionPush(false)
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)
@@ -109,6 +113,7 @@ public final class Compat18 {
                 .fistRayHits(false)
                 .swordBlockingPose(false)
                 .removeUseCooldowns(false)
+                .requiresMod(false)
                 .modDebug(false)
                 .build();
     }
