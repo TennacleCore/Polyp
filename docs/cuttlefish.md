@@ -2,7 +2,7 @@
 
 Our client mod. Where a server asks for it, a modern client **plays exactly like 1.8.9**: movement, collision, block
 shapes, aiming, hits, velocity, poses, eye height, items. The server side of the connection exists already
-([client-mod.md](client-mod.md)). Steps 1 and 2 of the order below are built.
+([client-mod.md](client-mod.md)). Steps 1 to 3 of the order below are built.
 
 The 1.8.9 column comes from the decompiled client (MCP-919), the modern one from 26.1 to 26.4.1.
 
@@ -52,16 +52,41 @@ One jar for all of 26 could be made, by finding the right method at launch. It i
 fluids are the parts we change, each version needs its own test run either way, and a wrong guess would show up in a
 fight, not in the build. 1.21.11 needs its own jar whatever we do.
 
-## One port, not many patches
+## One port, many switches
 
-The old fork patched the modern movement code one difference at a time. That cannot reach "exactly": the two movement
-codes differ in almost every step, as the list below shows, and each patch leaves the rest modern.
+1.8.9's movement was written again as a whole, checked against recordings, then cut into sections. Each section is its own
+rule with its own hook at the matching spot in the modern tick, so a server can ask for 1.8 ladders and modern jumps. All
+of them together play a recorded 1.8.9 run back to the last digit.
 
-So `legacy_movement` is a new rule that replaces the local player's whole movement tick with our own 1.8.9 one: input,
-sprint, jump, fluids, ladders, collision, friction. The modern code does not run beside it.
+In Polyp each is a knob of `CompatConfig`. `oldPhysics` is the shorthand for all of movement, and a knob set beside it wins.
+Numbers go through `modValues`, for example a sneak edge of half a block:
 
-The single rules stay (`legacy_momentum`, `swim_pose_off` and so on) for a server that wants modern movement with one
-thing changed. `legacy_movement` covers them all, and a server that asks for it needs none of them.
+```java
+CompatConfig.builder().oldPhysics(true).oldClimbing(false)
+        .modValues(Map.of(Capability.SNEAK_EDGE, Map.of("drop", 0.5)))
+```
+
+| Rule | Numbers | Covers |
+|---|---|---|
+| `legacy_input` | `sneak` 0.3, `item_use` 0.2 | key strengths, diagonals, slowdown while sneaking or using |
+| `legacy_sprint` | | what starts and ends a sprint |
+| `legacy_jump` | | jump height and delay |
+| `legacy_friction` | | ground and air speed |
+| `legacy_momentum` | `cutoff` 0.005 | when leftover speed is dropped |
+| `legacy_climbing` | | ladders and vines |
+| `legacy_collision` | | order of the axes, stepping, boxes that meet exactly, cobwebs, the push out of a wall |
+| `legacy_blocks` | | block shapes, to stand on and to aim at |
+| `sneak_edge` | `drop` 1.0 | where sneaking holds you |
+| `legacy_fluids` | `current` 0.014 | water and lava |
+| `legacy_slime`, `legacy_soul_sand` | | those blocks |
+| `bed_bounce_off`, `honey_off`, `bubble_column_off` | | no effect from those |
+| `entity_push_off` | | players and mobs do not push you on your own screen |
+| `legacy_flight` | | creative flight |
+| `legacy_move_packets` | `distance` 0.03 | when a position is sent |
+| `legacy_sneak_height` | `eye` 1.54, `box` 1.8 | eye and box while sneaking |
+| `pick_margin` | `margin` 0.1 | how much a target grows; Polyp sends `attackHitboxMargin` |
+
+The player cannot change any of these. A client that changed one by itself would look like a cheat to the server.
 
 It is written from what 1.8.9 does, not pasted from MCP: that is Mojang's code and cannot go in our repository.
 
@@ -69,7 +94,9 @@ It is written from what 1.8.9 does, not pasted from MCP: that is Mojang's code a
 protocol/    hello, want and ack as plain bytes; no Minecraft classes
 rule/        Rule: one entry per capability, and whether it is on
 link/        the server connection: hello, want, ack, clear
-legacy/      the 1.8.9 movement tick, block shapes and aim; no mixins
+legacy/      the 1.8.9 movement tick; no mixins
+move/        runs a section of it on the modern player
+block/       the 1.8 shape table
 wire/        exact velocity and explosion pushes
 mixin/       thin hooks into the game, one package per rule
 settings/    the player's own options
@@ -81,7 +108,7 @@ settings/    the player's own options
 
 Each line was read in both clients.
 
-### Movement: `legacy_movement`
+### Movement
 
 | | 1.8.9 | Modern |
 |---|---|---|
@@ -103,6 +130,8 @@ Each line was read in both clients.
 | Poses | Standing and sneaking only | Swim, crawl, glide, forced sneak |
 | Flying | Descending slows and ends a sprint | It does not |
 | Beds, honey, bubble columns | No effect (the last two did not exist) | Bounce, slow, push |
+| Cobwebs | Caught by the box you end a move in | Caught by any web passed through |
+| Boxes that meet | Compared exactly | Forgiven up to 0.0000001 |
 | Other players and mobs | Never push you; only the server does | Push you on your own screen too |
 | Diagonal keys | Added up, then shortened to 1 if longer | Shortened first, then stretched back to a square |
 | Sine table | 65536 steps, rounded down, in floats | The scale is a double; 26.4.1 also rounds to the nearest step |
@@ -142,9 +171,8 @@ Boxes you only aim at: corner stairs (as if straight), fences, panes and walls o
 lone pane (the whole block), crops (4/16 at any age), redstone wire (the whole block), rails on a slope, cactus, flowers,
 saplings, grass, torches, buttons, levers, tripwire, stems, vines. Fire cannot be aimed at.
 
-The mod writes each family's shape by hand and a test holds it to the table. That also gives blocks newer than 1.8 the
-shape of their family: copper bars behave like iron bars. Polyp needs the same shapes, because the server checks movement
-and placement against its own.
+`recorder/table.py` turns the recording into the list the mod ships: only the states that differ. Blocks newer than 1.8 keep
+their modern shape. Polyp needs the same shapes, because the server checks movement and placement against its own.
 
 ### Aim and hits
 
@@ -182,7 +210,17 @@ and add the entity's own movement. 26.3 and 26.4.1 replaced all of it with queue
 | `legacy_sounds` | No bucket sounds |
 | `sword_block_pose`, `zero_counts`, `hud_bars_off` | Drawn as a 1.8 client would |
 
-Using an item and eating looked the same, apart from the swings. They still get a test.
+### Eating again: `legacy_item_use` (new, not built)
+
+In both, the client cannot start the next bite until the server says the last one is done. What ends a use differs:
+
+| | 1.8.9 | Modern |
+|---|---|---|
+| The server's "finished" message | Ends it | Ends it |
+| Any update of the held slot | Ends it | Does not, while the item stays the same |
+| The server's "is using an item" flag about you | Ignored | Obeyed: a late "no" ends a use you have just started |
+
+So this one is gameplay, not looks. Polyp's `countChangeEndsUse` is the server's half.
 
 Still to be read in both clients, when step 4 gets there: mining speed and hardness of blocks that changed since, mining
 fatigue (26.3), digging that stops on a teleport or an open screen (26.3), and right-clicks the modern client plays out on
@@ -193,7 +231,7 @@ its own that 1.8 does not have (stripping logs, making paths, swapping armor, pu
 `miss_penalty`, `left_click_item_use`, `mining_item_use`, `hide_rod_bobber` and `clientside_entities` are there because Animatium has them or a server may want them. 1.8.9 has the 10-tick wait after a
 miss, and refuses to use an item while mining or mine while using one. So does modern.
 
-`entity_push_off` used to be in this list by mistake. It is 1.8.9 behavior, and part of `legacy_movement`.
+`entity_push_off` used to be in this list by mistake. It is 1.8.9 behavior.
 
 ### Where the list came from
 
@@ -204,6 +242,9 @@ the list still to be read.
 
 ## Left out
 
+- **Arrows that let go.** When the block under an arrow breaks, 1.8.9 decides for itself that the arrow falls, with its own
+  random speed, so it can end up somewhere the server does not have it. Modern waits for the server. It never decides a
+  hit or a pickup, so it stays modern.
 - **The late aim.** 1.8.9 aims with last tick's sideways rotation and this tick's up and down. It is a known bug that
   most PvP clients fix.
 
@@ -215,8 +256,25 @@ Not decided. A split that would work:
   camera, the equip animation, the red hurt tint.
 - **Animatium's:** the world and menus. Fog, clouds, panorama, chat, inventory layout.
 
-Looks are the player's choice and never a server's, so they are settings, not rules. Nothing in the first two steps
+Looks are the player's choice and never a server's, so they are settings, not rules. Nothing in the first three steps
 depends on this.
+
+### Smooth between ticks
+
+Some animations only change 20 times a second. Our old mod Butter fixed it for particles, by picking the picture from the
+age between ticks. Vidalia has the same fix. What else steps, read in 26.4.1:
+
+| | |
+|---|---|
+| Sun, moon, stars, sky color, rain | Smooth already |
+| Held item, camera bob | Smooth already |
+| Particle position, size, roll | Smooth already |
+| Particle picture | Steps: what Butter fixes |
+| Particle color and fade | Steps |
+| Water, lava, fire, portal textures | Step, also where two pictures are blended |
+| Flicker of block light | Steps |
+
+All of it is drawing only, so it would be a player setting. Not built.
 
 ## Connection
 
@@ -241,11 +299,14 @@ The hello names only mods we know clash with a rule, not everything installed.
 
 - **Against 1.8.9:** `recorder/` in the Cuttlefish repository runs the real 1.8.9 player without a window or a server.
   A course is a floor plan and a list of held keys. The result has position, speed, ground, sprint, sneak, fall and the
-  packets sent, for every tick. `legacy/` gets the same keys and has to agree on every tick. There are 25 courses: flat
+  packets sent, for every tick. `legacy/` gets the same keys and has to agree on every tick. There are 31 courses: flat
   and sprint jumps, walls and corners, stairs and slabs, sneaking at edges, ladders, ice, soul sand, webs, slime, water
   and currents, lava, hits, teleports, flight, effects, hunger, drawing a bow, low ceilings, being inside a block.
-- **Shapes:** the mod has to return what the table says.
-- **Each rule:** Fabric's client tests run a real client, with an on and an off test.
+- **In the game:** a real client of each version walks the same 31 courses with every movement rule on. Position, speed,
+  ground, sprint and sneak have to be 1.8.9's to the last digit, and the movement packets in 1.8.9's order. Then each rule
+  a course covers is turned off alone, and some course has to go wrong. Flight, sneak height and the packet rule are only
+  tested together; beds are covered, but no course can have honey, bubble columns or another player.
+- **Each other rule:** Fabric's client tests, with an on and an off test.
 - **Protocol:** one file of example bytes, tested on both sides.
 
 ## Order
@@ -253,15 +314,14 @@ The hello names only mods we know clash with a rule, not everything installed.
 1. **Connection and combat.** The link, `velocity_shorts`, `pick_margin`, `legacy_sneak_height`, `legacy_attack`, the
    sprint rules. Small hooks, felt at once.
 2. **The 1.8.9 recorder and the shape table.** Everything after is checked against them.
-3. **`legacy_movement`, `legacy_blocks`, `legacy_move_packets`.** The largest part.
-4. **Items, projectiles, `legacy_interpolation`, `explosion_push`, `server_crits`.**
+3. **Movement, `legacy_blocks`, `legacy_move_packets`.** The largest part.
+4. **The rest of the old fork, items, `legacy_item_use`, projectiles, `legacy_interpolation`, `explosion_push`, `server_crits`.**
 5. **Screen, looks if any.** Then a public release.
 
 ## What Polyp needs
 
-- The new capabilities: `legacy_movement`, `legacy_blocks`, `legacy_move_packets`, `legacy_interpolation`, `explosion_push`,
-  `drop_swing_off`, `entity_use_swing_off`.
-- To treat a player with `legacy_movement` as a 1.8 client where it simulates motion and checks collisions.
+- The new capabilities: `legacy_item_use`, `legacy_interpolation`, `explosion_push`, `drop_swing_off`, `entity_use_swing_off`.
+- To treat a player with the movement rules as a 1.8 client where it simulates motion and checks collisions.
 - The 1.8 block shapes on the server, from the same table.
 - To ask for `server_crits` and `zero_counts`, and to forget a mod's session on a return to configuration.
 

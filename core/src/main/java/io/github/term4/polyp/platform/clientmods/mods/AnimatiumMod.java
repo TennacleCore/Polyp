@@ -78,9 +78,9 @@ public final class AnimatiumMod implements ClientMod {
         @Override public boolean advertised() { return false; }
 
         @Override
-        public void send(@NotNull Player player, @NotNull Set<Capability> on) {
+        public void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on) {
             BitSet bits = new BitSet();
-            for (Capability c : on) {
+            for (Capability c : on.keySet()) {
                 int bit = bit(c);
                 if (bit > 0) bits.set(bit);
             }

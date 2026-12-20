@@ -247,6 +247,19 @@ public final class CompatState {
 
     public @NotNull Map<Capability, List<String>> modOrder() { return or(policy.modOrder(ctx), Map.of()); }
 
+    /** Numbers for what the mods are asked for; a knob the server already reads goes along. */
+    public @NotNull Map<Capability, Map<String, Double>> modValues() {
+        Map<Capability, Map<String, Double>> values = new HashMap<>();
+        Float margin = attackHitboxMargin();
+        if (margin != null) values.put(Capability.PICK_MARGIN, Map.of("margin", (double) margin));
+        or(policy.modValues(ctx), Map.<Capability, Map<String, Double>>of()).forEach((c, set) -> {
+            Map<String, Double> merged = new HashMap<>(values.getOrDefault(c, Map.of()));
+            merged.putAll(set);
+            values.put(c, merged);
+        });
+        return values;
+    }
+
     public boolean modDebug() { return on(policy.modDebug(ctx)); }
 
     <T> @Nullable T resolve(@NotNull BiFunction<CompatConfig, CompatConfig.CompatContext, T> knob) {

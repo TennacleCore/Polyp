@@ -34,6 +34,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `offhand_off` | switch | F-swap and offhand clicks cancelled | yes |
 | `auto_sneak_off` | switch | nothing | yes |
 | `legacy_momentum` | switch | nothing | yes |
+| `legacy_input`, `legacy_sprint`, `legacy_jump`, `legacy_friction`, `legacy_climbing`, `legacy_collision`, `legacy_blocks`, `sneak_edge`, `legacy_slime`, `legacy_soul_sand`, `legacy_move_packets` | switch | nothing | yes |
 | `bed_bounce_off` | switch | nothing | yes |
 | `honey_off` | switch | nothing | yes |
 | `bubble_column_off` | switch | nothing | yes |
@@ -67,8 +68,9 @@ equip animation on item use.
   capability ids it offers, `VarInt` count then `(String id, String version)` of other mods installed beside it.
   Unknown ids are skipped, so a newer mod still talks to an older server.
 - `:want`, server to client, on the hello and on every change: `VarInt` seq, `VarInt` count, then per capability
-  its `String` id and `VarInt` count of `(String key, Double value)` parameters (none sent yet). It is the whole set:
-  anything left out the mod must stop doing.
+  its `String` id and `VarInt` count of `(String key, Double value)` parameters. It is the whole set:
+  anything left out the mod must stop doing. A key left out means the mod's own 1.8 number, and the mod skips ids and keys
+  it does not know. The numbers come from the profile's `modValues` and any `ClientMods.values` source.
 - `:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied. A stale seq is ignored.
 
 A capability counts as handed over only once acked: until then the server keeps its own lever. A dropped one stops

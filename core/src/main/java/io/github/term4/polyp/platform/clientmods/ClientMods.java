@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -28,6 +29,7 @@ public final class ClientMods {
     private final List<ClientMod> mods = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Set<Capability>>> demand = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Map<Capability, List<String>>>> order = new CopyOnWriteArrayList<>();
+    private final List<Function<Player, Map<Capability, Map<String, Double>>>> values = new CopyOnWriteArrayList<>();
     private final List<Predicate<Player>> debug = new CopyOnWriteArrayList<>();
 
     public ClientMods(@NotNull ClientInfoTracker clientInfo) { this.clientInfo = clientInfo; }
@@ -56,6 +58,9 @@ public final class ClientMods {
 
     /** Per player, per capability: mod ids to prefer, first wins. An earlier source's ids rank above a later one's. */
     public void order(@NotNull Function<Player, Map<Capability, List<String>>> source) { order.add(source); }
+
+    /** A source of numbers for capabilities, by key; a later one wins a key both set. */
+    public void values(@NotNull Function<Player, Map<Capability, Map<String, Double>>> source) { values.add(source); }
 
     /** Players who get each send narrated in chat, by any source. */
     public void debug(@NotNull Predicate<Player> on) { debug.add(on); }
@@ -107,8 +112,12 @@ public final class ClientMods {
         for (Function<Player, Set<Capability>> source : demand) wanted.addAll(source.apply(player));
         Map<ModSession, Set<Capability>> sends = state.assign(wanted, orderFor(player));
         op.compat().deferralsChanged();
+        Map<Capability, Map<String, Double>> numbers = new HashMap<>();
+        for (var source : values) source.apply(player).forEach((c, set) -> numbers.computeIfAbsent(c, k -> new TreeMap<>()).putAll(set));
         sends.forEach((session, on) -> {
-            session.send(player, on);
+            Map<Capability, Map<String, Double>> send = new HashMap<>();
+            for (Capability c : on) send.put(c, numbers.getOrDefault(c, Map.of()));
+            session.send(player, send);
             if (narrate) say(player, session.mod().id() + " " + session.version() + ": sent " + on.size() + ": "
                     + on.stream().map(Capability::id).sorted().collect(Collectors.joining(", ")));
         });

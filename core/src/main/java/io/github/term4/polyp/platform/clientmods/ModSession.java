@@ -4,6 +4,7 @@ import net.minestom.server.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Set;
 
 /** One player's handshake with one {@link ClientMod}. */
@@ -18,8 +19,8 @@ public interface ModSession {
     /** Whether {@link #offers} is the client's own list rather than assumed from its version; a WIRE capability needs it. */
     boolean advertised();
 
-    /** The whole set this mod should apply; anything left out it must not. */
-    void send(@NotNull Player player, @NotNull Set<Capability> on);
+    /** The whole set this mod should apply, each with its numbers by key; anything left out it must not. */
+    void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on);
 
     /** Whether the client applies {@code capability} yet; a mod that confirms what it applied answers from that. */
     default boolean applied(@NotNull Capability capability) { return true; }

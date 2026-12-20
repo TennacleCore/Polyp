@@ -154,7 +154,7 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> disableAutoSneak;
     public static final Effect AUTO_SNEAK_OFF = Effect.knob("auto_sneak_off", CompatConfig::disableAutoSneak,
             Lever.NATIVE, Lever.mod(Capability.AUTO_SNEAK_OFF));
-    /** Bundle for the four physics aspects below: {@code true} enables all; each per-aspect knob overrides it. */
+    /** Bundle for the physics aspects below: {@code true} enables all; each per-aspect knob overrides it. */
     public final @Nullable FieldValue<CompatContext, Boolean> oldPhysics;
     /** 1.8 parkour momentum threshold; {@code null} follows {@link #oldPhysics}. */
     public final @Nullable FieldValue<CompatContext, Boolean> oldMomentum;
@@ -172,6 +172,50 @@ public final class CompatConfig {
             Lever.NATIVE, Lever.mod(Capability.HONEY_OFF));
     public static final Effect BUBBLE_COLUMN_OFF = Effect.of("bubble_column_off", s -> s.physics(CompatConfig::disableBubbleColumn),
             Lever.NATIVE, Lever.mod(Capability.BUBBLE_COLUMN_OFF));
+    /** 1.8 key strengths; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldInput;
+    /** 1.8 sprint starts and stops; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldSprint;
+    /** 1.8 jump height and delay; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldJump;
+    /** 1.8 ground and air speed; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldFriction;
+    /** 1.8 ladders and vines; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldClimbing;
+    /** 1.8 collision order and stepping; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldCollision;
+    /** Sneaking holds at a block drop, not 0.6; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldSneakEdge;
+    /** 1.8 slime bounce and slowdown; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldSlime;
+    /** 1.8 soul sand slowdown; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldSoulSand;
+    /** 1.8 movement packet rules; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldMovePackets;
+    /** 1.8 block shapes, to walk on and aim at; {@code null} follows {@link #oldPhysics}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldBlockShapes;
+    public static final Effect LEGACY_INPUT = Effect.of("legacy_input", s -> s.physics(CompatConfig::oldInput),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_INPUT));
+    public static final Effect LEGACY_SPRINT = Effect.of("legacy_sprint", s -> s.physics(CompatConfig::oldSprint),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_SPRINT));
+    public static final Effect LEGACY_JUMP = Effect.of("legacy_jump", s -> s.physics(CompatConfig::oldJump),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_JUMP));
+    public static final Effect LEGACY_FRICTION = Effect.of("legacy_friction", s -> s.physics(CompatConfig::oldFriction),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_FRICTION));
+    public static final Effect LEGACY_CLIMBING = Effect.of("legacy_climbing", s -> s.physics(CompatConfig::oldClimbing),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_CLIMBING));
+    public static final Effect LEGACY_COLLISION = Effect.of("legacy_collision", s -> s.physics(CompatConfig::oldCollision),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_COLLISION));
+    public static final Effect SNEAK_EDGE = Effect.of("sneak_edge", s -> s.physics(CompatConfig::oldSneakEdge),
+            Lever.NATIVE, Lever.mod(Capability.SNEAK_EDGE));
+    public static final Effect LEGACY_SLIME = Effect.of("legacy_slime", s -> s.physics(CompatConfig::oldSlime),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_SLIME));
+    public static final Effect LEGACY_SOUL_SAND = Effect.of("legacy_soul_sand", s -> s.physics(CompatConfig::oldSoulSand),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_SOUL_SAND));
+    public static final Effect LEGACY_MOVE_PACKETS = Effect.of("legacy_move_packets", s -> s.physics(CompatConfig::oldMovePackets),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_MOVE_PACKETS));
+    public static final Effect LEGACY_BLOCKS = Effect.of("legacy_blocks", s -> s.physics(CompatConfig::oldBlockShapes),
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_BLOCKS));
     /** No entity-collision shove: a shared no-push TEAM for any modern client + a mod's entity_push_off. An app running its own teams must disable this and set collisionRule NEVER on them. */
     public final @Nullable FieldValue<CompatContext, Boolean> disableEntityPush;
     public static final Effect ENTITY_PUSH_OFF = Effect.knob("entity_push_off", CompatConfig::disableEntityPush,
@@ -192,6 +236,8 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Set<Capability>> modCapabilities;
     /** Per capability, the mod ids to prefer, first wins; unlisted mods follow by their own priority. */
     public final @Nullable FieldValue<CompatContext, Map<Capability, List<String>>> modOrder;
+    /** Numbers for a capability, by the mod's own keys, over the 1.8 ones it starts with. */
+    public final @Nullable FieldValue<CompatContext, Map<Capability, Map<String, Double>>> modValues;
     /** Narrates each mod send in the player's chat. */
     public final @Nullable FieldValue<CompatContext, Boolean> modDebug;
 
@@ -227,6 +273,17 @@ public final class CompatConfig {
         disableBedBounce = b.disableBedBounce;
         disableHoneyPhysics = b.disableHoneyPhysics;
         disableBubbleColumn = b.disableBubbleColumn;
+        oldInput = b.oldInput;
+        oldSprint = b.oldSprint;
+        oldJump = b.oldJump;
+        oldFriction = b.oldFriction;
+        oldClimbing = b.oldClimbing;
+        oldCollision = b.oldCollision;
+        oldSneakEdge = b.oldSneakEdge;
+        oldSlime = b.oldSlime;
+        oldSoulSand = b.oldSoulSand;
+        oldMovePackets = b.oldMovePackets;
+        oldBlockShapes = b.oldBlockShapes;
         disableEntityPush = b.disableEntityPush;
         oldPlacement = b.oldPlacement;
         legacySelfPlace = b.legacySelfPlace;
@@ -240,6 +297,7 @@ public final class CompatConfig {
         nativeShortVelocity = b.nativeShortVelocity;
         modCapabilities = b.modCapabilities;
         modOrder = b.modOrder;
+        modValues = b.modValues;
         modDebug = b.modDebug;
     }
 
@@ -289,12 +347,24 @@ public final class CompatConfig {
     public @Nullable Boolean disableBedBounce(CompatContext ctx) { return FieldValue.resolve(disableBedBounce, ctx); }
     public @Nullable Boolean disableHoneyPhysics(CompatContext ctx) { return FieldValue.resolve(disableHoneyPhysics, ctx); }
     public @Nullable Boolean disableBubbleColumn(CompatContext ctx) { return FieldValue.resolve(disableBubbleColumn, ctx); }
+    public @Nullable Boolean oldInput(CompatContext ctx) { return FieldValue.resolve(oldInput, ctx); }
+    public @Nullable Boolean oldSprint(CompatContext ctx) { return FieldValue.resolve(oldSprint, ctx); }
+    public @Nullable Boolean oldJump(CompatContext ctx) { return FieldValue.resolve(oldJump, ctx); }
+    public @Nullable Boolean oldFriction(CompatContext ctx) { return FieldValue.resolve(oldFriction, ctx); }
+    public @Nullable Boolean oldClimbing(CompatContext ctx) { return FieldValue.resolve(oldClimbing, ctx); }
+    public @Nullable Boolean oldCollision(CompatContext ctx) { return FieldValue.resolve(oldCollision, ctx); }
+    public @Nullable Boolean oldSneakEdge(CompatContext ctx) { return FieldValue.resolve(oldSneakEdge, ctx); }
+    public @Nullable Boolean oldSlime(CompatContext ctx) { return FieldValue.resolve(oldSlime, ctx); }
+    public @Nullable Boolean oldSoulSand(CompatContext ctx) { return FieldValue.resolve(oldSoulSand, ctx); }
+    public @Nullable Boolean oldMovePackets(CompatContext ctx) { return FieldValue.resolve(oldMovePackets, ctx); }
+    public @Nullable Boolean oldBlockShapes(CompatContext ctx) { return FieldValue.resolve(oldBlockShapes, ctx); }
     public @Nullable Boolean disableEntityPush(CompatContext ctx) { return FieldValue.resolve(disableEntityPush, ctx); }
     public @Nullable Boolean legacySounds(CompatContext ctx) { return FieldValue.resolve(legacySounds, ctx); }
     public @Nullable Boolean legacyAttack(CompatContext ctx) { return FieldValue.resolve(legacyAttack, ctx); }
     public @Nullable Boolean nativeShortVelocity(CompatContext ctx) { return FieldValue.resolve(nativeShortVelocity, ctx); }
     public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }
     public @Nullable Map<Capability, List<String>> modOrder(CompatContext ctx) { return FieldValue.resolve(modOrder, ctx); }
+    public @Nullable Map<Capability, Map<String, Double>> modValues(CompatContext ctx) { return FieldValue.resolve(modValues, ctx); }
     public @Nullable Boolean modDebug(CompatContext ctx) { return FieldValue.resolve(modDebug, ctx); }
 
 

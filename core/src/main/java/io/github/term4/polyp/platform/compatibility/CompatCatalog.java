@@ -70,12 +70,24 @@ public final class CompatCatalog {
         add("disableBedBounce", ClientRange.ANY, "no 1.9+ bed bounce");
         add("disableHoneyPhysics", ClientRange.ANY, "no honey slowdown");
         add("disableBubbleColumn", ClientRange.ANY, "no bubble columns");
+        add("oldInput", ClientRange.MODERN, "key strengths; a 1.8 client has its own (client mod)");
+        add("oldSprint", ClientRange.MODERN, "sprint starts and stops; a 1.8 client has its own (client mod)");
+        add("oldJump", ClientRange.MODERN, "jumps; a 1.8 client has its own (client mod)");
+        add("oldFriction", ClientRange.MODERN, "ground and air speed; a 1.8 client has its own (client mod)");
+        add("oldClimbing", ClientRange.MODERN, "ladders and vines; a 1.8 client has its own (client mod)");
+        add("oldCollision", ClientRange.MODERN, "collision order, stepping, cobwebs; a 1.8 client has its own (client mod)");
+        add("oldSneakEdge", ClientRange.MODERN, "where sneaking holds you; a 1.8 client has its own (client mod)");
+        add("oldSlime", ClientRange.MODERN, "slime blocks; a 1.8 client has its own (client mod)");
+        add("oldSoulSand", ClientRange.MODERN, "soul sand; a 1.8 client has its own (client mod)");
+        add("oldMovePackets", ClientRange.MODERN, "when a movement packet is sent; a 1.8 client has its own (client mod)");
+        add("oldBlockShapes", ClientRange.MODERN, "block shapes; a 1.8 client has its own (client mod)");
         add("disableEntityPush", ClientRange.ANY, "no entity push");
 
         // the mod handshake decides these, not the protocol
         add("nativeShortVelocity", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("modCapabilities", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("modOrder", ClientRange.ANY, "gated by the mod handshake, not the client's version");
+        add("modValues", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("modDebug", ClientRange.ANY, "gated by the mod handshake, not the client's version");
     }
 

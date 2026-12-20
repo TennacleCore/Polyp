@@ -72,6 +72,24 @@ public final class Capability {
     public static final Capability LEGACY_SOUNDS = register("legacy_sounds", Kind.SWITCH);
     /** Swings, then attacks, and a Knockback sword slows its holder without a sprint. */
     public static final Capability LEGACY_ATTACK = register("legacy_attack", Kind.SWITCH);
+    /** Steps the keys as 1.8: sneaking and item use slow by {@code sneak} and {@code item_use}. */
+    public static final Capability LEGACY_INPUT = register("legacy_input", Kind.SWITCH);
+    /** Only a wall or letting go ends a sprint, and any wall does. */
+    public static final Capability LEGACY_SPRINT = register("legacy_sprint", Kind.SWITCH);
+    public static final Capability LEGACY_JUMP = register("legacy_jump", Kind.SWITCH);
+    /** Ground and air speed by the block 1.8 reads. */
+    public static final Capability LEGACY_FRICTION = register("legacy_friction", Kind.SWITCH);
+    public static final Capability LEGACY_CLIMBING = register("legacy_climbing", Kind.SWITCH);
+    /** X before Z, two steps up tried, boxes that meet exactly, cobwebs. */
+    public static final Capability LEGACY_COLLISION = register("legacy_collision", Kind.SWITCH);
+    /** Sneaking holds at a drop of {@code drop}, a block in 1.8. */
+    public static final Capability SNEAK_EDGE = register("sneak_edge", Kind.SWITCH);
+    public static final Capability LEGACY_SLIME = register("legacy_slime", Kind.SWITCH);
+    public static final Capability LEGACY_SOUL_SAND = register("legacy_soul_sand", Kind.SWITCH);
+    /** Sends a position after {@code distance} blocks, and the ticks between as 1.8 does. */
+    public static final Capability LEGACY_MOVE_PACKETS = register("legacy_move_packets", Kind.SWITCH);
+    /** 1.8 collision and aim shapes where they differ: ladders, panes, anvils, farmland. */
+    public static final Capability LEGACY_BLOCKS = register("legacy_blocks", Kind.SWITCH);
     /** Draws a 0 on a stack carrying {@code viabridge:legacy_count} 0. */
     public static final Capability ZERO_COUNTS = register("zero_counts", Kind.TRAIT);
     /** The sword block pose for clients without {@code blocks_attacks} (before 1.21.5). */

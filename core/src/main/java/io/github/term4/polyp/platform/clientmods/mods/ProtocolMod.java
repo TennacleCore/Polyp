@@ -114,19 +114,23 @@ public final class ProtocolMod implements ClientMod {
         public @NotNull Map<String, String> beside() { return beside; }
 
         @Override
-        public synchronized void send(@NotNull Player player, @NotNull Set<Capability> on) {
-            wanted = Set.copyOf(on);
+        public synchronized void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on) {
+            wanted = Set.copyOf(on.keySet());
             // a dropped capability stops counting at once; an added one waits for the ack
             Set<Capability> kept = new HashSet<>(acked);
-            kept.retainAll(on);
+            kept.retainAll(on.keySet());
             acked = Set.copyOf(kept);
             NetworkBuffer buf = NetworkBuffer.resizableBuffer(64, MinecraftServer.process());
             buf.write(NetworkBuffer.VAR_INT, ++seq);
             buf.write(NetworkBuffer.VAR_INT, on.size());
-            for (Capability c : on) {
+            on.forEach((c, values) -> {
                 buf.write(NetworkBuffer.STRING, c.id());
-                buf.write(NetworkBuffer.VAR_INT, 0);
-            }
+                buf.write(NetworkBuffer.VAR_INT, values.size());
+                values.forEach((key, value) -> {
+                    buf.write(NetworkBuffer.STRING, key);
+                    buf.write(NetworkBuffer.DOUBLE, value);
+                });
+            });
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
             player.sendPluginMessage(mod.want, out);

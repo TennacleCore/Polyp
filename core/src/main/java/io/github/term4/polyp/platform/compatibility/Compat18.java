@@ -28,7 +28,7 @@ public final class Compat18 {
                 .disableElytraFlight(true) // glider view strip; natively in our mod (planned)
                 .oldFlight(true)           // our mod (planned): 1.8 creative/spectator flight (sneak slows horizontal)
                 .disableAutoSneak(true)    // our mod (planned): no auto-crouch-to-fit under a low ceiling
-                .oldPhysics(true)          // our mod (planned): momentum threshold, no bed bounce, no honey/bubble
+                .oldPhysics(true)          // our mod (planned): 1.8 movement, every aspect
                 .disableEntityPush(true)   // all clients: the shared no-push collision team; disable if the app runs its own teams
                 .oldPlacement(true)        // our mod (planned): no same-tick break+place refill
                 .legacySounds(true)        // our mod (planned): no bucket sounds
@@ -70,6 +70,17 @@ public final class Compat18 {
                 .disableBedBounce(false)
                 .disableHoneyPhysics(false)
                 .disableBubbleColumn(false)
+                .oldInput(false)
+                .oldSprint(false)
+                .oldJump(false)
+                .oldFriction(false)
+                .oldClimbing(false)
+                .oldCollision(false)
+                .oldSneakEdge(false)
+                .oldSlime(false)
+                .oldSoulSand(false)
+                .oldMovePackets(false)
+                .oldBlockShapes(false)
                 .disableEntityPush(false)
                 .oldPlacement(false)
                 .legacySelfPlace(true) // legacy-native mechanic, not a modern-client knob: off keeps 1.8 placement

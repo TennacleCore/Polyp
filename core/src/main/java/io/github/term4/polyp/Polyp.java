@@ -218,6 +218,7 @@ public final class Polyp {
         if (installPlayerProvider) {
             clientMods.demand(p -> p instanceof PolypPlayer op ? op.compat().wantedCapabilities() : java.util.Set.of());
             clientMods.order(p -> p instanceof PolypPlayer op ? op.compat().modOrder() : java.util.Map.of());
+            clientMods.values(p -> p instanceof PolypPlayer op ? op.compat().modValues() : java.util.Map.of());
             clientMods.debug(p -> p instanceof PolypPlayer op && op.compat().modDebug());
             clientMods.demand(p -> io.github.term4.polyp.platform.compatibility.SpectatorHud.wanted(p)
                     ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.HUD_BARS_OFF) : java.util.Set.of());
