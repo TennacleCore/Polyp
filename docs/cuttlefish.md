@@ -2,9 +2,9 @@
 
 Our client mod. Where a server asks for it, a modern client **plays exactly like 1.8.9**: movement, collision, block
 shapes, aiming, hits, velocity, poses, eye height, items. The server side of the connection exists already
-([client-mod.md](client-mod.md)). Nothing on the client is built.
+([client-mod.md](client-mod.md)). Step 1 of the order below is built.
 
-Compared so far: the decompiled 1.8.9 client (MCP-919) against 26.1. The hooks have to be checked again on 26.4.1.
+The 1.8.9 column comes from the decompiled client (MCP-919), the modern one from 26.1 to 26.4.1.
 
 ## Principles
 
@@ -21,17 +21,36 @@ Compared so far: the decompiled 1.8.9 client (MCP-919) against 26.1. The hooks h
 | | |
 |---|---|
 | Loader | Fabric, with Fabric API |
-| First version | 26.4.1 |
-| Later | older versions, as players ask |
-| Build | one codebase with Stonecutter |
+| Versions | 1.21.11, 26.2, 26.3, 26.4.1 |
+| Build | one codebase with Stonecutter, one jar per version |
 | Id and namespace | `cuttlefish` |
 | Repository | `TennacleCore/Cuttlefish`, private, MIT |
 
-The server runs 26.2 today and has unmerged 26.4 branches. The mod does not wait for them: Via carries its channels
-through unchanged. It only gets simpler to test once the server is on 26.4 too.
+The server runs 26.4.1. Via carries the mod's channels through unchanged for the older versions.
 
 Each build pins its exact Minecraft versions. A hook that fails to apply stops the game at launch, so a rule is never
-offered while its code is missing.
+offered while its code is missing. A test loads every class we hook, so the build finds that first.
+
+### One codebase, four jars
+
+The client code we hook was compared across the four versions. Nearly every method has the same name and shape in all of
+them: sneaking, sprinting, travel, jumping, ladders, poses, block shapes, aim, velocity. Most of the mod (`protocol/`,
+`rule/`, `legacy/`) has no Minecraft classes at all. A branch per version would repeat each fix four times to keep a few
+lines apart. Stonecutter keeps those lines side by side in one file.
+
+| | 1.21.11 | 26.2 | 26.3 | 26.4.1 |
+|---|---|---|---|---|
+| Java | 21 | 25 | 25 | 25 |
+| Game names | obfuscated, remapped | plain | plain | plain |
+| Swing on an attack | the swing packet | the swing packet | its own punch packet | its own punch packet |
+| Aim runs in | `GameRenderer` | `Minecraft` | `Minecraft` | `Minecraft` |
+| Explosion push | in the explosion packet | in the explosion packet | in the explosion packet | an impulse packet |
+| Position is sent from | the player's tick | the player's tick | a method of its own | a method of its own |
+| Fluids | old code | `updateFluidInteraction` | `updateFluidInteraction` | rewritten |
+
+One jar for all of 26 could be made, by finding the right method at launch. It is not worth it: attacks, explosions and
+fluids are the parts we change, each version needs its own test run either way, and a wrong guess would show up in a
+fight, not in the build. 1.21.11 needs its own jar whatever we do.
 
 ## One port, not many patches
 
@@ -111,7 +130,7 @@ and placement against its own shapes. Blocks newer than 1.8 keep theirs.
 |---|---|---|
 | `pick_margin` | Targets grow by 0.1 | No growth, unless the held item sets one |
 | `legacy_sneak_height` | Sneaking eye at 1.54 at once, box stays 1.8 | Eye 1.27 and eased, box 1.5 |
-| `legacy_attack` (new) | Swings, then attacks | Attacks, then swings |
+| `legacy_attack` | Swings, then attacks | Attacks, then swings |
 | `legacy_attack` | A Knockback sword slows the attacker without a sprint | The client does not predict that |
 | `server_crits` | Crits while sprinting | No crits while sprinting, so it draws the wrong ones |
 
@@ -159,8 +178,8 @@ depends on this.
 
 ## Connection
 
-1. The server lists `cuttlefish:hello` in `minecraft:register`, at the first spawn. The mod answers with its hello then,
-   not at join, when the channel is not known yet.
+1. The mod sends its hello once per join, as soon as the server lists `cuttlefish:hello`. Polyp lists it in
+   `minecraft:register` at the first spawn. A Fabric server lists it before the join, so the mod also looks then.
 2. Each want is the whole set. The mod turns off what is missing, turns on what is new, then acks what is really on.
 3. Everything clears on a disconnect, a return to configuration and a new Join Game. Velocity moves a player between
    servers without a disconnect, so clearing only then would carry one server's rules onto the next.
@@ -192,11 +211,11 @@ The hello names only mods we know clash with a rule, not everything installed.
 2. **The 1.8.9 recorder and the shape table.** Everything after is checked against them.
 3. **`legacy_movement`, `legacy_blocks`, `legacy_move_packets`.** The largest part.
 4. **Items, projectiles, `explosion_push`, `server_crits`.**
-5. **Screen, looks if any, older versions.** Then a public release.
+5. **Screen, looks if any.** Then a public release.
 
 ## What Polyp needs
 
-- The new capabilities: `legacy_movement`, `legacy_blocks`, `legacy_move_packets`, `legacy_attack`, `explosion_push`.
+- The new capabilities: `legacy_movement`, `legacy_blocks`, `legacy_move_packets`, `explosion_push`.
 - To treat a player with `legacy_movement` as a 1.8 client where it simulates motion and checks collisions.
 - The 1.8 block shapes on the server, from the same table.
 - To ask for `server_crits` and `zero_counts`, and to forget a mod's session on a return to configuration.

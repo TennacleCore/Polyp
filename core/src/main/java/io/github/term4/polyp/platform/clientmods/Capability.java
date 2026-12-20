@@ -70,6 +70,8 @@ public final class Capability {
     public static final Capability SERVER_CRITS = register("server_crits", Kind.SWITCH);
     /** Silent where 1.8 was: the sounds a modern client predicts that 1.8 never made (buckets). */
     public static final Capability LEGACY_SOUNDS = register("legacy_sounds", Kind.SWITCH);
+    /** Swings, then attacks, and a Knockback sword slows its holder without a sprint. */
+    public static final Capability LEGACY_ATTACK = register("legacy_attack", Kind.SWITCH);
     /** Draws a 0 on a stack carrying {@code viabridge:legacy_count} 0. */
     public static final Capability ZERO_COUNTS = register("zero_counts", Kind.TRAIT);
     /** The sword block pose for clients without {@code blocks_attacks} (before 1.21.5). */

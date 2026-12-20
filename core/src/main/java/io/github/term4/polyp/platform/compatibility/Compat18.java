@@ -32,7 +32,8 @@ public final class Compat18 {
                 .disableEntityPush(true)   // all clients: the shared no-push collision team; disable if the app runs its own teams
                 .oldPlacement(true)        // our mod (planned): no same-tick break+place refill
                 .legacySounds(true)        // our mod (planned): no bucket sounds
-                .nativeShortVelocity(true) // our mod (planned): gated on the advertised decoder
+                .legacyAttack(true)        // our mod: swing before the attack, Knockback slowdown
+                .nativeShortVelocity(true) // our mod: gated on the advertised decoder
                 .removeAttackCooldown(true) // server-side, any client
                 .suppressThrowSwing(true)  // modern only: 1.8 doesn't swing on use
                 .fistRayHits(true)         // modern only: attack_range can't ride an empty hand
@@ -74,6 +75,7 @@ public final class Compat18 {
                 .legacySelfPlace(true) // legacy-native mechanic, not a modern-client knob: off keeps 1.8 placement
                 .hookPredictionEscort(false)
                 .legacySounds(false)
+                .legacyAttack(false)
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)
                 .suppressThrowSwing(false)

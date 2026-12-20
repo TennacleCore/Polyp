@@ -47,6 +47,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `legacy_hook_physics` | switch | a dense velocity escort while the hook is in water | yes |
 | `server_crits` | switch | nothing: the client predicts vanilla crits whatever the server's rule | no |
 | `legacy_sounds` | switch | nothing: a modern client predicts sounds 1.8 never made (buckets) | yes |
+| `legacy_attack` | switch | nothing: a modern client attacks, then swings, and misses a Knockback sword's slowdown | yes |
 | `zero_counts` | trait | the stack shows as a lone icon | no |
 | `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5, and the mod is not asked; nothing before | yes |
 

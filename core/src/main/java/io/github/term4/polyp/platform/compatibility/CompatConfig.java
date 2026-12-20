@@ -180,6 +180,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> legacySounds;
     public static final Effect LEGACY_SOUNDS = Effect.knob("legacy_sounds", CompatConfig::legacySounds,
             Lever.NATIVE, Lever.mod(Capability.LEGACY_SOUNDS));
+    /** 1.8 swings, then attacks, and predicts its own slowdown from a Knockback sword. */
+    public final @Nullable FieldValue<CompatContext, Boolean> legacyAttack;
+    public static final Effect LEGACY_ATTACK = Effect.knob("legacy_attack", CompatConfig::legacyAttack,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_ATTACK));
     /** Byte-exact 1.8 velocity (3 shorts) for clients advertising {@code velocity_shorts}; never sent to clients without the decoder. */
     public final @Nullable FieldValue<CompatContext, Boolean> nativeShortVelocity;
     public static final Effect VELOCITY_SHORTS = Effect.knob("velocity_shorts", CompatConfig::nativeShortVelocity,
@@ -232,6 +236,7 @@ public final class CompatConfig {
         swordBlockingPose = b.swordBlockingPose;
         removeUseCooldowns = b.removeUseCooldowns;
         legacySounds = b.legacySounds;
+        legacyAttack = b.legacyAttack;
         nativeShortVelocity = b.nativeShortVelocity;
         modCapabilities = b.modCapabilities;
         modOrder = b.modOrder;
@@ -286,6 +291,7 @@ public final class CompatConfig {
     public @Nullable Boolean disableBubbleColumn(CompatContext ctx) { return FieldValue.resolve(disableBubbleColumn, ctx); }
     public @Nullable Boolean disableEntityPush(CompatContext ctx) { return FieldValue.resolve(disableEntityPush, ctx); }
     public @Nullable Boolean legacySounds(CompatContext ctx) { return FieldValue.resolve(legacySounds, ctx); }
+    public @Nullable Boolean legacyAttack(CompatContext ctx) { return FieldValue.resolve(legacyAttack, ctx); }
     public @Nullable Boolean nativeShortVelocity(CompatContext ctx) { return FieldValue.resolve(nativeShortVelocity, ctx); }
     public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }
     public @Nullable Map<Capability, List<String>> modOrder(CompatContext ctx) { return FieldValue.resolve(modOrder, ctx); }

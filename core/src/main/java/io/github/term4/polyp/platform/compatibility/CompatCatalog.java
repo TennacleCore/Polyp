@@ -40,6 +40,7 @@ public final class CompatCatalog {
         add("swordBlockingPose", ClientRange.MODERN, "1.8 blocks natively; the blocks_attacks stamp needs 1.21.5");
         add("disableElytraFlight", ClientRange.MODERN, "the glider strip; a 1.8 client cannot glide");
         add("legacySounds", ClientRange.MODERN, "sounds a modern client plays for itself that 1.8 never made");
+        add("legacyAttack", ClientRange.MODERN, "a modern client attacks before it swings, and ignores a Knockback sword's slowdown");
         add("removeUseCooldowns", ClientRange.MODERN, "strips the cooldown a modern client gives itself; 1.8 has none");
         add("blockPlaceReach", ClientRange.MODERN, "only a modern survival client can sneak-bridge past 1.8 reach");
         add("legacySelfPlace", ClientRange.LEGACY, "stairs into a legacy placer's own body, as on Paper; nothing else lands there");
