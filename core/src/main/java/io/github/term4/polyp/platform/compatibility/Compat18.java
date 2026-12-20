@@ -37,6 +37,10 @@ public final class Compat18 {
                 .suppressEntityUseSwing(true) // our mod
                 .legacyInterpolation(true) // our mod
                 .oldDrop(true)             // our mod: the item leaves the hand when the server says so
+                .legacyCrits(true)         // our mod
+                .oldMining(true)           // our mod
+                .disableModernUses(true)   // our mod: no stripping, paths, mud, carving
+                .nativeExplosionPush(true) // our mod: gated on the advertised decoder
                 .nativeShortVelocity(true) // our mod: gated on the advertised decoder
                 .removeAttackCooldown(true) // server-side, any client
                 .suppressThrowSwing(true)  // modern only: 1.8 doesn't swing on use
@@ -95,6 +99,10 @@ public final class Compat18 {
                 .suppressEntityUseSwing(false)
                 .oldDrop(false)
                 .legacyInterpolation(false)
+                .legacyCrits(false)
+                .oldMining(false)
+                .disableModernUses(false)
+                .nativeExplosionPush(false)
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)
                 .suppressThrowSwing(false)

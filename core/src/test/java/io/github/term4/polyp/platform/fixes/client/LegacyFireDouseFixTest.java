@@ -6,7 +6,10 @@ import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.platform.fixes.FixToggleConfig;
 import io.github.term4.polyp.platform.fixes.FixesConfig;
 import io.github.term4.polyp.platform.fixes.FixesSystem;
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
+import io.github.term4.polyp.testsupport.TestMods;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
@@ -62,6 +65,24 @@ class LegacyFireDouseFixTest extends HeadlessServerTest {
         long before = fizzes();
         EventDispatcher.call(new PlayerStartDiggingEvent(miner.player, instance, Block.STONE, base, BlockFace.TOP));
         assertEquals(before, fizzes());
+    }
+
+    /** A modern client aims at the fire itself, unless a mod brought it 1.8's shapes. */
+    @Test
+    void modernDousesWithTheModOnly() {
+        FakePlayer modern = FakePlayer.connect(instance, new Pos(20.5, 43, 24.5), "DouseModern");
+        try {
+            BlockVec base = new BlockVec(20, 45, 30);
+            instance.setBlock(base, Block.STONE);
+            instance.setBlock(base.add(0, 1, 0), Block.FIRE);
+            EventDispatcher.call(new PlayerStartDiggingEvent(modern.player, instance, Block.STONE, base, BlockFace.TOP));
+            assertTrue(instance.getBlock(base.add(0, 1, 0)).compare(Block.FIRE));
+            TestMods.defer(((PolypPlayer) modern.player).compat(), Capability.LEGACY_BLOCKS);
+            EventDispatcher.call(new PlayerStartDiggingEvent(modern.player, instance, Block.STONE, base, BlockFace.TOP));
+            assertTrue(instance.getBlock(base.add(0, 1, 0)).air());
+        } finally {
+            modern.player.remove();
+        }
     }
 
     /** Creative insta-breaks skip StartDigging entirely; the douse rides the break event and CONSUMES the click. */

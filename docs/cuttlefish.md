@@ -182,7 +182,8 @@ their modern shape. Polyp needs the same shapes, because the server checks movem
 | `legacy_sneak_height` | Sneaking eye at 1.54 at once, box stays 1.8. 1.7's eye glides | Eye at 1.27 at once, but the camera glides after it; box 1.5 |
 | `legacy_attack` | Swings, then attacks | Attacks, then swings |
 | `legacy_attack` | A Knockback sword slows the attacker without a sprint | The client does not predict that |
-| `server_crits` | Crits while sprinting | No crits while sprinting, so it draws the wrong ones |
+| `legacy_crits` | Crit particles on any hit while falling, sprinting or not | None on a sprint or a weak swing |
+| `legacy_crits` | Draws the sparkles of Sharpness itself | Waits for the server to send them |
 
 ### Where you see other players: `legacy_interpolation`
 
@@ -202,8 +203,8 @@ Two things stay modern: a jump of more than 64 blocks is shown at once, where 1.
 ### Velocity
 
 - `velocity_shorts`: 1.8's exact numbers on our own channel. Designed and wired in Polyp.
-- `explosion_push` (new): the same for explosions. On 26.4 that push travels as an impulse packet, which rounds too.
-  1.8.9 adds it to the current speed as exact floats.
+- `explosion_push`: the same for explosions. On 26.4 that push travels as an impulse packet, which rounds too, by at most
+  0.00003 blocks a tick. 1.8.9 adds it to the current speed as exact floats. Of the presets only 1.8 vanilla pushes this way.
 
 ### Blocks and items
 
@@ -220,6 +221,30 @@ Two things stay modern: a jump of more than 64 blocks is shown at once, where 1.
 | `impact_particles` | Projectiles break on the client |
 | `sword_block_pose`, `zero_counts`, `hud_bars_off` | Drawn as a 1.8 client would |
 
+### Mining: `legacy_mining`
+
+| | 1.8.9 | Modern |
+|---|---|---|
+| Numbers | Its own hardness and tool speeds, recorded into a table. About a dozen kinds of block differ: iron doors and ender chests by hand, pistons, infested blocks, buttons, pressure plates | |
+| Mining Fatigue 3 and up | 0.0027, then 0.00081 | From 26.3: 0.027, 0.0081, and on |
+| The tool loses durability during a dig | Carries on | Starts over |
+| A teleport, or a screen opened, during a dig | Carries on, or waits | From 26.3: stops it |
+
+A tool or block 1.8.9 did not have, and a tool the server gave its own numbers, keep the modern ones. The server times digs
+by each client's own numbers (`DigTime`), so a dig is never held back for being right.
+
+### Right clicks: `modern_uses_off`, `waterlogging_off`
+
+What a right click does is the server's to say, but a modern client shows its own guess first. With `modern_uses_off` the
+click is sent and nothing is guessed for: an axe on a log, a shovel on dirt or grass, shears on a pumpkin, a bottle on dirt,
+a hand on a filled flower pot or on redstone wire. A hoe, and a plant put in an empty pot, are 1.8's and stay.
+
+With `waterlogging_off` no block holds water: a bucket pours beside a slab and not into it, and a slab placed in water is dry.
+The server decides, with Polyp's `FluidsConfig.waterlogging`, and asks for the rule by itself.
+
+`legacy_blocks` covers fire: it cannot be aimed at, so a hit puts out the fire on the face it lands on. In creative the client
+does that itself and leaves the block.
+
 ### Eating again: `legacy_item_use`
 
 In both, the client cannot start the next bite until the server says the last one is done. What ends a use differs:
@@ -234,10 +259,6 @@ So this one is gameplay, not looks. Polyp's `countChangeEndsUse` is the server's
 the flag, and a 1.8 client or one with this rule the stack. Polyp never sends players their own flag otherwise, so on a Polyp
 server the rest of the difference is the stack.
 
-Still to be read in both clients, when step 4 gets there: mining speed and hardness of blocks that changed since, mining
-fatigue (26.3), digging that stops on a teleport or an open screen (26.3), and right-clicks the modern client plays out on
-its own that 1.8 does not have (stripping logs, making paths, putting out campfires, punching out fire).
-
 ### Offered, but not 1.8.9
 
 `miss_penalty`, `left_click_item_use`, `mining_item_use`, `hide_rod_bobber` and `clientside_entities` are there because Animatium has them or a server may want them. 1.8.9 has the 10-tick wait after a
@@ -249,8 +270,8 @@ miss, and refuses to use an item while mining or mine while using one. So does m
 
 Vidalia, our retired Animatium fork and ViaFabricPlus were each read for differences we had missed, and every one taken
 was then checked in the 1.8.9 and modern clients. Vidalia had none left: its nine rules for servers are all here, the rest
-is looks. The fork's are all here too. ViaFabricPlus gave the swings, the smoothing of other players, the sine table and
-the list still to be read.
+is looks. The fork's are all here too. ViaFabricPlus gave the swings, the smoothing of other players, the sine table, mining
+and the right clicks.
 
 ## Left out
 
@@ -368,19 +389,19 @@ Not built.
 
 ## Order
 
-Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item_use`, the swings, `legacy_interpolation`, the sneak of 1.7 and `armor_swap_off`.
+Done: 1 to 3, and of step 4 the old fork's rules, the fishing hook, `legacy_item_use`, the swings, `legacy_interpolation`, the sneak of 1.7,
+`armor_swap_off`, `legacy_crits`, `legacy_mining`, the right clicks and `explosion_push`.
 
 1. **Connection and combat.** The link, `velocity_shorts`, `pick_margin`, `legacy_sneak_height`, `legacy_attack`, the
    sprint rules. Small hooks, felt at once.
 2. **The 1.8.9 recorder and the shape table.** Everything after is checked against them.
 3. **Movement, `legacy_blocks`, `legacy_move_packets`.** The largest part.
-4. **The rest of the old fork, items, `legacy_item_use`, projectiles, `legacy_interpolation`, `explosion_push`, `server_crits`.**
+4. **The rest of the old fork, items, `legacy_item_use`, projectiles, `legacy_interpolation`, `explosion_push`, `legacy_crits`.**
 5. **Screen, looks if any.** Then a public release.
 
 ## What Polyp needs
 
-- The new capability: `explosion_push`.
-- To ask for `server_crits` and `zero_counts`, and to forget a mod's session on a return to configuration.
+- To ask for `zero_counts`, and to forget a mod's session on a return to configuration.
 
 ## Licenses
 

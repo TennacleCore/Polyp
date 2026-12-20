@@ -66,8 +66,8 @@ public final class Capability {
     public static final Capability HUD_BARS_OFF = register("hud_bars_off", Kind.SWITCH);
     /** 1.8 fishing hook buoyancy, predicted. */
     public static final Capability LEGACY_HOOK_PHYSICS = register("legacy_hook_physics", Kind.SWITCH);
-    /** Its own crits are not predicted: the server's crit rule decides. */
-    public static final Capability SERVER_CRITS = register("server_crits", Kind.SWITCH);
+    /** Its own crits by 1.8's rule, a sprint no bar to them, and Sharpness sparkles. */
+    public static final Capability LEGACY_CRITS = register("legacy_crits", Kind.SWITCH);
     /** Swings, then attacks, and a Knockback sword slows its holder without a sprint. */
     public static final Capability LEGACY_ATTACK = register("legacy_attack", Kind.SWITCH);
     /** Armor used from the hand only fills an empty slot. */
@@ -99,6 +99,14 @@ public final class Capability {
     public static final Capability LEGACY_MOVE_PACKETS = register("legacy_move_packets", Kind.SWITCH);
     /** 1.8 collision and aim shapes where they differ: ladders, panes, anvils, farmland. */
     public static final Capability LEGACY_BLOCKS = register("legacy_blocks", Kind.SWITCH);
+    /** Tools and blocks by 1.8's numbers; wear does not start a dig over. */
+    public static final Capability LEGACY_MINING = register("legacy_mining", Kind.SWITCH);
+    /** Predicts none of the right clicks 1.8 had no use for: stripping, paths, mud, carving, emptying a pot, turning redstone. */
+    public static final Capability MODERN_USES_OFF = register("modern_uses_off", Kind.SWITCH);
+    /** Predicts no water inside a block: a bucket pours beside it. */
+    public static final Capability WATERLOGGING_OFF = register("waterlogging_off", Kind.SWITCH);
+    /** An explosion's own push as 1.8's three floats, in place of {@code ADD_ENTITY_MOTION}. */
+    public static final Capability EXPLOSION_PUSH = register("explosion_push", Kind.WIRE);
     /** Draws a 0 on a stack carrying {@code viabridge:legacy_count} 0. */
     public static final Capability ZERO_COUNTS = register("zero_counts", Kind.TRAIT);
     /** The sword block pose for clients without {@code blocks_attacks} (before 1.21.5). */

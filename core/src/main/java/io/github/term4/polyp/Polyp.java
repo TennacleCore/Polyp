@@ -226,6 +226,8 @@ public final class Polyp {
                     ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.LEGACY_HOOK_PHYSICS) : java.util.Set.of());
             clientMods.demand(p -> p instanceof PolypPlayer op && !op.inventorySync().armorSwap()
                     ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.ARMOR_SWAP_OFF) : java.util.Set.of());
+            clientMods.demand(p -> services().fluids() != null && p.getInstance() != null && !services().fluids().waterlogging(p)
+                    ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.WATERLOGGING_OFF) : java.util.Set.of());
             clientModAdapters.forEach(clientMods::register);
             if (installViaBridge) ViaBridgeRpc.install(this);
             LegacyVelocityBridge.install(this); // mod shorts need no proxy; the 1.8 route checks the bridge

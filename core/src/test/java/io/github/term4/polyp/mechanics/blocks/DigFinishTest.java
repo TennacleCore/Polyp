@@ -19,7 +19,6 @@ import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
-import net.minestom.server.utils.block.BlockBreakCalculation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -84,7 +83,7 @@ class DigFinishTest extends HeadlessServerTest {
         Instance inst = world(true);
         FakePlayer fp = FakePlayer.connect(inst, new Pos(0.5, 64, 2.5), "DigEarly");
         try {
-            int whole = BlockBreakCalculation.breakTicks(Block.DIRT, fp.player);
+            int whole = DigTime.ticks(Block.DIRT, fp.player);
             assertFalse(dig(inst, fp.player, 2), "3 ticks of " + whole + ": refused");
             assertTrue(inst.getBlock(AT).compare(Block.DIRT), "still there");
             assertTrue(lateBreak(inst, fp.player, whole) > 0, "the server breaks it at the whole dig");
@@ -98,7 +97,7 @@ class DigFinishTest extends HeadlessServerTest {
         Instance inst = world(true);
         FakePlayer fp = FakePlayer.connect(inst, new Pos(0.5, 64, 2.5), "DigFull");
         try {
-            int whole = BlockBreakCalculation.breakTicks(Block.DIRT, fp.player);
+            int whole = DigTime.ticks(Block.DIRT, fp.player);
             assertTrue(dig(inst, fp.player, (int) Math.ceil(whole * 0.7)), "past 70%");
         } finally {
             fp.player.remove();
@@ -133,7 +132,7 @@ class DigFinishTest extends HeadlessServerTest {
         inst.setBlock(AT, Block.AIR);
         FakePlayer fp = FakePlayer.connect(inst, new Pos(0.5, 64, 2.5), "DigAir");
         try {
-            int whole = BlockBreakCalculation.breakTicks(Block.DIRT, fp.player);
+            int whole = DigTime.ticks(Block.DIRT, fp.player);
             action(fp.player, ClientPlayerActionPacket.Status.STARTED_DIGGING);
             inst.setBlock(AT, Block.DIRT);
             ticks(inst, fp.player, whole);
@@ -148,7 +147,7 @@ class DigFinishTest extends HeadlessServerTest {
         Instance inst = world(true);
         FakePlayer fp = FakePlayer.connect(inst, new Pos(0.5, 64, 2.5), "DigAbort");
         try {
-            int whole = BlockBreakCalculation.breakTicks(Block.DIRT, fp.player);
+            int whole = DigTime.ticks(Block.DIRT, fp.player);
             action(fp.player, ClientPlayerActionPacket.Status.STARTED_DIGGING);
             action(fp.player, ClientPlayerActionPacket.Status.CANCELLED_DIGGING);
             ticks(inst, fp.player, whole);
@@ -163,9 +162,9 @@ class DigFinishTest extends HeadlessServerTest {
         Instance inst = world(true);
         FakePlayer fp = FakePlayer.connect(inst, new Pos(0.5, 64, 2.5), "DigTool");
         try {
-            int hand = BlockBreakCalculation.breakTicks(Block.DIRT, fp.player);
+            int hand = DigTime.ticks(Block.DIRT, fp.player);
             fp.player.setItemInMainHand(ItemStack.of(Material.DIAMOND_SHOVEL));
-            int shovel = BlockBreakCalculation.breakTicks(Block.DIRT, fp.player);
+            int shovel = DigTime.ticks(Block.DIRT, fp.player);
             fp.player.setItemInMainHand(ItemStack.AIR);
             assertTrue(shovel < hand - 1);
             assertFalse(dig(inst, fp.player, 0));

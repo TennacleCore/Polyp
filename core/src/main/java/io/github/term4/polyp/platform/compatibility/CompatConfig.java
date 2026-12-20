@@ -243,6 +243,22 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> oldDrop;
     public static final Effect LEGACY_DROP = Effect.knob("legacy_drop", CompatConfig::oldDrop,
             Lever.NATIVE, Lever.mod(Capability.LEGACY_DROP));
+    /** A 1.8 client crits while it sprints, and draws its own Sharpness sparkles. */
+    public final @Nullable FieldValue<CompatContext, Boolean> legacyCrits;
+    public static final Effect LEGACY_CRITS = Effect.knob("legacy_crits", CompatConfig::legacyCrits,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_CRITS));
+    /** 1.8 block hardness and tool speed. */
+    public final @Nullable FieldValue<CompatContext, Boolean> oldMining;
+    public static final Effect LEGACY_MINING = Effect.knob("legacy_mining", CompatConfig::oldMining,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_MINING));
+    /** Right clicks 1.8 had no use for are not predicted. */
+    public final @Nullable FieldValue<CompatContext, Boolean> disableModernUses;
+    public static final Effect MODERN_USES_OFF = Effect.knob("modern_uses_off", CompatConfig::disableModernUses,
+            Lever.NATIVE, Lever.mod(Capability.MODERN_USES_OFF));
+    /** An explosion's push as 1.8's floats, for clients advertising {@code explosion_push}. */
+    public final @Nullable FieldValue<CompatContext, Boolean> nativeExplosionPush;
+    public static final Effect EXPLOSION_PUSH = Effect.knob("explosion_push", CompatConfig::nativeExplosionPush,
+            Lever.mod(Capability.EXPLOSION_PUSH));
     /** Byte-exact 1.8 velocity (3 shorts) for clients advertising {@code velocity_shorts}; never sent to clients without the decoder. */
     public final @Nullable FieldValue<CompatContext, Boolean> nativeShortVelocity;
     public static final Effect VELOCITY_SHORTS = Effect.knob("velocity_shorts", CompatConfig::nativeShortVelocity,
@@ -313,6 +329,10 @@ public final class CompatConfig {
         suppressEntityUseSwing = b.suppressEntityUseSwing;
         oldDrop = b.oldDrop;
         legacyInterpolation = b.legacyInterpolation;
+        legacyCrits = b.legacyCrits;
+        oldMining = b.oldMining;
+        disableModernUses = b.disableModernUses;
+        nativeExplosionPush = b.nativeExplosionPush;
         nativeShortVelocity = b.nativeShortVelocity;
         modCapabilities = b.modCapabilities;
         modOrder = b.modOrder;
@@ -384,6 +404,10 @@ public final class CompatConfig {
     public @Nullable Boolean suppressEntityUseSwing(CompatContext ctx) { return FieldValue.resolve(suppressEntityUseSwing, ctx); }
     public @Nullable Boolean legacyInterpolation(CompatContext ctx) { return FieldValue.resolve(legacyInterpolation, ctx); }
     public @Nullable Boolean oldDrop(CompatContext ctx) { return FieldValue.resolve(oldDrop, ctx); }
+    public @Nullable Boolean legacyCrits(CompatContext ctx) { return FieldValue.resolve(legacyCrits, ctx); }
+    public @Nullable Boolean oldMining(CompatContext ctx) { return FieldValue.resolve(oldMining, ctx); }
+    public @Nullable Boolean disableModernUses(CompatContext ctx) { return FieldValue.resolve(disableModernUses, ctx); }
+    public @Nullable Boolean nativeExplosionPush(CompatContext ctx) { return FieldValue.resolve(nativeExplosionPush, ctx); }
     public @Nullable Boolean nativeShortVelocity(CompatContext ctx) { return FieldValue.resolve(nativeShortVelocity, ctx); }
     public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }
     public @Nullable Map<Capability, List<String>> modOrder(CompatContext ctx) { return FieldValue.resolve(modOrder, ctx); }

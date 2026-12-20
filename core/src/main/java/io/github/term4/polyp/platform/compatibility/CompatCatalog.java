@@ -45,6 +45,9 @@ public final class CompatCatalog {
         add("suppressEntityUseSwing", ClientRange.MODERN, "1.8 right-clicks an entity without a swing");
         add("legacyInterpolation", ClientRange.MODERN, "where a modern client shows other bodies between packets");
         add("oldDrop", ClientRange.MODERN, "a modern client takes a dropped item out of its own hand");
+        add("legacyCrits", ClientRange.MODERN, "a modern client draws no crit on a sprint, and no Sharpness sparkles of its own");
+        add("oldMining", ClientRange.MODERN, "block hardness and tool speed; a 1.8 client has its own (client mod)");
+        add("disableModernUses", ClientRange.MODERN, "right clicks 1.8 has no use for, which a modern client shows before the answer");
         add("removeUseCooldowns", ClientRange.MODERN, "strips the cooldown a modern client gives itself; 1.8 has none");
         add("blockPlaceReach", ClientRange.MODERN, "only a modern survival client can sneak-bridge past 1.8 reach");
         add("legacySelfPlace", ClientRange.LEGACY, "stairs into a legacy placer's own body, as on Paper; nothing else lands there");
@@ -88,6 +91,7 @@ public final class CompatCatalog {
         add("disableEntityPush", ClientRange.ANY, "no entity push");
 
         // the mod handshake decides these, not the protocol
+        add("nativeExplosionPush", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("nativeShortVelocity", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("modCapabilities", ClientRange.ANY, "gated by the mod handshake, not the client's version");
         add("modOrder", ClientRange.ANY, "gated by the mod handshake, not the client's version");

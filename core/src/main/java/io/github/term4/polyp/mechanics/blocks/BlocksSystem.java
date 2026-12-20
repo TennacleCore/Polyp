@@ -20,7 +20,6 @@ import net.minestom.server.event.player.PlayerPacketEvent;
 import net.minestom.server.event.player.PlayerTickEvent;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
-import net.minestom.server.utils.block.BlockBreakCalculation;
 import io.github.term4.polyp.util.tick.TickSystem;
 import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.instance.block.Block;
@@ -127,7 +126,7 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
             TIMED.add(event);
             return;
         }
-        int ticks = BlockBreakCalculation.breakTicks(event.getBlock(), player);
+        int ticks = DigTime.ticks(event.getBlock(), player);
         if (ticks <= 0) return;
         long elapsed = TickSystem.tick(player) - dig.startTick();
         if ((elapsed + 1) / (double) ticks >= share) return;
@@ -147,8 +146,8 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
             late.remove(player.getUuid());
             return;
         }
-        int ticks = BlockBreakCalculation.breakTicks(block, player);
-        if (ticks == BlockBreakCalculation.UNBREAKABLE || TickSystem.tick(player) - pending.startTick() + 1 < ticks) return;
+        int ticks = DigTime.ticks(block, player);
+        if (ticks == DigTime.UNBREAKABLE || TickSystem.tick(player) - pending.startTick() + 1 < ticks) return;
         late.remove(player.getUuid());
         world.breakBlock(player, pending.pos(), pending.face());
     }

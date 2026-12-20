@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.mechanics.blocks.DigTime;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
@@ -32,7 +33,6 @@ import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacket;
 import net.minestom.server.tag.Tag;
-import net.minestom.server.utils.block.BlockBreakCalculation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -100,7 +100,7 @@ public final class CompatMovement {
         Block block = world.getBlock(at);
         boolean broken = switch (dig.status()) {
             case FINISHED_DIGGING -> true;
-            case STARTED_DIGGING -> BlockBreakCalculation.breakTicks(block, player) == 0;
+            case STARTED_DIGGING -> DigTime.ticks(block, player) == 0;
             default -> false;
         };
         if (broken && block.solid()) c.dug().put(at, new CompatState.Dug(block, now));

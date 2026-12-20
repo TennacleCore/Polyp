@@ -226,8 +226,13 @@ public final class CompatState {
 
     /** After an arbitration. */
     public void deferralsChanged() {
-        ModSession mod = mods.defers(Capability.VELOCITY_SHORTS) ? mods.provider(Capability.VELOCITY_SHORTS) : null;
-        shortsChannel = mod != null ? mod.channel(Capability.VELOCITY_SHORTS) : null;
+        shortsChannel = channelOf(Capability.VELOCITY_SHORTS);
+        pushChannel = channelOf(Capability.EXPLOSION_PUSH);
+    }
+
+    private @Nullable String channelOf(Capability wire) {
+        ModSession mod = mods.defers(wire) ? mods.provider(wire) : null;
+        return mod != null ? mod.channel(wire) : null;
     }
 
     /** The lever {@code effect} takes on this client; null when unwanted or none fits. */
@@ -278,9 +283,13 @@ public final class CompatState {
 
     // read for every packet this player is sent
     private volatile @Nullable String shortsChannel;
+    private volatile @Nullable String pushChannel;
 
-    /** Where this client's velocity goes as 1.8 shorts ({@link LegacyShortVelocity}); null for the vanilla packet. */
+    /** Where this client's velocity goes as 1.8 shorts ({@link LegacyMotion}); null for the vanilla packet. */
     public @Nullable String velocityShortsChannel() { return shortsChannel; }
+
+    /** Where the push of an explosion goes as floats; null for the vanilla packet. */
+    public @Nullable String explosionPushChannel() { return pushChannel; }
     /** 1.8 and older, as {@link io.github.term4.polyp.tracking.ClientInfoTracker#isLegacy} answers it. */
     public boolean legacyClient() { return legacyClient; }
 

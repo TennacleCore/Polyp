@@ -7,6 +7,7 @@ import io.github.term4.polyp.presets.vanilla18.Fluids;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.world.MechanicsWorld;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.PlayerHand;
@@ -15,6 +16,8 @@ import net.minestom.server.event.instance.InstanceTickEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.instance.InstanceContainer;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.block.BlockFace;
+import net.minestom.server.instance.block.rule.BlockPlacementRule;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.play.ClientPlayerRotationPacket;
@@ -235,6 +238,17 @@ class FluidsTest extends HeadlessServerTest {
             } finally {
                 fp.player.remove();
             }
+        }
+    }
+
+    @Test
+    void aPlacedSlabKeepsWaterOnlyModern() {
+        for (boolean modern : new boolean[]{false, true}) {
+            InstanceContainer inst = instanceOf(worldOf(modern ? modern() : Fluids.config()));
+            Block wet = Block.OAK_SLAB.withProperty("waterlogged", "true");
+            var rule = MinecraftServer.getBlockManager().getBlockPlacementRule(wet);
+            Block placed = rule.blockPlace(new BlockPlacementRule.PlacementState(inst, wet, BlockFace.TOP, new BlockVec(1, Y, 0), null, null, null, false));
+            assertEquals(modern, waterlogged(placed));
         }
     }
 

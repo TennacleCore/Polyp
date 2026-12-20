@@ -15,10 +15,12 @@ import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.network.packet.server.CachedPacket;
 import net.minestom.server.network.packet.server.common.PluginMessagePacket;
 import net.minestom.server.network.packet.server.play.EntityHeadLookPacket;
+import net.minestom.server.network.packet.server.play.EntityImpulsePacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.player.GameProfile;
 import org.junit.jupiter.api.Test;
 
+import java.util.HexFormat;
 import java.util.Set;
 import java.util.UUID;
 
@@ -108,6 +110,22 @@ class VelocityShortsTest extends HeadlessServerTest {
         PolypPlayer p = modPlayer(conn, false, true, new TestMods.Session[1]);
         assertFalse(p.compat().mods().defers(Capability.VELOCITY_SHORTS));
         assertVanilla(conn, p);
+    }
+
+    @Test
+    void explosionPushSwapped() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = new PolypPlayer(conn, new GameProfile(UUID.randomUUID(), "PushTest"));
+        p.compat().apply(Compat18.config(), p);
+        p.compat().mods().attach(TestMods.session("push", 0, true, Capability.EXPLOSION_PUSH));
+        polyp.clientMods().apply(p);
+        conn.sent.clear();
+        p.sendPacket(new EntityImpulsePacket(p.getEntityId(), new Vec(1, -0.5, 0.1)));
+        p.sendPacket(new EntityImpulsePacket(4242, Vec.ONE));
+        var push = (PluginMessagePacket) conn.sent.getFirst();
+        assertEquals("push:explosion_push", push.channel());
+        assertArrayEquals(HexFormat.of().parseHex("3f800000bf0000003dcccccd"), push.data());
+        assertTrue(conn.sent.getLast() instanceof EntityImpulsePacket, "another body's push is not ours to add");
     }
 
     private static void assertVanilla(CapturingConnection conn, PolypPlayer p) {

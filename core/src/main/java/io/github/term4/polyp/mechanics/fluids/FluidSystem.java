@@ -142,6 +142,11 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
         return FieldValue.resolve(cfg.buckets, ctx, true) && FieldValue.resolve(cfg.bucketAimSync, ctx, false);
     }
 
+    /** Whether a block {@code player} clicks can hold water. */
+    public boolean waterlogging(Player player) {
+        return player.getInstance() != null && waterlogging(MechanicsWorld.viewed(player), null, player);
+    }
+
     boolean waterlogging(MechanicsWorld world, @Nullable BlockVec pos, @Nullable Entity actor) {
         FluidContext ctx = context(world, pos, null, actor);
         return FieldValue.resolve(configFor(world).withOverlay(ctx).waterlogging, ctx, false);

@@ -46,12 +46,16 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `velocity_shorts` | wire | lossy LpVec3 velocity | yes |
 | `impact_particles` | trait | particle packets on impact | yes |
 | `legacy_hook_physics` | switch | a dense velocity escort while the hook is in water | yes |
-| `server_crits` | switch | nothing: the client predicts vanilla crits whatever the server's rule | no |
+| `legacy_crits` | switch | nothing: a modern client draws no crit on a sprint and no Sharpness sparkles of its own | yes |
 | `legacy_attack` | switch | nothing: a modern client attacks, then swings, and misses a Knockback sword's slowdown | yes |
 | `legacy_item_use` | switch | nothing: a modern client keeps a use while the item stays the same, and ends it at the server's flag | yes |
 | `armor_swap_off` | switch | `PlayerConfig.armorSwap` refuses the swap and puts both slots back; that setting also asks for the rule | yes |
 | `drop_swing_off` | switch | nothing | yes |
 | `entity_use_swing_off` | switch | nothing | yes |
+| `legacy_mining` | switch | nothing: the client digs by modern numbers, and `DigTime` counts by the same ones | yes |
+| `modern_uses_off` | switch | nothing: the client shows a stripped log until the server puts it back | yes |
+| `waterlogging_off` | switch | nothing; `FluidsConfig.waterlogging` asks for the rule when it is off | yes |
+| `explosion_push` | wire | `ADD_ENTITY_MOTION`, rounded | yes |
 | `legacy_interpolation` | switch, with `steps` and `grid` | nothing | yes |
 | `legacy_drop` | switch | nothing: a modern client takes a dropped item out of its own hand | yes |
 | `zero_counts` | trait | the stack shows as a lone icon | no |
@@ -88,8 +92,10 @@ A wire capability's data goes out on `<namespace>:<capability id>` (`ModSession.
   in its handler and never later: the client runs custom payloads through the same packet queue as vanilla packets
   (26.1 `ensureRunningOnSameThread`), so it lands when the vanilla packet would have. Each packet says its own format,
   so the mod reads both kinds at all times and there is no switchover.
+- `:explosion_push`: three `Float`s in blocks per tick, sent in place of an `ADD_ENTITY_MOTION` (26.4) for the player's
+  own body. The mod adds it to the player's motion in its handler.
 
-The server swaps the packet where it leaves for the player's queue (`LegacyShortVelocity.swap`, from
+The server swaps the packet where it leaves for the player's queue (`LegacyMotion.swap`, from
 `PolypPlayer.sendPacket` and the outbox), so it keeps the velocity's place, and delays judge it as `entity_velocity`.
 Grouped sends pass `sendPacket` too. Only Minestom's `showPlayer` writes straight to the connection: a player's spawn
 velocity stays vanilla.

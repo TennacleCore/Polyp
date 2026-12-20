@@ -41,8 +41,9 @@ public final class FixCatalog {
                         + "short-changed, not just 1.8 (Minestom #3252)");
         add("legacyConsume", ClientRange.LEGACY,
                 "1.8 neither gates its own eating nor learns the eaten count");
-        add("legacyFireDouse", ClientRange.LEGACY,
-                "1.8 extinguishes fire on a dig START, not a break");
+        add("legacyFireDouse", ClientRange.ANY,
+                "1.8 aims through fire and extinguishes it on a dig START, not a break; a client mod can bring that "
+                        + "aim to any version, so the fix asks the client itself");
         add("legacyInventorySlot", ClientRange.LEGACY,
                 "the player window arrives as -2 through ViaRewind");
         add("effectResync", ClientRange.ANY,

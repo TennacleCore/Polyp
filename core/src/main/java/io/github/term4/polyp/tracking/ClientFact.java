@@ -25,6 +25,8 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact LEGACY_DROP = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_DROP);
     /** Collides with 1.8's block shapes. */
     public static final ClientFact LEGACY_SHAPES = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_BLOCKS);
+    /** Digs by 1.8's hardness and tool speeds. */
+    public static final ClientFact LEGACY_MINING = new ClientFact(ClientRange.LEGACY, Capability.LEGACY_MINING);
     /** Stays upright in a low space; and swimming; and gliding. */
     public static final ClientFact NO_CRAWL_POSE = new ClientFact(ClientRange.LEGACY, Capability.CRAWL_POSE_OFF);
     public static final ClientFact NO_SWIM_POSE = new ClientFact(ClientRange.LEGACY, Capability.SWIM_POSE_OFF);

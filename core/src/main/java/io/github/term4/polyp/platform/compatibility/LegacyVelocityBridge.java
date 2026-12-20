@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   login ping ({@link ViaBridgeRpc#available}) is used: an unproven one takes the lossy snap on time rather than a
  *   knockback that waits out an RPC timeout.</li>
  *   <li><b>Client mods</b> ({@link Capability#VELOCITY_SHORTS}) - each velocity the client is sent becomes the shorts on its
- *   mod's channel as it leaves for the queue ({@link LegacyShortVelocity#swap}).</li>
+ *   mod's channel as it leaves for the queue ({@link LegacyMotion#swap}).</li>
  * </ul>
  */
 public final class LegacyVelocityBridge {

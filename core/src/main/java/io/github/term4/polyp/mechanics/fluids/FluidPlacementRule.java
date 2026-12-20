@@ -25,6 +25,8 @@ final class FluidPlacementRule extends BlockPlacementRule {
     public @Nullable Block blockPlace(PlacementState state) {
         Block placed = previous != null ? previous.blockPlace(state) : state.block();
         MechanicsWorld world = MechanicsWorld.ofView(state.instance());
+        if (world != null && placed != null && Fluids.waterlogged(placed) && !system.waterlogging(world, state.placePosition().asBlockVec(), null))
+            placed = placed.withProperty("waterlogged", "false");
         // the block lands after this returns: its first tick reads it there
         if (world != null && placed != null && Fluids.fluidOf(placed, true) != null) system.schedule(world, state.placePosition(), 1);
         return placed;

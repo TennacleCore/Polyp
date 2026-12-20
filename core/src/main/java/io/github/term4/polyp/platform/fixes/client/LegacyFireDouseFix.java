@@ -1,9 +1,11 @@
 package io.github.term4.polyp.platform.fixes.client;
 
+import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.platform.fixes.FixToggleConfig;
 import io.github.term4.polyp.platform.fixes.FixesSystem;
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.world.FireSupport;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Point;
@@ -17,9 +19,9 @@ import net.minestom.server.instance.block.Block;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 1.8 face douse: fire is not crosshair-targetable on a 1.8 client, so EVERY dig-start douses the cell on the
- * CLICKED FACE ({@code World.douseFire}, world event 1004); in CREATIVE a successful douse consumes the click
- * (the block survives). Adventure bails before the douse (1.8's held-item CanDestroy exception dropped).
+ * 1.8 face douse: fire is not crosshair-targetable on a 1.8 client (or one whose mod brought its shapes), so EVERY
+ * dig-start douses the cell on the CLICKED FACE ({@code World.douseFire}, world event 1004); in CREATIVE
+ * a successful douse consumes the click (the block survives). Adventure bails before the douse (1.8's held-item CanDestroy exception dropped).
  * Insta-breaks never fire StartDigging, so those ride the cancellable break event. Cancelled events never
  * douse - protection listeners must run before the polyp nodes.
  */
@@ -45,8 +47,8 @@ public final class LegacyFireDouseFix {
     private static boolean douses(FixesSystem fixes, Player miner) {
         GameMode mode = miner.getGameMode();
         if (mode == GameMode.ADVENTURE || mode == GameMode.SPECTATOR) return false;
-        FixToggleConfig cfg = fixes.forClient(miner).legacyFireDouse(); // LEGACY in the catalog: ask the client's own scope
-        return cfg != null && cfg.enabled(miner);
+        FixToggleConfig cfg = fixes.configFor(miner).legacyFireDouse();
+        return cfg != null && cfg.enabled(miner) && Polyp.getInstance().clientInfo().has(miner, ClientFact.LEGACY_SHAPES);
     }
 
     private static boolean douse(FixesSystem fixes, Player miner, Point at) {

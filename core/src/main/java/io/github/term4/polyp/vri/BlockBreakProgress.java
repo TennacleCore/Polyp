@@ -1,5 +1,6 @@
 package io.github.term4.polyp.vri;
 
+import io.github.term4.polyp.mechanics.blocks.DigTime;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.vri.VriConfig;
 import io.github.term4.polyp.world.WorldPolicy;
@@ -20,7 +21,6 @@ import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.network.packet.server.play.BlockBreakAnimationPacket;
 import net.minestom.server.utils.PacketSendingUtils;
-import net.minestom.server.utils.block.BlockBreakCalculation;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * Broadcasts block-break progress (the crack overlay) - Minestom never sends {@link BlockBreakAnimationPacket}.
  * Vanilla shape ({@code ServerLevel.destroyBlockProgress}): stage {@code (int)(progress*10)}, 32-block range, miner
  * excluded (it predicts its own cracks), re-sent on stage change, {@code -1} clears on finish/abort/block-gone.
- * Progress recomputes from {@link BlockBreakCalculation#breakTicks} each tick, so tool swaps track like vanilla.
+ * Progress recomputes from {@link DigTime#ticks} each tick, so tool swaps track like vanilla.
  */
 public final class BlockBreakProgress {
 
@@ -112,8 +112,8 @@ public final class BlockBreakProgress {
 
     private static byte stage(Player miner, Dig dig) {
         Block block = MechanicsWorld.viewed(miner).getBlock(dig.pos()); // an overlay block cracks at its own speed
-        int breakTicks = BlockBreakCalculation.breakTicks(block, miner);
-        if (breakTicks == BlockBreakCalculation.UNBREAKABLE) return 0;
+        int breakTicks = DigTime.ticks(block, miner);
+        if (breakTicks == DigTime.UNBREAKABLE) return 0;
         long ticksSpent = TickSystem.tick(miner) - dig.startTick();
         // vanilla: destroyProgress * (ticks+1), stage = progress*10, unclamped (out-of-range clears client-side)
         return (byte) ((ticksSpent + 1) * 10 / Math.max(1, breakTicks));

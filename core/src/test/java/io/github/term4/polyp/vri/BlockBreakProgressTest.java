@@ -17,7 +17,7 @@ import net.minestom.server.event.player.PlayerStartDiggingEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.network.packet.server.play.BlockBreakAnimationPacket;
-import net.minestom.server.utils.block.BlockBreakCalculation;
+import io.github.term4.polyp.mechanics.blocks.DigTime;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -51,7 +51,7 @@ class BlockBreakProgressTest extends HeadlessServerTest {
 
     @Test
     void broadcastsStagesToViewerNotMiner() {
-        int breakTicks = BlockBreakCalculation.breakTicks(instance.getBlock(BLOCK), miner.player);
+        int breakTicks = DigTime.ticks(instance.getBlock(BLOCK), miner.player);
         assertTrue(breakTicks > 10, "stone by hand must be a multi-stage dig");
         int stage1Boundary = breakTicks / 10; // stage = (ticksSpent+1)*10/breakTicks
 
@@ -85,7 +85,7 @@ class BlockBreakProgressTest extends HeadlessServerTest {
             @Override public long externalTick(Entity e) { return e == miner.player ? clock[0] : -1; }
         });
         try {
-            int breakTicks = BlockBreakCalculation.breakTicks(instance.getBlock(BLOCK), miner.player);
+            int breakTicks = DigTime.ticks(instance.getBlock(BLOCK), miner.player);
             int stage1Boundary = breakTicks / 10;
             EventDispatcher.call(new PlayerStartDiggingEvent(miner.player, instance, instance.getBlock(BLOCK), BLOCK, BlockFace.TOP));
             viewer.sent.clear();
