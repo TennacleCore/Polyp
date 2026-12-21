@@ -151,10 +151,22 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> oldFlight;
     public static final Effect LEGACY_FLIGHT = Effect.knob("legacy_flight", CompatConfig::oldFlight,
             Lever.NATIVE, Lever.mod(Capability.LEGACY_FLIGHT));
-    /** Allow starting an item use while mining. Not 1.8: 1.8.9 refuses it as modern does. */
+    /** Starting an item use while mining, as 1.7 does; 1.8.9 refuses it as modern does. */
     public final @Nullable FieldValue<CompatContext, Boolean> leftClickItemUsage;
     public static final Effect LEFT_CLICK_ITEM_USE = Effect.knob("left_click_item_use", CompatConfig::leftClickItemUsage,
-            Lever.NATIVE, Lever.mod(Capability.LEFT_CLICK_ITEM_USE));
+            Lever.has("1.7", ClientFact.USES_WHILE_MINING), Lever.mod(Capability.LEFT_CLICK_ITEM_USE));
+    /** Mining on while an item is in use, as 1.7 does. */
+    public final @Nullable FieldValue<CompatContext, Boolean> miningItemUsage;
+    public static final Effect MINING_ITEM_USE = Effect.knob("mining_item_use", CompatConfig::miningItemUsage,
+            Lever.has("1.7", ClientFact.MINES_WHILE_USING), Lever.mod(Capability.MINING_ITEM_USE));
+    /** No 10-tick wait after a swing at nothing, as in 1.7. */
+    public final @Nullable FieldValue<CompatContext, Boolean> removeMissPenalty;
+    public static final Effect MISS_PENALTY = Effect.knob("miss_penalty", CompatConfig::removeMissPenalty,
+            Lever.has("1.7", ClientFact.NO_MISS_PENALTY), Lever.mod(Capability.MISS_PENALTY));
+    /** A rod's bobber hooked into the player is not drawn in their first person. No version does this. */
+    public final @Nullable FieldValue<CompatContext, Boolean> hideHookedBobber;
+    public static final Effect HIDE_ROD_BOBBER = Effect.knob("hide_rod_bobber", CompatConfig::hideHookedBobber,
+            Lever.mod(Capability.HIDE_ROD_BOBBER));
     /** No auto-crouch under a low ceiling (1.8 sneak is shift-only). */
     public final @Nullable FieldValue<CompatContext, Boolean> disableAutoSneak;
     public static final Effect AUTO_SNEAK_OFF = Effect.knob("auto_sneak_off", CompatConfig::disableAutoSneak,
@@ -320,6 +332,9 @@ public final class CompatConfig {
         hookPredictionEscort = b.hookPredictionEscort;
         oldFlight = b.oldFlight;
         leftClickItemUsage = b.leftClickItemUsage;
+        miningItemUsage = b.miningItemUsage;
+        removeMissPenalty = b.removeMissPenalty;
+        hideHookedBobber = b.hideHookedBobber;
         disableAutoSneak = b.disableAutoSneak;
         oldPhysics = b.oldPhysics;
         oldMomentum = b.oldMomentum;
@@ -408,6 +423,9 @@ public final class CompatConfig {
     public @Nullable Boolean hookPredictionEscort(CompatContext ctx) { return FieldValue.resolve(hookPredictionEscort, ctx); }
     public @Nullable Boolean oldFlight(CompatContext ctx) { return FieldValue.resolve(oldFlight, ctx); }
     public @Nullable Boolean leftClickItemUsage(CompatContext ctx) { return FieldValue.resolve(leftClickItemUsage, ctx); }
+    public @Nullable Boolean miningItemUsage(CompatContext ctx) { return FieldValue.resolve(miningItemUsage, ctx); }
+    public @Nullable Boolean removeMissPenalty(CompatContext ctx) { return FieldValue.resolve(removeMissPenalty, ctx); }
+    public @Nullable Boolean hideHookedBobber(CompatContext ctx) { return FieldValue.resolve(hideHookedBobber, ctx); }
     public @Nullable Boolean disableAutoSneak(CompatContext ctx) { return FieldValue.resolve(disableAutoSneak, ctx); }
     public @Nullable Boolean oldPhysics(CompatContext ctx) { return FieldValue.resolve(oldPhysics, ctx); }
     public @Nullable Boolean oldMomentum(CompatContext ctx) { return FieldValue.resolve(oldMomentum, ctx); }

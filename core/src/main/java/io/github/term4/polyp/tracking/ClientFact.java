@@ -31,6 +31,10 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact NO_CRAWL_POSE = new ClientFact(ClientRange.LEGACY, Capability.CRAWL_POSE_OFF);
     public static final ClientFact NO_SWIM_POSE = new ClientFact(ClientRange.LEGACY, Capability.SWIM_POSE_OFF);
     public static final ClientFact NO_GLIDE_POSE = new ClientFact(ClientRange.LEGACY, Capability.GLIDE_POSE_OFF);
+    /** Starts an item use while mining; mines on while one is in use; waits nothing after a swing at nothing. */
+    public static final ClientFact USES_WHILE_MINING = new ClientFact(ClientRange.V1_7, Capability.LEFT_CLICK_ITEM_USE);
+    public static final ClientFact MINES_WHILE_USING = new ClientFact(ClientRange.V1_7, Capability.MINING_ITEM_USE);
+    public static final ClientFact NO_MISS_PENALTY = new ClientFact(ClientRange.V1_7, Capability.MISS_PENALTY);
     /** Stands in the server's {@code PlayerBox}; no client does unasked. */
     public static final ClientFact PLAYER_BOX = new ClientFact(ClientRange.NONE, Capability.PLAYER_BOX);
     /** Picks entities with 1.8's 0.1 border, on an empty hand too. */

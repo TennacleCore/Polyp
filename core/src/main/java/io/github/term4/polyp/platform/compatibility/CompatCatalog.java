@@ -72,7 +72,10 @@ public final class CompatCatalog {
         add("legacyFluids", ClientRange.ANY, "1.8 fluid movement, server-side");
         add("hookPredictionEscort", ClientRange.ANY, "the hook's own prediction escort");
         add("oldFlight", ClientRange.ANY, "1.8 flight, server-side");
-        add("leftClickItemUsage", ClientRange.ANY, "item use while mining (client mod)");
+        add("leftClickItemUsage", ClientRange.ANY, "item use while mining: 1.7, or a mod");
+        add("miningItemUsage", ClientRange.ANY, "mining while using an item: 1.7, or a mod");
+        add("removeMissPenalty", ClientRange.ANY, "no wait after a swing at nothing: 1.7, or a mod");
+        add("hideHookedBobber", ClientRange.ANY, "a bobber hooked into the viewer, hidden in first person (mod)");
         add("disableAutoSneak", ClientRange.ANY, "no 1.9+ auto-sneak, server-side");
         add("oldPhysics", ClientRange.ANY, "1.8 physics, server-side");
         add("oldMomentum", ClientRange.ANY, "1.8 momentum, server-side");

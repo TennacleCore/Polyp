@@ -267,8 +267,17 @@ server the rest of the difference is the stack.
 
 ### Offered, but not 1.8.9
 
-`miss_penalty`, `left_click_item_use`, `mining_item_use`, `hide_rod_bobber` and `clientside_entities` are there because Animatium has them or a server may want them. 1.8.9 has the 10-tick wait after a
-miss, and refuses to use an item while mining or mine while using one. So does modern.
+Built, with the ids Animatium used:
+
+| Rule | What it does | Polyp knob |
+|---|---|---|
+| `left_click_item_use` | Starts an item use while mining | `leftClickItemUsage` |
+| `mining_item_use` | Mines on while an item is in use | `miningItemUsage` |
+| `miss_penalty` | No 10-tick wait after a swing at nothing; a hit result that is missing still waits | `removeMissPenalty` |
+| `hide_rod_bobber` | A bobber hooked into the viewer is not drawn in first person | `hideHookedBobber` |
+
+The first three are 1.7.10, read in its `Minecraft`: 1.8 added each gate, and modern kept them. A 1.7 client does them
+itself. `hide_rod_bobber` is no version's. `clientside_entities` is still not built.
 
 `entity_push_off` used to be in this list by mistake. It is 1.8.9 behavior.
 
