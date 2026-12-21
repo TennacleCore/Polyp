@@ -32,6 +32,8 @@ public final class Capability {
     public static final Capability HIDE_ROD_BOBBER = register("hide_rod_bobber", Kind.SWITCH);
     /** The 1.8 0.1 target border on the client's pick. */
     public static final Capability PICK_MARGIN = register("pick_margin", Kind.SWITCH);
+    /** Every player's standing box and eye. Numbers: {@code width}, {@code height}, {@code eye}. */
+    public static final Capability PLAYER_BOX = register("player_box", Kind.SWITCH);
     /** The real crouch box shrinks too, so it moves the client's pick eye. */
     public static final Capability LEGACY_SNEAK_HEIGHT = register("legacy_sneak_height", Kind.SWITCH);
     public static final Capability CLIENTSIDE_ENTITIES = register("clientside_entities", Kind.SWITCH);
@@ -68,6 +70,7 @@ public final class Capability {
     public static final Capability LEGACY_HOOK_PHYSICS = register("legacy_hook_physics", Kind.SWITCH);
     /** Its own crits by 1.8's rule, a sprint no bar to them, and Sharpness sparkles. */
     public static final Capability LEGACY_CRITS = register("legacy_crits", Kind.SWITCH);
+    public static final Capability LEGACY_FIRE_CHARGE = register("legacy_fire_charge", Kind.SWITCH);
     /** Swings, then attacks, and a Knockback sword slows its holder without a sprint. */
     public static final Capability LEGACY_ATTACK = register("legacy_attack", Kind.SWITCH);
     /** Armor used from the hand only fills an empty slot. */

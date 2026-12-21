@@ -67,6 +67,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> legacyHitbox;
     public static final Effect SNEAK_HEIGHT = Effect.knob("sneak_height", CompatConfig::legacyHitbox,
             Lever.NATIVE, Lever.mod(Capability.LEGACY_SNEAK_HEIGHT));
+    /** Standing box and eye, the server's and a mod's; {@code null} = the entity type's. Only a mod can show other numbers. */
+    public final @Nullable FieldValue<CompatContext, PlayerBox> playerBox;
+    public static final Effect PLAYER_BOX = Effect.of("player_box", s -> s.playerBox() != null && !s.playerBox().standard(),
+            Lever.mod(Capability.PLAYER_BOX));
     /** {@code attack_range.hitbox_margin} (1.8 = {@code 0.1f}, modern 0.3). Held-item only - bare-hand hardcodes 0
      *  client-side. The server pads by it for every modern client; only 1.21.11+ can be stamped with it. */
     public final @Nullable FieldValue<CompatContext, Float> attackHitboxMargin;
@@ -248,6 +252,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> legacyCrits;
     public static final Effect LEGACY_CRITS = Effect.knob("legacy_crits", CompatConfig::legacyCrits,
             Lever.NATIVE, Lever.mod(Capability.LEGACY_CRITS));
+    /** A fire charge places no fire on its own screen: 1.8 waits for the server's. */
+    public final @Nullable FieldValue<CompatContext, Boolean> legacyFireCharge;
+    public static final Effect LEGACY_FIRE_CHARGE = Effect.knob("legacy_fire_charge", CompatConfig::legacyFireCharge,
+            Lever.NATIVE, Lever.mod(Capability.LEGACY_FIRE_CHARGE));
     /** 1.8 block hardness and tool speed. */
     public final @Nullable FieldValue<CompatContext, Boolean> oldMining;
     public static final Effect LEGACY_MINING = Effect.knob("legacy_mining", CompatConfig::oldMining,
@@ -297,6 +305,7 @@ public final class CompatConfig {
         setbackRefusedBreak = b.setbackRefusedBreak;
         legacyHitbox = b.legacyHitbox;
         attackHitboxMargin = b.attackHitboxMargin;
+        playerBox = b.playerBox;
         disableOffhand = b.disableOffhand;
         restrictSprintSneak = b.restrictSprintSneak;
         restrictSprintUse = b.restrictSprintUse;
@@ -343,6 +352,7 @@ public final class CompatConfig {
         oldDrop = b.oldDrop;
         legacyInterpolation = b.legacyInterpolation;
         legacyCrits = b.legacyCrits;
+        legacyFireCharge = b.legacyFireCharge;
         oldMining = b.oldMining;
         disableModernUses = b.disableModernUses;
         nativeImpactParticles = b.nativeImpactParticles;
@@ -376,6 +386,7 @@ public final class CompatConfig {
     public @Nullable Boolean setbackRefusedBreak(CompatContext ctx) { return FieldValue.resolve(setbackRefusedBreak, ctx); }
     public @Nullable Boolean legacyHitbox(CompatContext ctx) { return FieldValue.resolve(legacyHitbox, ctx); }
     public @Nullable Float attackHitboxMargin(CompatContext ctx) { return FieldValue.resolve(attackHitboxMargin, ctx); }
+    public @Nullable PlayerBox playerBox(CompatContext ctx) { return FieldValue.resolve(playerBox, ctx); }
     public @Nullable Boolean disableOffhand(CompatContext ctx) { return FieldValue.resolve(disableOffhand, ctx); }
     public @Nullable Boolean restrictSprintSneak(CompatContext ctx) { return FieldValue.resolve(restrictSprintSneak, ctx); }
     public @Nullable Boolean restrictSprintUse(CompatContext ctx) { return FieldValue.resolve(restrictSprintUse, ctx); }
@@ -422,6 +433,7 @@ public final class CompatConfig {
     public @Nullable Boolean legacyInterpolation(CompatContext ctx) { return FieldValue.resolve(legacyInterpolation, ctx); }
     public @Nullable Boolean oldDrop(CompatContext ctx) { return FieldValue.resolve(oldDrop, ctx); }
     public @Nullable Boolean legacyCrits(CompatContext ctx) { return FieldValue.resolve(legacyCrits, ctx); }
+    public @Nullable Boolean legacyFireCharge(CompatContext ctx) { return FieldValue.resolve(legacyFireCharge, ctx); }
     public @Nullable Boolean oldMining(CompatContext ctx) { return FieldValue.resolve(oldMining, ctx); }
     public @Nullable Boolean disableModernUses(CompatContext ctx) { return FieldValue.resolve(disableModernUses, ctx); }
     public @Nullable Boolean nativeImpactParticles(CompatContext ctx) { return FieldValue.resolve(nativeImpactParticles, ctx); }

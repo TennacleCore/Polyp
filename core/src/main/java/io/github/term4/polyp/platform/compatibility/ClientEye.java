@@ -32,27 +32,35 @@ public final class ClientEye {
      * raytrace, so such a client's crouch candidate is {@link #LEGACY_SNEAKING}, not {@link #MODERN_CROUCH}.
      */
     public static double[] candidates(Player player, ClientInfoTracker clientInfo) {
-        if (clientInfo.isLegacy(player)) return new double[]{STANDING, LEGACY_SNEAKING};
+        double standing = standing(player, clientInfo);
+        if (clientInfo.isLegacy(player)) return new double[]{standing, LEGACY_SNEAKING};
         double crouch = clientInfo.has(player, ClientFact.LEGACY_SNEAK_EYE) ? LEGACY_SNEAKING : MODERN_CROUCH;
         boolean upright = clientInfo.has(player, ClientFact.NO_CRAWL_POSE) && clientInfo.has(player, ClientFact.NO_SWIM_POSE)
                 && clientInfo.has(player, ClientFact.NO_GLIDE_POSE);
-        return upright ? new double[]{STANDING, crouch} : new double[]{STANDING, crouch, POSE_EYE};
+        return upright ? new double[]{standing, crouch} : new double[]{standing, crouch, POSE_EYE};
     }
 
     /** Single best-guess client-perceived eye for {@code player} from its version + the pose the client believes it's in. */
     public static double perceived(Player player, ClientInfoTracker clientInfo) {
-        if (clientInfo.isLegacy(player)) return player.isSneaking() ? LEGACY_SNEAKING : STANDING; // 1.8 has no lower pose
+        double standing = standing(player, clientInfo);
+        if (clientInfo.isLegacy(player)) return player.isSneaking() ? LEGACY_SNEAKING : standing; // 1.8 has no lower pose
         // believed pose: the disabled pose we intercepted, even though the server pose is forced to STANDING
         EntityPose pose = player instanceof PolypPlayer op ? op.compat().clientPose(op.getPose()) : player.getPose();
         return switch (pose) {
             case SPIN_ATTACK -> POSE_EYE;
-            case FALL_FLYING -> clientInfo.has(player, ClientFact.NO_GLIDE_POSE) ? STANDING : POSE_EYE;
-            case SWIMMING -> clientInfo.has(player, ClientFact.NO_CRAWL_POSE) ? STANDING : POSE_EYE;
+            case FALL_FLYING -> clientInfo.has(player, ClientFact.NO_GLIDE_POSE) ? standing : POSE_EYE;
+            case SWIMMING -> clientInfo.has(player, ClientFact.NO_CRAWL_POSE) ? standing : POSE_EYE;
             case SNEAKING -> clientInfo.has(player, ClientFact.LEGACY_SNEAK_EYE) ? LEGACY_SNEAKING : MODERN_CROUCH;
             // Minestom never computes the swim pose (no client signal), so detect sprint-swimming directly
             default -> player.isSprinting() && player.getInstance() != null && !clientInfo.has(player, ClientFact.NO_SWIM_POSE)
-                    && swimDepth(player, MechanicsWorld.viewed(player)) ? POSE_EYE : STANDING;
+                    && swimDepth(player, MechanicsWorld.viewed(player)) ? POSE_EYE : standing;
         };
+    }
+
+    /** The server's {@link PlayerBox} eye only reaches a client through its mod. */
+    static double standing(Player player, ClientInfoTracker clientInfo) {
+        PlayerBox box = player instanceof PolypPlayer op ? op.compat().playerBox() : null;
+        return box != null && clientInfo.has(player, ClientFact.PLAYER_BOX) ? box.eye() : STANDING;
     }
 
     /** Feet cell (not eye): 1.8 slows wading too. */

@@ -10,6 +10,7 @@ package io.github.term4.polyp.tracking;
 public record ClientRange(int min, int max) {
 
     public static final ClientRange ANY = new ClientRange(0, Integer.MAX_VALUE);
+    public static final ClientRange NONE = new ClientRange(0, -1);
     /** 1.8 and older, as {@link ClientVersion#isLegacy} reads it. */
     public static final ClientRange LEGACY = new ClientRange(0, ClientVersion.LEGACY_PROTOCOL_MAX);
     /** 1.7.x - protocol 4 (1.7.2-1.7.5) and 5 (1.7.6-1.7.10). */

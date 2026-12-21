@@ -45,6 +45,7 @@ public final class CompatCatalog {
         add("suppressEntityUseSwing", ClientRange.MODERN, "1.8 right-clicks an entity without a swing");
         add("legacyInterpolation", ClientRange.MODERN, "where a modern client shows other bodies between packets");
         add("oldDrop", ClientRange.MODERN, "a modern client takes a dropped item out of its own hand");
+        add("legacyFireCharge", ClientRange.MODERN, "a modern client shows its fire charge's fire before the server's");
         add("legacyCrits", ClientRange.MODERN, "a modern client draws no crit on a sprint, and no Sharpness sparkles of its own");
         add("oldMining", ClientRange.MODERN, "block hardness and tool speed; a 1.8 client has its own (client mod)");
         add("disableModernUses", ClientRange.MODERN, "right clicks 1.8 has no use for, which a modern client shows before the answer");
@@ -54,6 +55,7 @@ public final class CompatCatalog {
 
         // server-shaped: an era's mechanics, applied to every client on the scope
         add("legacyHitbox", ClientRange.ANY, "1.8 server hitbox/eye, no crouch shrink - the server's model, for every client");
+        add("playerBox", ClientRange.ANY, "the server's box and eye; a client shows them only through its mod");
         add("restrictMovement", ClientRange.ANY, "the movement enforcer as a whole");
         add("setbackMomentum", ClientRange.ANY, "with restrictMovement");
         add("setbackClearance", ClientRange.ANY, "with restrictMovement");

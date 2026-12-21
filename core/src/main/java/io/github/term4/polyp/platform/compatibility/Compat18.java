@@ -38,6 +38,7 @@ public final class Compat18 {
                 .legacyInterpolation(true) // our mod
                 .oldDrop(true)             // our mod: the item leaves the hand when the server says so
                 .legacyCrits(true)         // our mod
+                .legacyFireCharge(true)    // our mod
                 .oldMining(true)           // our mod
                 .disableModernUses(true)   // our mod: no stripping, paths, mud, carving
                 .nativeImpactParticles(true) // our mod
@@ -102,6 +103,7 @@ public final class Compat18 {
                 .oldDrop(false)
                 .legacyInterpolation(false)
                 .legacyCrits(false)
+                .legacyFireCharge(false)
                 .oldMining(false)
                 .disableModernUses(false)
                 .nativeImpactParticles(false)

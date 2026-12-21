@@ -31,6 +31,8 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact NO_CRAWL_POSE = new ClientFact(ClientRange.LEGACY, Capability.CRAWL_POSE_OFF);
     public static final ClientFact NO_SWIM_POSE = new ClientFact(ClientRange.LEGACY, Capability.SWIM_POSE_OFF);
     public static final ClientFact NO_GLIDE_POSE = new ClientFact(ClientRange.LEGACY, Capability.GLIDE_POSE_OFF);
+    /** Stands in the server's {@code PlayerBox}; no client does unasked. */
+    public static final ClientFact PLAYER_BOX = new ClientFact(ClientRange.NONE, Capability.PLAYER_BOX);
     /** Picks entities with 1.8's 0.1 border, on an empty hand too. */
     public static final ClientFact PICK_BORDER = new ClientFact(ClientRange.LEGACY, Capability.PICK_MARGIN);
     /** Slows to the tick rate it is sent; none runs past 20. */

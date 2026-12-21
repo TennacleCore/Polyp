@@ -85,6 +85,7 @@ CompatConfig.builder().oldPhysics(true).oldClimbing(false)
 | `legacy_move_packets` | `distance` 0.03 | when a position is sent |
 | `legacy_sneak_height` | `eye` 1.54, `box` 1.8 | eye and box while sneaking |
 | `pick_margin` | `margin` 0.1 | how much a target grows; Polyp sends `attackHitboxMargin` |
+| `player_box` | `width` 0.6, `height` 1.8, `eye` 1.62 | every player's standing box and eye; a 1.8 sneak keeps the width. Polyp sends `playerBox`, its own box too |
 
 The player cannot change any of these. A client that changed one by itself would look like a cheat to the server.
 
@@ -214,6 +215,7 @@ Two things stay modern: a jump of more than 64 blocks is shown at once, where 1.
 | `armor_swap_off` | Armor used from the hand only fills an empty slot. Since 1.19.4 it trades places with what is worn. The server decides, with Polyp's `armorSwap`, and asks for this rule by itself |
 | `drop_swing_off` | Dropping an item swings nothing |
 | `legacy_drop` | A dropped item leaves the hand when the server says so |
+| `legacy_fire_charge` | A fire charge places no fire of its own; the server's comes back |
 | `entity_use_swing_off` | Right-clicking an entity does not swing, except to light a creeper with flint and steel |
 | `offhand_off` | No offhand: key, slot and clicks |
 | `throw_swing_off` | No arm swing on a throw |

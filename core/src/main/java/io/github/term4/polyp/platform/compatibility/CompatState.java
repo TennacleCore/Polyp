@@ -137,6 +137,12 @@ public final class CompatState {
     public boolean legacyHitbox() { return on(policy.legacyHitbox(ctx)); }
     /** {@code attack_range.hitbox_margin} for the client's view of held items; {@code null} = untouched. */
     public @Nullable Float attackHitboxMargin() { return policy.attackHitboxMargin(ctx); }
+    public @Nullable PlayerBox playerBox() { return policy.playerBox(ctx); }
+
+    private @NotNull PlayerBox appliedBox = PlayerBox.STANDARD;
+    /** What the player's own box was last set to. */
+    public @NotNull PlayerBox appliedBox() { return appliedBox; }
+    public void setAppliedBox(@NotNull PlayerBox box) { this.appliedBox = box; }
     public boolean disableOffhand() { return on(policy.disableOffhand(ctx)); }
     public boolean restrictSprintSneak() { return on(policy.restrictSprintSneak(ctx)); }
     public boolean resetSprintOnSpawn() { return on(policy.resetSprintOnSpawn(ctx)); }
@@ -296,6 +302,8 @@ public final class CompatState {
         Map<Capability, Map<String, Double>> values = new HashMap<>();
         Float margin = attackHitboxMargin();
         if (margin != null) values.put(Capability.PICK_MARGIN, Map.of("margin", (double) margin));
+        PlayerBox box = playerBox();
+        if (box != null) values.put(Capability.PLAYER_BOX, Map.of("width", box.width(), "height", box.height(), "eye", box.eye()));
         or(policy.modValues(ctx), Map.<Capability, Map<String, Double>>of()).forEach((c, set) -> {
             Map<String, Double> merged = new HashMap<>(values.getOrDefault(c, Map.of()));
             merged.putAll(set);
@@ -353,7 +361,9 @@ public final class CompatState {
      * (the standing default already matches), so a crouching modern client still spawns/drowns at the 1.8 eye.
      */
     public double eyeHeight(double nativeEye, @NotNull EntityPose pose) {
-        return legacyHitbox() && pose == EntityPose.SNEAKING ? ClientEye.LEGACY_SNEAKING : nativeEye;
+        if (legacyHitbox() && pose == EntityPose.SNEAKING) return ClientEye.LEGACY_SNEAKING;
+        PlayerBox box = playerBox();
+        return box != null && pose == EntityPose.STANDING ? box.eye() : nativeEye;
     }
 
     /** Whether this client receives the {@code attack_range} stamp (echo counterpart: {@link #sanitizeInboundItem}). Not where a mod has pick_margin: the stamp would double it. */

@@ -6,6 +6,7 @@ import io.github.term4.polyp.MechanicsProfiles;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.SharedTeam;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
+import io.github.term4.polyp.platform.compatibility.PlayerBox;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.attribute.Attribute;
@@ -88,6 +89,12 @@ public final class PlayerConfigApplier {
                 }
             }
             state.setAttackCooldownRemoved(nowCooldownRemoved);
+        }
+        // touched only on a change, as the attack speed is
+        PlayerBox box = state.playerBox() != null ? state.playerBox() : PlayerBox.STANDARD;
+        if (!box.equals(state.appliedBox())) {
+            op.setBoundingBox(box.width(), box.height(), box.width());
+            state.setAppliedBox(box);
         }
         SharedTeam.set(op, SharedTeam.Reason.NO_PUSH, state.noEntityPush());
         applyTickRate(polyp, op, profile.get(MechanicsKeys.TICK_SCALING));
