@@ -4,6 +4,7 @@ import net.minestom.server.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -21,6 +22,15 @@ public interface ModSession {
 
     /** The whole set this mod should apply, each with its numbers by key; anything left out it must not. {@code required}: the part a player may not turn off midway. */
     void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required);
+
+    /** {@code choices}: per capability in {@code on}, values of a key the player may pick among, the first the default. */
+    default void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required,
+                      @NotNull Map<Capability, Map<String, List<Double>>> choices) {
+        send(player, on, required);
+    }
+
+    /** The numbers the client last said it runs {@code capability} with, its picks included; null when it does not say. */
+    default @Nullable Map<String, Double> running(@NotNull Capability capability) { return null; }
 
     /** Whether the player turned the server's rules off in the mod: it keeps a required one on until the server drops it. */
     default boolean refuses() { return false; }

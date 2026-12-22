@@ -81,9 +81,15 @@ equip animation on item use.
   its `String` id and `VarInt` count of `(String key, Double value)` parameters. It is the whole set:
   anything left out the mod must stop doing. A key left out means the mod's own 1.8 number, and the mod skips ids and keys
   it does not know. The numbers come from the profile's `modValues` and any `ClientMods.values` source. Last a
-  `List<String>` of the ids in it the player may not refuse, from the profile's `requiredRules`.
-- `:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied, then the same `Boolean` as the hello. A stale
-  seq is ignored.
+  `List<String>` of the ids in it the player may not refuse, from the profile's `requiredRules`. Then the choices, from
+  `modChoices`: `VarInt` count, per capability its `String` id and `VarInt` count of `(String key, List<Double> values)`,
+  the first value the default. Key `on` offers the rule itself, 1 on and 0 off.
+- `:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied, then the same `Boolean` as the hello,
+  then per applied id the `(String, Double)` numbers it runs, the player's picks included (`ClientModState.running`). The
+  client sends it again, same seq, when the player picks or refuses. A stale seq is ignored.
+
+A choice is the player's within what the server offers: the mod keeps a pick per server and falls back to the first value
+when the server stops offering it. Tennacle offers 1.8 or 1.7 for `legacy_sneak_height`'s `ease`.
 
 A capability counts as handed over only once acked: until then the server keeps its own lever. A dropped one stops
 counting at once. A trait needs no ack.

@@ -262,4 +262,39 @@ class ProtocolModTest extends HeadlessServerTest {
         }));
         assertEquals(Set.of(Capability.SPRINT_SNEAK), p.compat().mods().session(ProtocolMod.CUTTLEFISH).offers());
     }
+
+    @Test
+    void choicesOfferedAndPickReported() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        p.compat().apply(Compat18.config().toBuilder()
+                .modChoices(Map.of(Capability.LEGACY_SNEAK_HEIGHT, Map.of("ease", List.of(0.0, 0.4)))).build(), p);
+        message(p, CUTTLEFISH.hello(), hello(Capability.LEGACY_SNEAK_HEIGHT));
+
+        PluginMessagePacket msg = conn.sent.stream().filter(PluginMessagePacket.class::isInstance).map(PluginMessagePacket.class::cast)
+                .filter(m -> CUTTLEFISH.want().equals(m.channel())).reduce((a, b) -> b).orElseThrow();
+        NetworkBuffer buf = NetworkBuffer.wrap(msg.data(), 0, msg.data().length);
+        int seq = buf.read(NetworkBuffer.VAR_INT);
+        assertEquals(1, buf.read(NetworkBuffer.VAR_INT));
+        assertEquals("legacy_sneak_height", buf.read(NetworkBuffer.STRING));
+        assertEquals(0, buf.read(NetworkBuffer.VAR_INT));
+        buf.read(NetworkBuffer.STRING.list());
+        assertEquals(1, buf.read(NetworkBuffer.VAR_INT));
+        assertEquals("legacy_sneak_height", buf.read(NetworkBuffer.STRING));
+        assertEquals(1, buf.read(NetworkBuffer.VAR_INT));
+        assertEquals("ease", buf.read(NetworkBuffer.STRING));
+        assertEquals(List.of(0.0, 0.4), buf.read(NetworkBuffer.DOUBLE.list()));
+
+        message(p, CUTTLEFISH.ack(), bytes(out -> {
+            out.write(NetworkBuffer.VAR_INT, seq);
+            out.write(NetworkBuffer.STRING.list(), List.of("legacy_sneak_height"));
+            out.write(NetworkBuffer.BOOLEAN, false);
+            out.write(NetworkBuffer.VAR_INT, 1);
+            out.write(NetworkBuffer.STRING, "legacy_sneak_height");
+            out.write(NetworkBuffer.VAR_INT, 1);
+            out.write(NetworkBuffer.STRING, "ease");
+            out.write(NetworkBuffer.DOUBLE, 0.4);
+        }));
+        assertEquals(Map.of("ease", 0.4), p.compat().mods().running(Capability.LEGACY_SNEAK_HEIGHT));
+    }
 }

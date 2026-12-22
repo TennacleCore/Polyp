@@ -39,11 +39,11 @@ class CuttlefishBytesTest extends HeadlessServerTest {
         PluginMessagePacket want = conn.sent.stream().filter(PluginMessagePacket.class::isInstance)
                 .map(PluginMessagePacket.class::cast).reduce((a, b) -> b).orElseThrow();
         assertEquals(mod.want(), want.channel());
-        assertArrayEquals(hex("01 01 0a 737072696e745f6f6666 00 01 0a 737072696e745f6f6666"), want.data());
+        assertArrayEquals(hex("01 01 0a 737072696e745f6f6666 00 01 0a 737072696e745f6f6666 00"), want.data());
 
         session.send(p, Map.of(Capability.SNEAK_EDGE, Map.of("drop", 0.5)), Set.of());
         want = conn.sent.stream().filter(PluginMessagePacket.class::isInstance).map(PluginMessagePacket.class::cast).reduce((a, b) -> b).orElseThrow();
-        assertArrayEquals(hex("02 01 0a 736e65616b5f65646765 01 04 64726f70 3fe0000000000000 00"), want.data());
+        assertArrayEquals(hex("02 01 0a 736e65616b5f65646765 01 04 64726f70 3fe0000000000000 00 00"), want.data());
         session.send(p, Map.of(Capability.SPRINT_OFF, Map.of()), Set.of());
 
         assertTrue(session.receive(mod.ack(), hex("03 01 0a 737072696e745f6f6666")));
@@ -51,6 +51,8 @@ class CuttlefishBytesTest extends HeadlessServerTest {
         assertFalse(session.refuses(), "a mod that says nothing of it");
         assertTrue(session.receive(mod.ack(), hex("03 00 01")));
         assertTrue(session.refuses());
+        assertTrue(session.receive(mod.ack(), hex("03 01 0a 737072696e745f6f6666 00 01 0a 737072696e745f6f6666 01 01 61 3ff0000000000000")));
+        assertEquals(Map.of("a", 1.0), session.running(Capability.SPRINT_OFF));
         assertTrue(mod.handshake(p, mod.hello(), hex("05 302e312e30 01 00 00 01")).refuses());
     }
 }

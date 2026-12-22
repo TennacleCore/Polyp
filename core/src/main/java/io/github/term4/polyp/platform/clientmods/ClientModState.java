@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /** One player's mod sessions, and which session took over each capability. */
@@ -49,6 +50,12 @@ public final class ClientModState {
     }
 
     public @Nullable ModSession provider(@NotNull Capability capability) { return providers.get(capability); }
+
+    /** What the client runs {@code capability} with, the player's picks included; null when its mod does not say. */
+    public @Nullable Map<String, Double> running(@NotNull Capability capability) {
+        ModSession s = providers.get(capability);
+        return s == null ? null : s.running(capability);
+    }
 
     /** Whether the player turned a server's rules off in any of their mods. */
     public boolean refuses() {
@@ -113,10 +120,15 @@ public final class ClientModState {
         return sends;
     }
 
+    private static String named(ModSession s, Capability c) {
+        Map<String, Double> running = s.running(c);
+        return running == null || running.isEmpty() ? c.id() : c.id() + new TreeMap<>(running);
+    }
+
     @Override
     public String toString() {
         return sessions.stream().map(s -> s.mod().id() + " " + s.version() + " " + providers.entrySet().stream()
-                        .filter(e -> e.getValue() == s).map(e -> e.getKey().id()).sorted().toList())
+                        .filter(e -> e.getValue() == s).map(e -> named(s, e.getKey())).sorted().toList())
                 .collect(Collectors.joining(", ", "[", "]"));
     }
 }

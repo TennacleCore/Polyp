@@ -51,10 +51,13 @@ public final class ProtocolMod implements ClientMod {
     /** {@code String} mod version, {@code VarInt} protocol, capability ids, {@code (id, version)} of mods beside it, then whether the player refuses a server's rules. */
     public @NotNull String hello() { return hello; }
 
-    /** {@code VarInt} seq, per capability its id and {@code (String, Double)} parameters, then the ids a player may not turn off. */
+    /**
+     * {@code VarInt} seq, per capability its id and {@code (String, Double)} parameters, the ids a player may not turn
+     * off, then per capability the keys a player picks: {@code (String, Double list)}, the first the default.
+     */
     public @NotNull String want() { return want; }
 
-    /** {@code VarInt} seq, the ids it applied, then whether the player refuses. */
+    /** {@code VarInt} seq, the ids it applied, whether the player refuses, then per applied id the numbers it runs. Sent again on a pick. */
     public @NotNull String ack() { return ack; }
 
     @Override public @NotNull String id() { return namespace; }
@@ -98,6 +101,7 @@ public final class ProtocolMod implements ClientMod {
         private volatile Set<Capability> wanted = Set.of();
         private volatile Set<Capability> acked = Set.of();
         private volatile boolean refuses;
+        private volatile Map<Capability, Map<String, Double>> running = Map.of();
 
         Session(ProtocolMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside, boolean refuses) {
             this.mod = mod;
@@ -120,7 +124,13 @@ public final class ProtocolMod implements ClientMod {
         public @NotNull Map<String, String> beside() { return beside; }
 
         @Override
-        public synchronized void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required) {
+        public void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required) {
+            send(player, on, required, Map.of());
+        }
+
+        @Override
+        public synchronized void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required,
+                                      @NotNull Map<Capability, Map<String, List<Double>>> choices) {
             wanted = Set.copyOf(on.keySet());
             // a dropped capability stops counting at once; an added one waits for the ack
             Set<Capability> kept = new HashSet<>(acked);
@@ -138,6 +148,15 @@ public final class ProtocolMod implements ClientMod {
                 });
             });
             buf.write(NetworkBuffer.STRING.list(), required.stream().map(Capability::id).sorted().toList());
+            buf.write(NetworkBuffer.VAR_INT, choices.size());
+            choices.forEach((c, keys) -> {
+                buf.write(NetworkBuffer.STRING, c.id());
+                buf.write(NetworkBuffer.VAR_INT, keys.size());
+                keys.forEach((key, values) -> {
+                    buf.write(NetworkBuffer.STRING, key);
+                    buf.write(NetworkBuffer.DOUBLE.list(), values);
+                });
+            });
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
             player.sendPluginMessage(mod.want, out);
@@ -148,6 +167,9 @@ public final class ProtocolMod implements ClientMod {
         public @Nullable String channel(@NotNull Capability capability) {
             return capability.kind() == Capability.Kind.WIRE ? mod.namespace + ":" + capability.id() : null;
         }
+
+        @Override
+        public @Nullable Map<String, Double> running(@NotNull Capability capability) { return running.get(capability); }
 
         @Override
         public boolean applied(@NotNull Capability capability) {
@@ -168,6 +190,16 @@ public final class ProtocolMod implements ClientMod {
                 }
                 acked = Set.copyOf(applied);
                 refuses = flag(buf);
+                Map<Capability, Map<String, Double>> numbers = new HashMap<>();
+                if (buf.readableBytes() > 0) {
+                    for (int n = buf.read(NetworkBuffer.VAR_INT); n > 0; n--) {
+                        Capability c = Capability.byId(buf.read(NetworkBuffer.STRING));
+                        Map<String, Double> values = new HashMap<>();
+                        for (int k = buf.read(NetworkBuffer.VAR_INT); k > 0; k--) values.put(buf.read(NetworkBuffer.STRING), buf.read(NetworkBuffer.DOUBLE));
+                        if (c != null && applied.contains(c)) numbers.put(c, Map.copyOf(values));
+                    }
+                }
+                running = Map.copyOf(numbers);
                 return true;
             } catch (RuntimeException malformed) {
                 return false;

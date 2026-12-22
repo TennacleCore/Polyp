@@ -298,6 +298,8 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Map<Capability, List<String>>> modOrder;
     /** Numbers for a capability, by the mod's own keys, over the 1.8 ones it starts with. */
     public final @Nullable FieldValue<CompatContext, Map<Capability, Map<String, Double>>> modValues;
+    /** Values of a capability's key the player may pick among in their mod, the first the default. Key {@code on} offers the rule itself: 1 on, 0 off. */
+    public final @Nullable FieldValue<CompatContext, Map<Capability, Map<String, List<Double>>>> modChoices;
     /** Which of the rules asked of a mod a player may not refuse, by capability id; unset = all of them may. {@link CompatState#barred} answers for a world. */
     public final @Nullable FieldValue<CompatContext, KeySet> requiredRules;
     /** A client that neither plays by {@link #requiredRules} itself nor has a mod for them is kept out too, not only a refusing one. */
@@ -377,6 +379,7 @@ public final class CompatConfig {
         modCapabilities = b.modCapabilities;
         modOrder = b.modOrder;
         modValues = b.modValues;
+        modChoices = b.modChoices;
         requiredRules = b.requiredRules;
         requiresMod = b.requiresMod;
         modDebug = b.modDebug;
@@ -461,6 +464,7 @@ public final class CompatConfig {
     public @Nullable Set<Capability> modCapabilities(CompatContext ctx) { return FieldValue.resolve(modCapabilities, ctx); }
     public @Nullable Map<Capability, List<String>> modOrder(CompatContext ctx) { return FieldValue.resolve(modOrder, ctx); }
     public @Nullable Map<Capability, Map<String, Double>> modValues(CompatContext ctx) { return FieldValue.resolve(modValues, ctx); }
+    public @Nullable Map<Capability, Map<String, List<Double>>> modChoices(CompatContext ctx) { return FieldValue.resolve(modChoices, ctx); }
     public @Nullable KeySet requiredRules(CompatContext ctx) { return FieldValue.resolve(requiredRules, ctx); }
     public @Nullable Boolean requiresMod(CompatContext ctx) { return FieldValue.resolve(requiresMod, ctx); }
     public @Nullable Boolean modDebug(CompatContext ctx) { return FieldValue.resolve(modDebug, ctx); }

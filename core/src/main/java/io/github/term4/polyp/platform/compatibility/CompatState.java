@@ -312,6 +312,8 @@ public final class CompatState {
         return values;
     }
 
+    public @NotNull Map<Capability, Map<String, List<Double>>> modChoices() { return or(policy.modChoices(ctx), Map.of()); }
+
     public boolean modDebug() { return on(policy.modDebug(ctx)); }
 
     <T> @Nullable T resolve(@NotNull BiFunction<CompatConfig, CompatConfig.CompatContext, T> knob) {

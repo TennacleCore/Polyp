@@ -31,6 +31,7 @@ public final class ClientMods {
     private final List<Function<Player, Set<Capability>>> demand = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Map<Capability, List<String>>>> order = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Map<Capability, Map<String, Double>>>> values = new CopyOnWriteArrayList<>();
+    private final List<Function<Player, Map<Capability, Map<String, List<Double>>>>> choices = new CopyOnWriteArrayList<>();
     private final List<BiPredicate<Player, Capability>> required = new CopyOnWriteArrayList<>();
     private final List<Predicate<Player>> debug = new CopyOnWriteArrayList<>();
 
@@ -63,6 +64,9 @@ public final class ClientMods {
 
     /** A source of numbers for capabilities, by key; a later one wins a key both set. */
     public void values(@NotNull Function<Player, Map<Capability, Map<String, Double>>> source) { values.add(source); }
+
+    /** A source of values a player may pick among for a capability's key; a later one wins a key both offer. */
+    public void choices(@NotNull Function<Player, Map<Capability, Map<String, List<Double>>>> source) { choices.add(source); }
 
     /** A source of what a player may not turn off in their mod, by any source. */
     public void required(@NotNull BiPredicate<Player, Capability> source) { required.add(source); }
@@ -124,10 +128,16 @@ public final class ClientMods {
         op.compat().deferralsChanged();
         Map<Capability, Map<String, Double>> numbers = new HashMap<>();
         for (var source : values) source.apply(player).forEach((c, set) -> numbers.computeIfAbsent(c, k -> new TreeMap<>()).putAll(set));
+        Map<Capability, Map<String, List<Double>>> offered = new HashMap<>();
+        for (var source : choices) source.apply(player).forEach((c, set) -> offered.computeIfAbsent(c, k -> new TreeMap<>()).putAll(set));
         sends.forEach((session, on) -> {
             Map<Capability, Map<String, Double>> send = new HashMap<>();
-            for (Capability c : on) send.put(c, numbers.getOrDefault(c, Map.of()));
-            session.send(player, send, on.stream().filter(c -> requires(player, c)).collect(Collectors.toSet()));
+            Map<Capability, Map<String, List<Double>>> open = new HashMap<>();
+            for (Capability c : on) {
+                send.put(c, numbers.getOrDefault(c, Map.of()));
+                if (offered.containsKey(c)) open.put(c, offered.get(c));
+            }
+            session.send(player, send, on.stream().filter(c -> requires(player, c)).collect(Collectors.toSet()), open);
             if (narrate) say(player, session.mod().id() + " " + session.version() + ": sent " + on.size() + ": "
                     + on.stream().map(Capability::id).sorted().collect(Collectors.joining(", ")));
         });
