@@ -114,6 +114,9 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> legacySelfPlace;
     /** Remove the modern attack cooldown + crosshair indicator (huge {@code ATTACK_SPEED}). Server-side, any client. */
     public final @Nullable FieldValue<CompatContext, Boolean> removeAttackCooldown;
+    // still flashes on a modern client at every item switch
+    public static final Effect ATTACK_INDICATOR_OFF = Effect.knob("attack_indicator_off", CompatConfig::removeAttackCooldown,
+            Lever.NATIVE, Lever.mod(Capability.ATTACK_INDICATOR_OFF));
     /** No arm-swing when a modern client throws a projectile: its inventory VIEW shows a non-usable reskin; the server item stays the real snowball/egg/pearl. */
     public final @Nullable FieldValue<CompatContext, Boolean> suppressThrowSwing;
     // below 1.21.2 there is no item_model to carry the look: it renders as paper
