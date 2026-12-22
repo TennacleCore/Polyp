@@ -26,6 +26,8 @@ public final class Fireball extends ThrowableItemType {
     }
 
     @Override protected Key throwSound() { return Fx.THROW_FIREBALL; }
+    // vanilla's fire charge has no use in the air: its client predicts no swing
+    @Override protected boolean swings() { return false; }
 
     @Override
     public ProjectileEntity createEntity(@Nullable Entity shooter, ProjectileSnapshot snap, ProjectileTypeConfig effectiveConfig) {

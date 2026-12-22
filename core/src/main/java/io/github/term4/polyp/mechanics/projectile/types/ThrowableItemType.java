@@ -23,6 +23,7 @@ import net.minestom.server.item.Material;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 
 /**
  * Base for a hand-thrown item projectile (snowball, egg, ender pearl): using the {@link #material} launches one and
@@ -39,6 +40,9 @@ public abstract class ThrowableItemType extends ProjectileType {
 
     /** Launch-sound effect key ({@link Fx#THROW_SNOWBALL} etc.), or null for none. */
     protected @Nullable Key throwSound() { return null; }
+
+    /** Whether viewers see the throw swing, as vanilla's item would; a profile's {@code suppressThrowSwing} still wins. */
+    protected boolean swings() { return true; }
 
     protected ThrowableItemType(Key key, String name, EntityType entityType, Material material) {
         this(key, name, entityType, material, false);
@@ -99,6 +103,7 @@ public abstract class ThrowableItemType extends ProjectileType {
         if (cooldowns != null) cooldowns.arm(p, material);
         Key sound = throwSound();
         if (sound != null && polyp != null) Fx.play(polyp.services(), sound, FxContext.of(p));
+        if (swings() && !(p instanceof PolypPlayer op && op.compat().suppressThrowSwing())) HeldItems.useSwing(p, hand);
         HeldItems.consumeOne(p, hand);
         system.firstStep(proj);
     }

@@ -6,6 +6,11 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.utils.inventory.PlayerInventoryUtils;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.player.PlayerHandAnimationEvent;
+import net.minestom.server.item.component.SwingAnimation;
+import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
 
 /** Held-item helpers shared by the use-item paths. */
 public final class HeldItems {
@@ -17,6 +22,14 @@ public final class HeldItems {
         if (player.getGameMode() == GameMode.CREATIVE) return;
         ItemStack held = player.getItemInHand(hand);
         player.setItemInHand(hand, held.withAmount(held.amount() - 1));
+    }
+
+    /** Vanilla's server swing for a use, to viewers alone: a 26.3+ client predicts its own and sends nothing. */
+    public static void useSwing(Player player, PlayerHand hand) {
+        // an older client sends its own; PolypPlayer keeps that one and drops this
+        SwingAnimation animation = player.getItemInHand(hand).get(DataComponents.INTERACT_ANIMATION, SwingAnimation.DEFAULT);
+        EventDispatcher.callCancellable(new PlayerHandAnimationEvent(player, hand),
+                () -> player.sendPacketToViewers(new SwingAnimationPacket(player.getEntityId(), hand, animation)));
     }
 
     /**

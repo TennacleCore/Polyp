@@ -12,6 +12,10 @@ import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.platform.inventory.InventorySync;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.testsupport.FakePlayer;
+import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
+import io.github.term4.polyp.tracking.ClientVersion;
+import io.github.term4.polyp.platform.compatibility.CompatConfig;
+import io.github.term4.polyp.platform.compatibility.Compat18;
 import net.minestom.server.network.packet.server.play.SetSlotPacket;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.MinecraftServer;
@@ -138,5 +142,37 @@ class ThrowableItemTypeTest extends HeadlessServerTest {
             assertEquals(1, launches.get(), "the same-tick use_item is not a second throw");
             assertEquals(15, p.getItemInMainHand().amount(), "consumed once");
         });
+    }
+
+    @Test
+    void throwSwingFollowsTheProfile() {
+        int predicting = ClientVersion.OWN_USE_SWING_PROTOCOL_MAX + 1;
+        assertEquals(1, throwSwings(predicting, null, Material.SNOWBALL, "SwingModern"), "modern: vanilla swings for viewers");
+        assertEquals(0, throwSwings(predicting, Compat18.config(), Material.SNOWBALL, "SwingLegacy"), "1.8: no throw swing");
+        assertEquals(0, throwSwings(ClientVersion.OWN_USE_SWING_PROTOCOL_MAX, null, Material.SNOWBALL, "SwingOwn"), "26.2 sends its own");
+        assertEquals(0, throwSwings(predicting, null, Material.FIRE_CHARGE, "SwingCharge"), "no fire charge use in the air");
+    }
+
+    private static long throwSwings(int protocol, CompatConfig compat, Material material, String name) {
+        long[] swings = new long[1];
+        withThrowables(name, (thrower, launches) -> {
+            FakePlayer viewer = FakePlayer.connect(instance, new Pos(10.5, 65, 8.5), name + "V");
+            try {
+                PolypPlayer p = (PolypPlayer) thrower.player;
+                long deadline = System.currentTimeMillis() + 2000;
+                while (!p.getViewers().contains(viewer.player) && System.currentTimeMillis() < deadline) Thread.onSpinWait();
+                polyp.clientInfo().setProtocol(p, protocol);
+                p.compat().apply(compat, p);
+                ItemStack stack = ItemStack.of(material, 16);
+                p.setItemInMainHand(stack);
+                viewer.sent.clear();
+                EventDispatcher.call(new PlayerUseItemEvent(p, PlayerHand.MAIN, stack, 0));
+                assertEquals(1, launches.get(), "thrown");
+                swings[0] = viewer.sent(SwingAnimationPacket.class).stream().filter(s -> s.entityId() == p.getEntityId()).count();
+            } finally {
+                viewer.player.remove();
+            }
+        });
+        return swings[0];
     }
 }
