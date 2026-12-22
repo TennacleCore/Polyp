@@ -32,6 +32,9 @@ public interface ModSession {
     /** The numbers the client last said it runs {@code capability} with, its picks included; null when it does not say. */
     default @Nullable Map<String, Double> running(@NotNull Capability capability) { return null; }
 
+    /** Offers the mod's own settings, by its ids, for the player to take for the visit, keep, or decline. False when this mod can't. */
+    default boolean offerProfile(@NotNull Player player, @NotNull String name, @NotNull Map<String, String> settings) { return false; }
+
     /** Whether the player turned the server's rules off in the mod: it keeps a required one on until the server drops it. */
     default boolean refuses() { return false; }
 

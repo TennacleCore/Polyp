@@ -25,7 +25,9 @@ import java.util.regex.Pattern;
 public final class ProtocolMod implements ClientMod {
 
     public static final String CUTTLEFISH = "cuttlefish";
-    public static final int PROTOCOL = 1;
+    public static final int PROTOCOL = 2;
+    /** The first that takes {@link #profile()}. */
+    public static final int PROFILES = 2;
     private static final Pattern NAMESPACE = Pattern.compile("[a-z0-9_.-]+");
 
     private final String namespace;
@@ -33,6 +35,7 @@ public final class ProtocolMod implements ClientMod {
     private final String hello;
     private final String want;
     private final String ack;
+    private final String profile;
 
     public ProtocolMod(@NotNull String namespace, int priority) { this(namespace, c -> priority); }
 
@@ -43,6 +46,7 @@ public final class ProtocolMod implements ClientMod {
         this.hello = namespace + ":hello";
         this.want = namespace + ":want";
         this.ack = namespace + ":ack";
+        this.profile = namespace + ":profile";
     }
 
     /** Ours: above Animatium's 0 for any capability both offer. */
@@ -59,6 +63,9 @@ public final class ProtocolMod implements ClientMod {
 
     /** {@code VarInt} seq, the ids it applied, whether the player refuses, then per applied id the numbers it runs. Sent again on a pick. */
     public @NotNull String ack() { return ack; }
+
+    /** {@code String} name, then {@code (String id, String value)} settings. */
+    public @NotNull String profile() { return profile; }
 
     @Override public @NotNull String id() { return namespace; }
 
@@ -160,6 +167,22 @@ public final class ProtocolMod implements ClientMod {
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
             player.sendPluginMessage(mod.want, out);
+        }
+
+        @Override
+        public boolean offerProfile(@NotNull Player player, @NotNull String name, @NotNull Map<String, String> settings) {
+            if (protocol < PROFILES) return false;
+            NetworkBuffer buf = NetworkBuffer.resizableBuffer(64, MinecraftServer.process());
+            buf.write(NetworkBuffer.STRING, name);
+            buf.write(NetworkBuffer.VAR_INT, settings.size());
+            settings.forEach((id, value) -> {
+                buf.write(NetworkBuffer.STRING, id);
+                buf.write(NetworkBuffer.STRING, value);
+            });
+            byte[] out = new byte[(int) buf.writeIndex()];
+            buf.copyTo(0, out, 0, out.length);
+            player.sendPluginMessage(mod.profile, out);
+            return true;
         }
 
         /** {@code <namespace>:<capability id>}. */

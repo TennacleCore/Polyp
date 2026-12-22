@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -296,5 +297,21 @@ class ProtocolModTest extends HeadlessServerTest {
             out.write(NetworkBuffer.DOUBLE, 0.4);
         }));
         assertEquals(Map.of("ease", 0.4), p.compat().mods().running(Capability.LEGACY_SNEAK_HEIGHT));
+    }
+
+    @Test
+    void profileOffered() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
+        assertTrue(Polyp.getInstance().clientMods().offerProfile(p, "Net", Map.of("fog", "1.8")));
+        PluginMessagePacket msg = conn.sent.stream().filter(PluginMessagePacket.class::isInstance).map(PluginMessagePacket.class::cast)
+                .filter(m -> CUTTLEFISH.profile().equals(m.channel())).reduce((a, b) -> b).orElseThrow();
+        assertArrayEquals(bytes(buf -> {
+            buf.write(NetworkBuffer.STRING, "Net");
+            buf.write(NetworkBuffer.VAR_INT, 1);
+            buf.write(NetworkBuffer.STRING, "fog");
+            buf.write(NetworkBuffer.STRING, "1.8");
+        }), msg.data());
     }
 }

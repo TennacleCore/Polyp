@@ -88,6 +88,9 @@ equip animation on item use.
 - `:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied, then the same `Boolean` as the hello,
   then per applied id the `(String, Double)` numbers it runs, the player's picks included (`ClientModState.running`). The
   client sends it again, same seq, when the player picks or refuses. A stale seq is ignored.
+- `:profile`, server to client, protocol 2 and up: a `String` name, then `VarInt` count of `(String id, String value)` of
+  the mod's own settings. The player uses them for the visit, saves them, or declines; nothing comes back.
+  `ClientMods.offerProfile`.
 
 A choice is the player's within what the server offers: the mod keeps a pick per server and falls back to the first value
 when the server stops offering it. Tennacle offers 1.8 or 1.7 for `legacy_sneak_height`'s `ease`.

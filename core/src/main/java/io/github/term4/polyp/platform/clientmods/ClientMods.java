@@ -112,6 +112,13 @@ public final class ClientMods {
         player.getInventory().update(player);
     }
 
+    /** To the first of the player's mods that takes one; false when none does. */
+    public boolean offerProfile(@NotNull Player player, @NotNull String name, @NotNull Map<String, String> settings) {
+        if (!(player instanceof PolypPlayer op)) return false;
+        for (ModSession session : op.compat().mods().sessions()) if (session.offerProfile(player, name, settings)) return true;
+        return false;
+    }
+
     /** Re-asks every demand source and re-sends each mod its whole set: a client handshakes once, so a profile change must re-push. */
     public void apply(@NotNull Player player) {
         if (!(player instanceof PolypPlayer op)) return;
