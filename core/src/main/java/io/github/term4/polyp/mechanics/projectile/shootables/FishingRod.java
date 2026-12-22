@@ -9,14 +9,19 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.FishingBobberEntity;
 import io.github.term4.polyp.mechanics.projectile.types.FishingBobber;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
+import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.Event;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventNode;
+import net.minestom.server.event.player.PlayerHandAnimationEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.item.component.SwingAnimation;
+import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 
@@ -52,15 +57,25 @@ public final class FishingRod implements Shootable {
             if (cast != null && active.getAliveTicks() <= cast) return;
             Fx.play(system.services(), Fx.ROD_RETRIEVE, FxContext.of(p));
             damageRod(p, hand, active.retrieve());
+            useSwing(p, hand, item);
         } else {
             if (!system.armed(bobberType.key(), p)) return; // retract stays open for cleanup
             var proj = system.launch(ProjectileSnapshot.of(p, bobberType).withItem(item));
             if (proj == null) return; // a refused cast makes no sound
             if (proj instanceof FishingBobberEntity bobber) p.setTag(FishingBobberEntity.ACTIVE_BOBBER, bobber);
             Fx.play(system.services(), Fx.ROD_CAST, FxContext.of(p));
+            useSwing(p, hand, item);
             system.firstStep(proj);
             if (proj instanceof FishingBobberEntity bobber) bobber.setTag(CAST_TICKS, bobber.getAliveTicks());
         }
+    }
+
+    // vanilla's server swing for a use, to viewers alone: a 26.3+ client swings its own and sends nothing; an older
+    // one sends its own, which PolypPlayer keeps over this
+    private static void useSwing(Player p, PlayerHand hand, ItemStack item) {
+        SwingAnimation animation = item.get(DataComponents.INTERACT_ANIMATION, SwingAnimation.DEFAULT);
+        EventDispatcher.callCancellable(new PlayerHandAnimationEvent(p, hand),
+                () -> p.sendPacketToViewers(new SwingAnimationPacket(p.getEntityId(), hand, animation)));
     }
 
     private static void damageRod(Player p, PlayerHand hand, int amount) {

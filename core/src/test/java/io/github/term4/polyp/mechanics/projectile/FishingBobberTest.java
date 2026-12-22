@@ -14,6 +14,7 @@ import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.testsupport.TestMods;
+import io.github.term4.polyp.tracking.ClientVersion;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.util.tick.TickScalingConfig;
@@ -34,6 +35,7 @@ import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.network.packet.server.play.EntityTeleportPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
+import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -538,6 +540,43 @@ class FishingBobberTest extends HeadlessServerTest {
             assertNull(caster.player.getTag(FishingBobberEntity.ACTIVE_BOBBER));
             caster.player.remove();
         } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(system.node());
+        }
+    }
+
+    @Test
+    void castAndReelSwingForViewers() {
+        assertEquals(2, rodSwings(ClientVersion.OWN_USE_SWING_PROTOCOL_MAX + 1, "RodSwingM"), "26.3 predicts its own and sends none");
+        assertEquals(0, rodSwings(ClientVersion.OWN_USE_SWING_PROTOCOL_MAX, "RodSwingO"), "26.2 sends its own");
+    }
+
+    // the server's swings a viewer sees for one cast and one reel
+    private static long rodSwings(int protocol, String name) {
+        var system = new ProjectileSystem(Polyp.getInstance(), Vanilla18.projectiles());
+        new FishingRod().install(system.node(), system);
+        MinecraftServer.getGlobalEventHandler().addChild(system.node());
+        FakePlayer caster = FakePlayer.connect(instance, new Pos(8.5, 65, 8.5), name);
+        FakePlayer viewer = FakePlayer.connect(instance, new Pos(10.5, 65, 8.5), name + "V");
+        try {
+            long deadline = System.currentTimeMillis() + 2000;
+            while (!caster.player.getViewers().contains(viewer.player) && System.currentTimeMillis() < deadline) Thread.onSpinWait();
+            Polyp.getInstance().clientInfo().setProtocol(caster.player, protocol);
+            ItemStack rod = ItemStack.of(Material.FISHING_ROD);
+            caster.player.setItemInMainHand(rod);
+            viewer.sent.clear();
+            EventDispatcher.call(new PlayerUseItemEvent(caster.player, PlayerHand.MAIN, rod, 0));
+            FishingBobberEntity bobber = caster.player.getTag(FishingBobberEntity.ACTIVE_BOBBER);
+            assertNotNull(bobber);
+            for (int tick = 1; tick <= 4; tick++) {
+                bobber.tick(tick * 50L);
+                ((PolypPlayer) caster.player).tick(System.nanoTime());
+            }
+            EventDispatcher.call(new PlayerUseItemEvent(caster.player, PlayerHand.MAIN, rod, 0));
+            assertTrue(bobber.isRemoved(), "reeled in");
+            return viewer.sent(SwingAnimationPacket.class).stream().filter(p -> p.entityId() == caster.player.getEntityId()).count();
+        } finally {
+            caster.player.remove();
+            viewer.player.remove();
             MinecraftServer.getGlobalEventHandler().removeChild(system.node());
         }
     }
