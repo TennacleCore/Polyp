@@ -64,8 +64,9 @@ context: id "tennacle:bridge_duel", name "Bridge Duel", era "1.8" | "1.7" | "mod
 - Protocol 3. The context follows the choices only for a mod that said 3 or more; an older reader stops before it.
 - The mod shows it: `/cf` prints the game, the F3 rules entry heads with it.
 - Listing (user, 2026-12-23: "list on first join"): `ClientMods.profiles(...)` gives `ModProfile`s (name, era,
-  settings over the era's) on `<ns>:profiles`, sent before the want and again only when they change. Cuttlefish shows
-  them on the first visit to a server, then on Profiles and in Games. Tennacle lists "Tennacle 1.8" and "Tennacle
+  settings over the era's) on `<ns>:profiles`, sent before the want and again only when they change. Cuttlefish names
+  them in one chat line on the first visit to a server, with a link to `/cf games`; never a screen of its own (user,
+  2026-12-23: "obstructive"). Tennacle lists "Tennacle 1.8" and "Tennacle
   Modern", plain eras until it has looks of its own.
 
 ### 2. Bindings: which of the player's profiles a game uses
@@ -92,8 +93,9 @@ Which one wins, most specific first:
   server lent this" to "a binding chose this", with the source kept for display.
 - **No unsaved changes.** Profiles save themselves (user, 2026-12-22), so a switch never loses anything. An edit while a
   bound preset is in use copies it to the player's own, and the binding follows the copy.
-- Nothing is bound at first, so nothing switches until the player says so. Profiles' "Games..." opens the bindings: per
-  era everywhere, per era on this server, and this game. A server's own profiles can be bound only on that server.
+- Nothing is bound at first, so nothing switches until the player says so. Profiles' "Games..." (or `/cf games`) shows
+  one row per era and, in a game with an era, one for that game; a row opens a list of profiles. Picking a server's own
+  profile keeps it for that server; anything else is the era's pick everywhere.
 
 ### 3. Why a value is what it is
 
