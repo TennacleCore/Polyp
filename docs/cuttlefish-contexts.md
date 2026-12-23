@@ -1,0 +1,153 @@
+# Cuttlefish: games, bound looks, and other mods
+
+Status: proposal, 2026-12-22. Nothing here is built. A reply to the "context-aware profiles" brief: what we have, what
+is missing, where the brief's design is more than we need, and a plan in stages.
+
+## What we already have
+
+Most of the brief exists under other names.
+
+| The brief asks for | What we have |
+|---|---|
+| Mechanics apart from presentation | **Rules** (the server's: eye height, poses, swimming, miss penalty, pick margin, cooldown, fluids, item-use) and **looks** (the player's: animations, item position, swings, blocking pose, camera, textures). No setting is both. |
+| Hybrid combat, per-mechanic choice | One port, many switches: every rule is its own switch. A Polyp profile is any mix: 1.8 knockback with modern item-use is two settings. Presets are starting points. |
+| The server changes context during a connection | Polyp re-sends the whole want on every profile, kit or instance change. A duel, then the lobby, then an axe duel is three wants today. |
+| Server requirements vs recommendations | Rules are on or off; a game marks which are **required**; a player may pick among **offered** values (`Picks`, kept per server). |
+| A server never overwrites the player's profile | A server's look is **lent** (`Setting.borrow`): the player's own come back on leave, and nothing is written unless they press Keep. |
+| Visual server settings the player may refuse | Each visual rule has a look with a **Server** choice (built today): Server follows the server, Modern or 1.8 is the player's whatever the server says. |
+| Instruction source vs implementation owner | On the server side, Polyp's `ClientMods` hands each capability to exactly one mod (Cuttlefish or Animatium), by order and priority. |
+| Many versions, one architecture | Stonecutter: one codebase, four jars; `protocol/`, `rule/` and `profile/` hold no game classes. |
+
+## What is missing
+
+1. **A name for the game.** The want carries rules, not what they are for. Nothing tells the mod "this is a 1.8 Bridge
+   duel", so nothing can pick looks for it.
+2. **Bound looks.** The player has one set of looks. They cannot say "my 1.8 look in 1.8 games, my modern look in
+   modern games, this one on that server".
+3. **Why a value is what it is.** The parts are there (base, change, server, required, pick), but nothing shows them
+   together.
+4. **Other mods on the client.** Polyp arbitrates rules between mods, but on the client nothing stops Cuttlefish and
+   another mod from both drawing the same look.
+5. **Servers that don't speak our protocol.** Only ours can name a game.
+6. **Bug reports.**
+
+## Where I'd push back on the brief
+
+- **No general layered resolver.** The brief's six layers assume settings that both sides write. We have none: the
+  server only writes rules, the player only writes looks, and the five visual rules already resolve through the Server
+  choice. Layers only stack inside each side. Rules: the server's want, then the player's picks, then refusal, then
+  required, all built. Looks: bound profile, then unsaved changes, then a server's loan. A generic engine over both would
+  add a model to learn and fix nothing.
+- **A game doesn't send "recommended settings".** That is what a lent profile is, and it already has an interface. A game
+  sends its name and an era hint; the player's bindings turn the hint into their own look.
+- **Lunar's Apollo: not now.** Apollo talks to Lunar Client, which is closed; reading its packets in Cuttlefish gains us
+  nothing on servers we run, and I haven't checked its license or its modules. If an Apollo server's combat settings
+  matter later, Polyp can speak both protocols from the server side, which is where our arbitration already lives.
+- **No per-network detection in the core**, as the brief says. One small entrypoint for other mods, plus optional
+  integrations that live in their own classes.
+
+## Design
+
+### 1. A game says what it is
+
+The want gains an optional block, sent with every want:
+
+```
+context: id "tennacle:bridge_duel", name "Bridge Duel", era "1.8" | "1.7" | "modern" | "custom"
+```
+
+- `era` is a hint for looks only. It never turns a rule on: the rules in the same want do that. `custom` means "no
+  look hint".
+- Polyp: a profile field `compat.context`, set per game in Tennacle's presets. Tennacle sets the lobby too
+  (`tennacle:lobby`, era from the player's join version or `custom`).
+- Old mods skip the block, so the protocol version goes up by one, with the old reader kept.
+- The mod shows it: `/cf` prints the game, the F3 rules entry heads with it.
+
+### 2. Bindings: which of the player's profiles a game uses
+
+The player's own profiles stay the only profiles. A binding only points at one, so editing "My 1.8" changes every game
+bound to it. Kept in `config/cuttlefish-bindings.properties`:
+
+```
+era.1.8=saved:My 1.8
+era.modern=era:modern
+server.mc.hypixel.net=saved:My 1.8
+context.tennacle.net/tennacle:axe_duel=saved:Axe
+```
+
+Which one wins, most specific first:
+
+1. A pin: the player picked a profile by hand this session ("keep this until I leave").
+2. The game: `context.<server>/<id>`.
+3. The server: `server.<address>`.
+4. The game's era: `era.<hint>`.
+5. Nothing bound: the looks stay as they are.
+
+- A bound profile is used the way a server's loan is: as a session base. The file keeps the player's own looks and base.
+  On leave, or when no binding applies, theirs come back. This reuses `Setting.borrow` / `giveBack`, generalized from "a
+  server lent this" to "a binding chose this", with the source kept for display.
+- **Unsaved changes.** A change made while a bound profile is in use goes to that profile only when Save is pressed. A
+  switch with unsaved changes pauses: the looks stay, and a toast says "Save or revert your changes to let games switch
+  your looks". The Save button exists now.
+- Nothing is bound at first, so nothing switches until the player says so. Home (UI phase 3) gets two slots, "1.8 games"
+  and "Modern games", each a profile picker, and asks once on the first game with an era: "Use your 1.8 look in 1.8
+  games?"
+
+### 3. Why a value is what it is
+
+One method per side, `Source explain(Setting)` and `Source explain(Rule)`:
+
+- Looks: `bound profile "My 1.8" (game: Bridge Duel)`, `your change, not saved`, `this server (Server)`, `a server's loan`.
+- Rules: `this server`, `required by Bridge Duel`, `your pick`, `you refuse server rules (held until the game ends)`.
+
+Customize shows it on hover where the row has a source other than the base; `/cf why <id>` prints it.
+
+### 4. One owner per feature on the client
+
+- A small table of what other known mods also do, by look or rule: Animatium's features first, since we read its code
+  for behavior.
+- An advanced setting per overlapping feature: **Auto** (Cuttlefish unless a known mod that does it is loaded),
+  **Cuttlefish**, **Other mod**.
+- **Rules:** Other mod takes that capability out of Cuttlefish's hello, so Polyp's arbiter gives it to the other mod if
+  it offers it, and otherwise falls back on the server. A required rule cannot be dodged this way: the server sees no
+  mod taking it, and the game's requirement still applies.
+- **Looks:** Other mod turns our hook off. We cannot turn the other mod's off, so a look both draw gets a warning in the
+  row, not a claim that it's handled.
+- Lunar: on Lunar, Fabric mods run only on the versions Lunar supports, and we can't see its features. No detection.
+  Players choose Other mod by hand.
+
+### 5. Other sources of a game's name
+
+- An entrypoint, `cuttlefish:context`: a mod gives us a `ContextProvider` that reports context changes. Ours (the want)
+  is one provider; a provider's context outranks the server address but not our protocol.
+- Optional integrations, each in its own class and loaded only when its mod is present. The first worth trying is
+  Hypixel's own Mod API, which I believe reports the server type and mode; that needs checking before anything is built.
+  No scoreboard parsing.
+
+### 6. Bug reports
+
+`/cf report`: three boxes (what happened, what you expected, how to make it happen again), then a page that shows
+everything attached before sending: versions, the game, the bound profile, every look and rule with its source, loaded
+mods we know, owners, warnings. Copy to clipboard everywhere; on our servers a `cuttlefish:report` channel that Tennacle
+stores. Polyp adds nothing to it.
+
+## Stages
+
+Each ships alone, with tests on all four versions.
+
+1. **Context in the want.** Protocol bump, Polyp field, Tennacle per game, `/cf` and F3 show it. Small.
+2. **Bindings.** Session base from a binding, the order above, the paused switch, two era slots on a plain Profiles
+   section until Home is built. The biggest stage.
+3. **Explain.** Sources on hover and `/cf why`.
+4. **Owners.** The known-mod table, the advanced setting, hello offers that follow it, warnings.
+5. **Context providers.** The entrypoint, then the Hypixel integration if its API checks out.
+6. **Reports.** The screen and clipboard first, the channel and Tennacle's store after.
+
+UI phases 3 to 6 from [cuttlefish-ui.md](cuttlefish-ui.md) fit around these. Home's era slots belong to stage 2.
+
+## Open questions
+
+1. Unsaved changes at a switch: pause the switch (proposed), or carry the changes onto the next profile?
+2. First run: nothing bound (proposed), or bind 1.8 games to the built-in 1.8 look until the player picks?
+3. Hypixel Mod API integration: wanted?
+4. Apollo: leave out for now (proposed)?

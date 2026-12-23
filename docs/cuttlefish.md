@@ -370,6 +370,12 @@ The hello names only mods we know clash with a rule, not everything installed.
 - **Sneak camera** (`server`). `/cuttlefish sneak_camera server`, `modern`, `1.8` or `1.7`. Built, see below.
 - **Server rules** (on). `/cuttlefish server_rules true` or `false`. Built. Off plays as vanilla. No switch per rule: the player would be out of step with the
   server. See below for games that do not allow it.
+- **Server looks** (on). `/cf set server_looks`. Built 2026-12-22. The visual rules (`legacy_crits`,
+  `impact_particles`, `attack_indicator_off`, `hide_rod_bobber`, `hud_bars_off`) are not refused with the rules: each
+  but `hud_bars_off` is a look of the player's own (`crit_particles`, `impact_particles`, `attack_indicator`,
+  `hide_rod_bobber`). That look's first value is `server`: the server's rule decides, while this switch is on. Any other
+  value is the player's, whatever the server says (user, 2026-12-22). The ack lists a visual rule only while it shows, so
+  the server keeps its own fallback otherwise. A local snowball or egg break drops the server's later one.
 - **Active rules on the F3 screen** (off). An entry of the game's own F3 options (F3 + F6), `cuttlefish:rules`. Built.
 - `/cuttlefish` lists what the server has on. Built.
 - `/cuttlefish settings`, or the settings button in Mod Menu, opens a screen with all of these and what the server has on,
