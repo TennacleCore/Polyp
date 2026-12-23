@@ -19,8 +19,12 @@ import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.player.PlayerPluginMessageEvent;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
 import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.network.packet.server.common.PluginMessagePacket;
+import net.minestom.server.network.packet.server.play.WindowItemsPacket;
 import net.minestom.server.network.player.GameProfile;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
@@ -119,6 +123,25 @@ class ProtocolModTest extends HeadlessServerTest {
         message(p, CUTTLEFISH.ack(), ack(want.seq(), Capability.SPRINT_SNEAK));
         assertTrue(p.compat().mods().defers(Capability.SPRINT_SNEAK));
         assertEquals(Capability.SPRINT_SNEAK, p.compat().lever(CompatConfig.SPRINT_SNEAK).capability());
+    }
+
+    @Test
+    void ackResendsStampedItems() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        p.getInventory().setItemStack(0, ItemStack.of(Material.COMPASS));
+        message(p, CUTTLEFISH.hello(), hello(Capability.PICK_MARGIN));
+        assertTrue(p.compat().stampsAttackRange(), "stamped until the ack");
+
+        PluginMessagePacket want = conn.sent.stream().filter(PluginMessagePacket.class::isInstance).map(PluginMessagePacket.class::cast)
+                .filter(m -> CUTTLEFISH.want().equals(m.channel())).reduce((a, b) -> b).orElseThrow();
+        int seq = NetworkBuffer.wrap(want.data(), 0, want.data().length).read(NetworkBuffer.VAR_INT);
+        conn.sent.clear();
+        message(p, CUTTLEFISH.ack(), ack(seq, Capability.PICK_MARGIN));
+        assertFalse(p.compat().stampsAttackRange());
+        WindowItemsPacket resent = conn.sent.stream().filter(WindowItemsPacket.class::isInstance)
+                .map(WindowItemsPacket.class::cast).reduce((a, b) -> b).orElseThrow(() -> new AssertionError("no re-send"));
+        assertNull(resent.items().get(36).get(DataComponents.ATTACK_RANGE));
     }
 
     @Test

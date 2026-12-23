@@ -105,7 +105,7 @@ public final class PlayerConfigApplier {
 
     /** Re-sends {@code player}'s inventory and every visible entity's equipment through its (now changed) item view. */
     public static void resendItemView(PolypPlayer player) {
-        player.getInventory().update();
+        player.getInventory().update(player);
         resendViewedEquipment(player);
     }
 

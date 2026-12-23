@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.clientmods;
 
+import io.github.term4.polyp.platform.player.PlayerConfigApplier;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import net.kyori.adventure.text.Component;
@@ -98,18 +99,20 @@ public final class ClientMods {
 
     private void onMessage(ClientMod mod, Player player, String channel, byte[] data) {
         if (!(player instanceof PolypPlayer op) || !mods.contains(mod)) return; // a replaced mod's channel
+        // an ack can end an item stamp: without a re-send the client holds stamped copies until each slot's next
+        // update, and that update reads as a new item (the equip animation)
+        List<Object> view = op.compat().itemViewKey();
         ModSession current = op.compat().mods().session(mod.id());
         if (current != null && current.receive(channel, data)) {
             op.compat().deferralsChanged();
             if (narrates(player)) say(player, mod.id() + ": applied " + op.compat().mods());
-            return;
+        } else {
+            ModSession session = mod.handshake(player, channel, data);
+            if (session == null) return;
+            op.compat().mods().attach(session);
+            apply(player);
         }
-        ModSession session = mod.handshake(player, channel, data);
-        if (session == null) return;
-        op.compat().mods().attach(session);
-        apply(player);
-        // items sent in the join window were viewed as if nothing was deferred
-        player.getInventory().update(player);
+        if (!view.equals(op.compat().itemViewKey())) PlayerConfigApplier.resendItemView(op);
     }
 
     /** To the first of the player's mods that takes one; false when none does. */
