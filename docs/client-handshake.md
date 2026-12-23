@@ -1,6 +1,6 @@
 # One client handshake
 
-Status: proposal, 2026-12-22. Nothing here is built.
+Status: stage 1 built, 2026-12-22 (user: "go for it now"). The rest is a proposal.
 
 ## Why now
 
@@ -46,10 +46,15 @@ parses its own channel and reports facts. It never re-sends anything itself. Tod
 Anything drawn from client facts registers a view: a key function and a refresh.
 
 ```
-views.register("items", c -> c.compat().itemViewKey(), PlayerConfigApplier::resendItemView);
-views.register("canvas", c -> c.protocol(), Canvas::redraw);
-views.register("mods", c -> c.mods().wanted(), ClientMods::apply);
+views.register("mods", p -> p.compat().mods().sessions(), this::apply);                     // ClientMods
+views.register("items", p -> p.compat().itemViewKey(), PlayerConfigApplier::resendItemView); // PlayerConfigApplier
+views.register("canvas", ...);                                                               // stage 2
 ```
+
+Built as `ClientInfoTracker.views()` (`tracking/ClientViews`). Every source's message, `setConnectionDetails`,
+`setProtocol` and the config applier's compat pass run inside `views().update(player, change)`; `Client` is the record
+and `api.event.client.ClientChangedEvent` fires when it moved. Sources are `ClientSource` (Via's details is one;
+`onPluginMessage` wraps a bare handler as one).
 
 On `ClientChanged`, each view compares its key and refreshes only on a change. That is the rule today's three hooks
 each half-follow, made one thing. A lib registers through a callback it is handed, as `viewerProtocol` already is, so

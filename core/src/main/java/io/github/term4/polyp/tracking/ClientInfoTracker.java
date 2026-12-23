@@ -3,7 +3,6 @@ package io.github.term4.polyp.tracking;
 import net.minestom.server.MinecraftServer;
 import io.github.term4.polyp.platform.clientmods.ClientModState;
 import io.github.term4.polyp.platform.player.PolypPlayer;
-import io.github.term4.polyp.platform.player.PlayerConfigApplier;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
@@ -33,12 +32,15 @@ public final class ClientInfoTracker implements Tracker {
 
     private static final Tag<ClientInfo> CLIENT_INFO = Tag.Transient("polyp:client-info");
 
-    private final boolean handleConnectionDetails;
-    private final Map<String, BiConsumer<Player, byte[]>> modHandlers = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, ClientSource> sources = new java.util.concurrent.ConcurrentHashMap<>();
+    private final ClientViews views = new ClientViews(this);
 
     public ClientInfoTracker(boolean handleConnectionDetails) {
-        this.handleConnectionDetails = handleConnectionDetails;
+        if (handleConnectionDetails) source(new ViaDetails());
     }
+
+    /** Every change to what a client is known to be runs through its {@link ClientViews#update}. */
+    public @NotNull ClientViews views() { return views; }
 
     private static final class ClientInfo {
         String connectionDetails;
@@ -46,9 +48,34 @@ public final class ClientInfoTracker implements Tracker {
         Integer markedProtocol;
     }
 
-    /** Handler runs on the network thread with the raw payload; register at install, before any player joins. */
+    /** Register at install, before any player joins. A channel another source holds is refused. */
+    public void source(@NotNull ClientSource source) {
+        for (String channel : source.channels()) {
+            ClientSource other = sources.putIfAbsent(channel, source);
+            if (other != null && other != source) throw new IllegalArgumentException("channel " + channel + " already has a source");
+        }
+    }
+
+    /** One channel's raw payloads, on the network thread; a later handler replaces an earlier one. */
     public void onPluginMessage(@NotNull String channel, @NotNull BiConsumer<Player, byte[]> handler) {
-        modHandlers.put(channel, handler);
+        sources.put(channel, new ClientSource() {
+            @Override
+            public @NotNull java.util.Set<String> channels() { return java.util.Set.of(channel); }
+
+            @Override
+            public void receive(@NotNull Player player, @NotNull String from, byte @NotNull [] data) { handler.accept(player, data); }
+        });
+    }
+
+    private final class ViaDetails implements ClientSource {
+
+        @Override
+        public @NotNull java.util.Set<String> channels() { return java.util.Set.of(VIA_CONNECTION_DETAILS_CHANNEL); }
+
+        @Override
+        public void receive(@NotNull Player player, @NotNull String channel, byte @NotNull [] data) {
+            if (data.length != 0) details(player, new String(data, StandardCharsets.UTF_8));
+        }
     }
 
     @Override
@@ -56,24 +83,23 @@ public final class ClientInfoTracker implements Tracker {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:client-info-tracker", EventFilter.PLAYER);
         // Fabric gates ClientPlayNetworking#canSend on minecraft:register, so a well-behaved mod never handshakes without it
         node.addListener(PlayerSpawnEvent.class, e -> {
-            if (!e.isFirstSpawn() || modHandlers.isEmpty()) return;
-            e.getPlayer().sendPluginMessage("minecraft:register",
-                    String.join("\0", modHandlers.keySet()).getBytes(StandardCharsets.UTF_8));
+            List<String> channels = sources.keySet().stream().filter(c -> !c.equals(VIA_CONNECTION_DETAILS_CHANNEL)).toList();
+            if (!e.isFirstSpawn() || channels.isEmpty()) return;
+            e.getPlayer().sendPluginMessage("minecraft:register", String.join("\0", channels).getBytes(StandardCharsets.UTF_8));
         });
         node.addListener(PlayerPluginMessageEvent.class, e -> {
             String channel = e.getIdentifier();
-            byte[] data = e.getMessage();
-            if (handleConnectionDetails && VIA_CONNECTION_DETAILS_CHANNEL.equals(channel)) {
-                if (data.length != 0) setConnectionDetails(e.getPlayer(), new String(data, StandardCharsets.UTF_8));
-                return;
-            }
-            BiConsumer<Player, byte[]> handler = modHandlers.get(channel);
-            if (handler != null) handler.accept(e.getPlayer(), data);
+            ClientSource source = sources.get(channel);
+            if (source != null) views.update(e.getPlayer(), () -> source.receive(e.getPlayer(), channel, e.getMessage()));
         });
         return node;
     }
 
     public void setConnectionDetails(Player player, String connectionDetails) {
+        views.update(player, () -> details(player, connectionDetails));
+    }
+
+    private void details(Player player, String connectionDetails) {
         ClientInfo info = infoOf(player);
         info.connectionDetails = connectionDetails;
         info.cachedProtocol = null;
@@ -86,17 +112,15 @@ public final class ClientInfoTracker implements Tracker {
      * legacy-compat state both ways; {@link ClientVersion#UNKNOWN_PROTOCOL} clears it back to detection.
      */
     public void setProtocol(Player player, int protocolVersion) {
-        ClientInfo info = infoOf(player);
-        info.markedProtocol = protocolVersion == ClientVersion.UNKNOWN_PROTOCOL ? null : protocolVersion;
-        rescopeCompat(player);
+        views.update(player, () -> {
+            ClientInfo info = infoOf(player);
+            info.markedProtocol = protocolVersion == ClientVersion.UNKNOWN_PROTOCOL ? null : protocolVersion;
+            rescopeCompat(player);
+        });
     }
 
-    // the item stamps each have a protocol floor, and the join inventory went out under the unknown-protocol guess
     private void rescopeCompat(Player player) {
-        if (!(player instanceof PolypPlayer op)) return;
-        List<Object> view = op.compat().itemViewKey();
-        op.compat().protocol(protocolOrAssumed(player));
-        if (!view.equals(op.compat().itemViewKey())) PlayerConfigApplier.resendItemView(op);
+        if (player instanceof PolypPlayer op) op.compat().protocol(protocolOrAssumed(player));
     }
 
     private static ClientInfo infoOf(Player player) {

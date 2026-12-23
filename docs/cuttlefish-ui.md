@@ -37,8 +37,10 @@ Status: approved 2026-12-22; phases 1 and 2 built. A UI rework only: no look or 
 - **Modified** means the value differs from the base's value. Add `Setting.baseValue()`, `modified()` and `reset()`,
   and per group and for everything.
 - **Two resets.** Revert goes back to the base profile's values. Factory reset goes to the defaults (modern).
-- **Saving.** On a saved base, "Save" writes over it. On a built-in or lent base it is "Save as…". Built-ins never
-  change.
+- **Saving.** Superseded (user, 2026-12-22): profiles save themselves. An edit is written into the player's profile at
+  once; a first edit on a preset copies it to "My 1.8" (or "My 1.8 2", never over an earlier copy) and continues there.
+  A lent profile's edits last the visit, and Keep saves them with it. Revert undoes what changed since the screen
+  opened, deleting a copy it made; Save As became Duplicate on the Profiles screen.
 - **A preview overlay.** `Setting.preview(Map)` gives a draw call different values without firing watchers or
   saving. It lets a card or a preview pane render an era through the real code, not a copy of it.
 - **Named codes.** A share code may carry a name. Old codes still decode and get "Imported" as their name.
@@ -128,7 +130,8 @@ Each phase ships on its own, with client checks and screenshots on all four vers
    pages go. Built: `SettingsScreen` is Customize; `Setting.Group` holds each page's order, `advanced()`, `parent()`;
    YACL's own page is gone and OneConfig's page only opens ours. A rule key can name its page (`Rule.page`): the
    sneak eye drop shows on Camera and hidden bars on HUD & Inventory, still the server's to set (user, 2026-12-22).
-   The footer has Save beside Revert: Save on a saved profile, Save As... on a built-in or lent one (user, 2026-12-22).
+   Rows show the name only, the description on hover, and each choice's own description on its button; a row's
+   buttons share its width equally (user, 2026-12-22).
 3. Home: era cards with dolls, status line, Save/Revert, import.
 4. Profiles: rename, duplicate, undo delete.
 5. Previews: see-through in a world, doll and samples out of one.

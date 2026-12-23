@@ -41,6 +41,9 @@ public final class PlayerConfigApplier {
     public static void install(Polyp polyp) {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:player-config", EventFilter.PLAYER);
         node.addListener(PlayerSpawnEvent.class, e -> apply(polyp, e.getPlayer()));
+        // an item stamp has a protocol floor, an ack can end one, and a profile can change one: without a re-send the
+        // client holds the old copies until each slot's next update, which then reads as a new item (the equip animation)
+        polyp.clientInfo().views().register("items", p -> p.compat().itemViewKey(), PlayerConfigApplier::resendItemView);
         polyp.install(node);
     }
 
@@ -69,12 +72,8 @@ public final class PlayerConfigApplier {
         // the previous mode's state never sticks
         CompatConfig compat = profile.get(MechanicsKeys.COMPAT);
         var state = op.compat();
-        var prevView = state.itemViewKey();
         boolean prevCooldownRemoved = state.attackCooldownRemoved();
-        state.apply(compat, player);
-        // the join inventory is sent before this applies, so a changed client-view rewrite wouldn't reach the client
-        // until the next packet; visible entities too - the blocking-pose stamp rides their equipment
-        if (!prevView.equals(state.itemViewKey())) resendItemView(op);
+        polyp.clientInfo().views().update(player, () -> state.apply(compat, player));
         // touched only on a real change, so a non-compat server's attack speed is never clobbered
         boolean nowCooldownRemoved = state.removeAttackCooldown(); // the resolved knob, not the field's holder
         if (nowCooldownRemoved != prevCooldownRemoved) {
@@ -103,7 +102,7 @@ public final class PlayerConfigApplier {
         polyp.clientMods().apply(player);
     }
 
-    /** Re-sends {@code player}'s inventory and every visible entity's equipment through its (now changed) item view. */
+    /** Re-sends {@code player}'s inventory and every visible entity's equipment (the blocking-pose stamp rides it) through its changed item view. */
     public static void resendItemView(PolypPlayer player) {
         player.getInventory().update(player);
         resendViewedEquipment(player);

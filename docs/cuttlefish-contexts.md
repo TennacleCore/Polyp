@@ -86,9 +86,8 @@ Which one wins, most specific first:
 - A bound profile is used the way a server's loan is: as a session base. The file keeps the player's own looks and base.
   On leave, or when no binding applies, theirs come back. This reuses `Setting.borrow` / `giveBack`, generalized from "a
   server lent this" to "a binding chose this", with the source kept for display.
-- **Unsaved changes.** A change made while a bound profile is in use goes to that profile only when Save is pressed. A
-  switch with unsaved changes pauses: the looks stay, and a toast says "Save or revert your changes to let games switch
-  your looks". The Save button exists now.
+- **No unsaved changes.** Profiles save themselves (user, 2026-12-22), so a switch never loses anything. An edit while a
+  bound preset is in use copies it to the player's own, and the binding follows the copy.
 - Nothing is bound at first, so nothing switches until the player says so. Home (UI phase 3) gets two slots, "1.8 games"
   and "Modern games", each a profile picker, and asks once on the first game with an era: "Use your 1.8 look in 1.8
   games?"
@@ -136,7 +135,7 @@ stores. Polyp adds nothing to it.
 Each ships alone, with tests on all four versions.
 
 1. **Context in the want.** Protocol bump, Polyp field, Tennacle per game, `/cf` and F3 show it. Small.
-2. **Bindings.** Session base from a binding, the order above, the paused switch, two era slots on a plain Profiles
+2. **Bindings.** Session base from a binding, the order above, two era slots on a plain Profiles
    section until Home is built. The biggest stage.
 3. **Explain.** Sources on hover and `/cf why`.
 4. **Owners.** The known-mod table, the advanced setting, hello offers that follow it, warnings.
@@ -147,7 +146,7 @@ UI phases 3 to 6 from [cuttlefish-ui.md](cuttlefish-ui.md) fit around these. Hom
 
 ## Open questions
 
-1. Unsaved changes at a switch: pause the switch (proposed), or carry the changes onto the next profile?
+1. Settled: profiles save themselves, so a switch has nothing to pause for.
 2. First run: nothing bound (proposed), or bind 1.8 games to the built-in 1.8 look until the player picks?
 3. Hypixel Mod API integration: wanted?
 4. Apollo: leave out for now (proposed)?
