@@ -1,12 +1,17 @@
 package io.github.term4.polyp.platform.clientmods;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What the app says the player is in, for a mod to pick the player's looks by. Set by the app per profile; never turns
  * a rule on.
+ *
+ * @param profile the name of one of the app's listed {@link ModProfile}s that fits this game, or null
  */
-public record ModContext(@NotNull String id, @NotNull String name, @NotNull Era era) {
+public record ModContext(@NotNull String id, @NotNull String name, @NotNull Era era, @Nullable String profile) {
+
+    public ModContext(@NotNull String id, @NotNull String name, @NotNull Era era) { this(id, name, era, null); }
 
     /** A hint for looks only. */
     public enum Era {

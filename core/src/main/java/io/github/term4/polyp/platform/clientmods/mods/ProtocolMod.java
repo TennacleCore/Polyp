@@ -64,7 +64,8 @@ public final class ProtocolMod implements ClientMod {
     /**
      * {@code VarInt} seq, per capability its id and {@code (String, Double)} parameters, the ids a player may not turn
      * off, then per capability the keys a player picks: {@code (String, Double list)}, the first the default. From
-     * {@link #CONTEXTS}, then whether a context follows, and its {@code String} id, name and era.
+     * {@link #CONTEXTS}, then whether a context follows, and its {@code String} id, name, era and
+     * listed profile ({@code ""} for none).
      */
     public @NotNull String want() { return want; }
 
@@ -187,6 +188,7 @@ public final class ProtocolMod implements ClientMod {
                     buf.write(NetworkBuffer.STRING, context.id());
                     buf.write(NetworkBuffer.STRING, context.name());
                     buf.write(NetworkBuffer.STRING, context.era().wire());
+                    buf.write(NetworkBuffer.STRING, context.profile() == null ? "" : context.profile());
                 }
             }
             byte[] out = new byte[(int) buf.writeIndex()];

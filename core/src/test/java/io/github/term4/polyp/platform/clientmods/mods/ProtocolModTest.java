@@ -345,7 +345,7 @@ class ProtocolModTest extends HeadlessServerTest {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
         p.compat().apply(Compat18.config().toBuilder()
-                .modContext(new ModContext("bridge", "Bridge", ModContext.Era.LEGACY_18)).build(), p);
+                .modContext(new ModContext("bridge", "Bridge", ModContext.Era.LEGACY_18, "Net 1.8")).build(), p);
         Polyp.getInstance().clientMods().profiles(who -> who == p
                 ? List.of(new ModProfile("Net 1.8", ModContext.Era.LEGACY_18, Map.of("fog", "1.7"))) : List.of());
         message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
@@ -379,6 +379,7 @@ class ProtocolModTest extends HeadlessServerTest {
         assertEquals("bridge", buf.read(NetworkBuffer.STRING));
         assertEquals("Bridge", buf.read(NetworkBuffer.STRING));
         assertEquals("1.8", buf.read(NetworkBuffer.STRING));
+        assertEquals("Net 1.8", buf.read(NetworkBuffer.STRING));
 
         long lists = conn.sent.stream().filter(m -> m instanceof PluginMessagePacket pm && pm.channel().equals(CUTTLEFISH.profiles())).count();
         Polyp.getInstance().clientMods().apply(p);

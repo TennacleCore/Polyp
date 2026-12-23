@@ -53,21 +53,23 @@ Most of the brief exists under other names.
 The want gains an optional block, sent with every want:
 
 ```
-context: id "tennacle:bridge_duel", name "Bridge Duel", era "1.8" | "1.7" | "modern" | "custom"
+context: id "tennacle:bridge_duel", name "Bridge Duel", era "1.8" | "1.7" | "modern" | "custom", profile "" | "<listed>"
 ```
 
 - `era` is a hint for looks only. It never turns a rule on: the rules in the same want do that. `custom` means "no
   look hint".
+- `profile` names one of the server's listed profiles that fits the game: a combat test, a mixed mode, anything the
+  three eras don't cover (user, 2026-12-23). Used only if the player follows that server's picks.
 - Polyp never decides what a game is: the app labels its profiles with `CompatConfig.modContext` (`ModContext`: id,
-  name, era), and Polyp sends the label with each want. Tennacle labels each mode in `Matches.mechanics`, era from the
+  name, era, profile), and Polyp sends the label with each want. Tennacle labels each mode in `Matches.mechanics`, era from the
   preset (`Preset.era()`), and its global profile `lobby` with era `custom`.
 - Protocol 3. The context follows the choices only for a mod that said 3 or more; an older reader stops before it.
 - The mod shows it: `/cf` prints the game, the F3 rules entry heads with it.
 - Listing (user, 2026-12-23: "list on first join"): `ClientMods.profiles(...)` gives `ModProfile`s (name, era,
   settings over the era's) on `<ns>:profiles`, sent before the want and again only when they change. Cuttlefish names
   them in one chat line on the first visit to a server, with a link to `/cf games`; never a screen of its own (user,
-  2026-12-23: "obstructive"). Tennacle lists "Tennacle 1.8" and "Tennacle
-  Modern", plain eras until it has looks of its own.
+  2026-12-23: "obstructive"). Tennacle lists none: a profile that only repeats an era is noise (user, 2026-12-23), so
+  a server lists only looks of its own.
 
 ### 2. Bindings: which of the player's profiles a game uses
 
@@ -76,7 +78,8 @@ bound to it. Kept in `config/cuttlefish-bindings.properties`:
 
 ```
 era.1.8=saved:My 1.8
-mc.tennacle.net/era.1.8=server:Tennacle 1.8
+mc.tennacle.net/era.1.8=server:Net 1.8
+mc.tennacle.net/theirs=true
 mc.tennacle.net/game.axe_duel=saved:Axe
 ```
 
@@ -84,9 +87,10 @@ Which one wins, most specific first:
 
 1. A pin: the player picked a profile by hand this visit (Use, Back to mine, Keep, a server's offer).
 2. The game: `<server>/game.<id>`.
-3. The era on this server: `<server>/era.<hint>`.
-4. The era everywhere: `era.<hint>`.
-5. Nothing bound, or a binding to a profile that is gone: the player's own looks.
+3. The server's pick, the context's `profile`, when the player follows this server (`<server>/theirs`).
+4. The era on this server: `<server>/era.<hint>`.
+5. The era everywhere: `era.<hint>`.
+6. Nothing bound, or a binding to a profile that is gone: the player's own looks.
 
 - A bound profile is used the way a server's loan is: as a session base. The file keeps the player's own looks and base.
   On leave, or when no binding applies, theirs come back. This reuses `Setting.borrow` / `giveBack`, generalized from "a
@@ -94,8 +98,9 @@ Which one wins, most specific first:
 - **No unsaved changes.** Profiles save themselves (user, 2026-12-22), so a switch never loses anything. An edit while a
   bound preset is in use copies it to the player's own, and the binding follows the copy.
 - Nothing is bound at first, so nothing switches until the player says so. Profiles' "Games..." (or `/cf games`) shows
-  one row per era and, in a game with an era, one for that game; a row opens a list of profiles. Picking a server's own
-  profile keeps it for that server; anything else is the era's pick everywhere.
+  a "Server's picks" switch when the server lists profiles, one row per era, and in any game one for that game; a row
+  opens a list of profiles. An era row lists only the server's profiles of that era. Picking a server's own profile
+  keeps it for that server; anything else is the era's pick everywhere.
 
 ### 3. Why a value is what it is
 
