@@ -3,6 +3,8 @@ package io.github.term4.polyp.platform.clientmods.mods;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.clientmods.ModContext;
+import io.github.term4.polyp.platform.clientmods.ModProfile;
 import io.github.term4.polyp.platform.clientmods.ClientMod;
 import io.github.term4.polyp.platform.clientmods.ClientMods;
 import io.github.term4.polyp.platform.clientmods.ModSession;
@@ -336,5 +338,76 @@ class ProtocolModTest extends HeadlessServerTest {
             buf.write(NetworkBuffer.STRING, "fog");
             buf.write(NetworkBuffer.STRING, "1.8");
         }), msg.data());
+    }
+
+    @Test
+    void contextAndProfilesSent() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        p.compat().apply(Compat18.config().toBuilder()
+                .modContext(new ModContext("bridge", "Bridge", ModContext.Era.LEGACY_18)).build(), p);
+        Polyp.getInstance().clientMods().profiles(who -> who == p
+                ? List.of(new ModProfile("Net 1.8", ModContext.Era.LEGACY_18, Map.of("fog", "1.7"))) : List.of());
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
+
+        List<PluginMessagePacket> sent = conn.sent.stream().filter(PluginMessagePacket.class::isInstance).map(PluginMessagePacket.class::cast).toList();
+        int listed = -1, wanted = -1;
+        for (int i = 0; i < sent.size(); i++) {
+            if (sent.get(i).channel().equals(CUTTLEFISH.profiles())) listed = i;
+            if (sent.get(i).channel().equals(CUTTLEFISH.want())) wanted = i;
+        }
+        assertTrue(listed >= 0 && listed < wanted, "the list goes out before the want");
+        assertArrayEquals(bytes(buf -> {
+            buf.write(NetworkBuffer.VAR_INT, 1);
+            buf.write(NetworkBuffer.STRING, "Net 1.8");
+            buf.write(NetworkBuffer.STRING, "1.8");
+            buf.write(NetworkBuffer.VAR_INT, 1);
+            buf.write(NetworkBuffer.STRING, "fog");
+            buf.write(NetworkBuffer.STRING, "1.7");
+        }), sent.get(listed).data());
+
+        byte[] want = sent.get(wanted).data();
+        NetworkBuffer buf = NetworkBuffer.wrap(want, 0, want.length);
+        buf.read(NetworkBuffer.VAR_INT);
+        for (int n = buf.read(NetworkBuffer.VAR_INT); n > 0; n--) {
+            buf.read(NetworkBuffer.STRING);
+            assertEquals(0, buf.read(NetworkBuffer.VAR_INT));
+        }
+        buf.read(NetworkBuffer.STRING.list());
+        assertEquals(0, buf.read(NetworkBuffer.VAR_INT));
+        assertTrue(buf.read(NetworkBuffer.BOOLEAN));
+        assertEquals("bridge", buf.read(NetworkBuffer.STRING));
+        assertEquals("Bridge", buf.read(NetworkBuffer.STRING));
+        assertEquals("1.8", buf.read(NetworkBuffer.STRING));
+
+        long lists = conn.sent.stream().filter(m -> m instanceof PluginMessagePacket pm && pm.channel().equals(CUTTLEFISH.profiles())).count();
+        Polyp.getInstance().clientMods().apply(p);
+        assertEquals(lists, conn.sent.stream().filter(m -> m instanceof PluginMessagePacket pm && pm.channel().equals(CUTTLEFISH.profiles())).count(),
+                "an unchanged list isn't sent again");
+    }
+
+    @Test
+    void oldModGetsNoContext() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        p.compat().apply(Compat18.config().toBuilder()
+                .modContext(new ModContext("bridge", "Bridge", ModContext.Era.LEGACY_18)).build(), p);
+        message(p, CUTTLEFISH.hello(), bytes(buf -> {
+            buf.write(NetworkBuffer.STRING, "0.9.0");
+            buf.write(NetworkBuffer.VAR_INT, 2);
+            buf.write(NetworkBuffer.STRING.list(), List.of("sprint_sneak"));
+            buf.write(NetworkBuffer.VAR_INT, 0);
+        }));
+        PluginMessagePacket msg = conn.sent.stream().filter(PluginMessagePacket.class::isInstance).map(PluginMessagePacket.class::cast)
+                .filter(m -> CUTTLEFISH.want().equals(m.channel())).reduce((a, b) -> b).orElseThrow();
+        NetworkBuffer buf = NetworkBuffer.wrap(msg.data(), 0, msg.data().length);
+        buf.read(NetworkBuffer.VAR_INT);
+        for (int n = buf.read(NetworkBuffer.VAR_INT); n > 0; n--) {
+            buf.read(NetworkBuffer.STRING);
+            buf.read(NetworkBuffer.VAR_INT);
+        }
+        buf.read(NetworkBuffer.STRING.list());
+        buf.read(NetworkBuffer.VAR_INT);
+        assertEquals(0, buf.readableBytes());
     }
 }

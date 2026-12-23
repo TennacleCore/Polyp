@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets;
 
+import io.github.term4.polyp.platform.clientmods.ModContext;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.platform.compatibility.Compat18;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
@@ -39,4 +40,7 @@ public enum Preset {
     /** The cross-version layer this network runs (fresh build), for {@code MechanicsKeys.COMPAT}. Same
      *  mechanics + different compat = its own preset entry, never caller-assembled. */
     public CompatConfig compat() { return compat.get(); }
+
+    /** The era a client mod is told to draw this preset's games in. */
+    public ModContext.Era era() { return this == VANILLA ? ModContext.Era.MODERN : ModContext.Era.LEGACY_18; }
 }

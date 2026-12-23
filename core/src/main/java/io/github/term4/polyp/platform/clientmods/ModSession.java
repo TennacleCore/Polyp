@@ -29,6 +29,15 @@ public interface ModSession {
         send(player, on, required);
     }
 
+    /** {@code context}: what the app says the player is in, or null. */
+    default void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required,
+                      @NotNull Map<Capability, Map<String, List<Double>>> choices, @Nullable ModContext context) {
+        send(player, on, required, choices);
+    }
+
+    /** The app's profiles; a mod sends them again only when they change. False when this mod can't take them. */
+    default boolean listProfiles(@NotNull Player player, @NotNull List<ModProfile> profiles) { return false; }
+
     /** The numbers the client last said it runs {@code capability} with, its picks included; null when it does not say. */
     default @Nullable Map<String, Double> running(@NotNull Capability capability) { return null; }
 

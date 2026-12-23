@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.ModContext;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.tracking.ClientFact;
 import net.minestom.server.entity.EntityPose;
@@ -307,6 +308,8 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, KeySet> requiredRules;
     /** A client that neither plays by {@link #requiredRules} itself nor has a mod for them is kept out too, not only a refusing one. */
     public final @Nullable FieldValue<CompatContext, Boolean> requiresMod;
+    /** What the app says the player is in, sent with each want for the mod to pick looks by. */
+    public final @Nullable FieldValue<CompatContext, ModContext> modContext;
     /** Narrates each mod send in the player's chat. */
     public final @Nullable FieldValue<CompatContext, Boolean> modDebug;
 
@@ -385,6 +388,7 @@ public final class CompatConfig {
         modChoices = b.modChoices;
         requiredRules = b.requiredRules;
         requiresMod = b.requiresMod;
+        modContext = b.modContext;
         modDebug = b.modDebug;
     }
 
@@ -470,6 +474,7 @@ public final class CompatConfig {
     public @Nullable Map<Capability, Map<String, List<Double>>> modChoices(CompatContext ctx) { return FieldValue.resolve(modChoices, ctx); }
     public @Nullable KeySet requiredRules(CompatContext ctx) { return FieldValue.resolve(requiredRules, ctx); }
     public @Nullable Boolean requiresMod(CompatContext ctx) { return FieldValue.resolve(requiresMod, ctx); }
+    public @Nullable ModContext modContext(CompatContext ctx) { return FieldValue.resolve(modContext, ctx); }
     public @Nullable Boolean modDebug(CompatContext ctx) { return FieldValue.resolve(modDebug, ctx); }
 
 

@@ -2,6 +2,8 @@ package io.github.term4.polyp.platform.clientmods.mods;
 
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.clientmods.ClientMod;
+import io.github.term4.polyp.platform.clientmods.ModContext;
+import io.github.term4.polyp.platform.clientmods.ModProfile;
 import io.github.term4.polyp.platform.clientmods.ModSession;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
@@ -25,9 +27,11 @@ import java.util.regex.Pattern;
 public final class ProtocolMod implements ClientMod {
 
     public static final String CUTTLEFISH = "cuttlefish";
-    public static final int PROTOCOL = 2;
+    public static final int PROTOCOL = 3;
     /** The first that takes {@link #profile()}. */
     public static final int PROFILES = 2;
+    /** The first that reads a want's context and takes {@link #profiles()}. */
+    public static final int CONTEXTS = 3;
     private static final Pattern NAMESPACE = Pattern.compile("[a-z0-9_.-]+");
 
     private final String namespace;
@@ -36,6 +40,7 @@ public final class ProtocolMod implements ClientMod {
     private final String want;
     private final String ack;
     private final String profile;
+    private final String profiles;
 
     public ProtocolMod(@NotNull String namespace, int priority) { this(namespace, c -> priority); }
 
@@ -47,6 +52,7 @@ public final class ProtocolMod implements ClientMod {
         this.want = namespace + ":want";
         this.ack = namespace + ":ack";
         this.profile = namespace + ":profile";
+        this.profiles = namespace + ":profiles";
     }
 
     /** Ours: above Animatium's 0 for any capability both offer. */
@@ -57,7 +63,8 @@ public final class ProtocolMod implements ClientMod {
 
     /**
      * {@code VarInt} seq, per capability its id and {@code (String, Double)} parameters, the ids a player may not turn
-     * off, then per capability the keys a player picks: {@code (String, Double list)}, the first the default.
+     * off, then per capability the keys a player picks: {@code (String, Double list)}, the first the default. From
+     * {@link #CONTEXTS}, then whether a context follows, and its {@code String} id, name and era.
      */
     public @NotNull String want() { return want; }
 
@@ -66,6 +73,9 @@ public final class ProtocolMod implements ClientMod {
 
     /** {@code String} name, then {@code (String id, String value)} settings. */
     public @NotNull String profile() { return profile; }
+
+    /** {@code VarInt} count, then each {@code String} name, era, and {@code (String id, String value)} settings over the era's. */
+    public @NotNull String profiles() { return profiles; }
 
     @Override public @NotNull String id() { return namespace; }
 
@@ -109,6 +119,7 @@ public final class ProtocolMod implements ClientMod {
         private volatile Set<Capability> acked = Set.of();
         private volatile boolean refuses;
         private volatile Map<Capability, Map<String, Double>> running = Map.of();
+        private List<ModProfile> listed = List.of();
 
         Session(ProtocolMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside, boolean refuses) {
             this.mod = mod;
@@ -132,12 +143,18 @@ public final class ProtocolMod implements ClientMod {
 
         @Override
         public void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required) {
-            send(player, on, required, Map.of());
+            send(player, on, required, Map.of(), null);
+        }
+
+        @Override
+        public void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required,
+                         @NotNull Map<Capability, Map<String, List<Double>>> choices) {
+            send(player, on, required, choices, null);
         }
 
         @Override
         public synchronized void send(@NotNull Player player, @NotNull Map<Capability, Map<String, Double>> on, @NotNull Set<Capability> required,
-                                      @NotNull Map<Capability, Map<String, List<Double>>> choices) {
+                                      @NotNull Map<Capability, Map<String, List<Double>>> choices, @Nullable ModContext context) {
             wanted = Set.copyOf(on.keySet());
             // a dropped capability stops counting at once; an added one waits for the ack
             Set<Capability> kept = new HashSet<>(acked);
@@ -164,6 +181,14 @@ public final class ProtocolMod implements ClientMod {
                     buf.write(NetworkBuffer.DOUBLE.list(), values);
                 });
             });
+            if (protocol >= CONTEXTS) {
+                buf.write(NetworkBuffer.BOOLEAN, context != null);
+                if (context != null) {
+                    buf.write(NetworkBuffer.STRING, context.id());
+                    buf.write(NetworkBuffer.STRING, context.name());
+                    buf.write(NetworkBuffer.STRING, context.era().wire());
+                }
+            }
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
             player.sendPluginMessage(mod.want, out);
@@ -182,6 +207,28 @@ public final class ProtocolMod implements ClientMod {
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
             player.sendPluginMessage(mod.profile, out);
+            return true;
+        }
+
+        @Override
+        public synchronized boolean listProfiles(@NotNull Player player, @NotNull List<ModProfile> profiles) {
+            if (protocol < CONTEXTS) return false;
+            if (profiles.equals(listed)) return true;
+            listed = List.copyOf(profiles);
+            NetworkBuffer buf = NetworkBuffer.resizableBuffer(64, MinecraftServer.process());
+            buf.write(NetworkBuffer.VAR_INT, profiles.size());
+            for (ModProfile p : profiles) {
+                buf.write(NetworkBuffer.STRING, p.name());
+                buf.write(NetworkBuffer.STRING, p.era().wire());
+                buf.write(NetworkBuffer.VAR_INT, p.settings().size());
+                p.settings().forEach((id, value) -> {
+                    buf.write(NetworkBuffer.STRING, id);
+                    buf.write(NetworkBuffer.STRING, value);
+                });
+            }
+            byte[] out = new byte[(int) buf.writeIndex()];
+            buf.copyTo(0, out, 0, out.length);
+            player.sendPluginMessage(mod.profiles, out);
             return true;
         }
 

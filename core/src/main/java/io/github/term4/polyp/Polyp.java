@@ -222,6 +222,7 @@ public final class Polyp {
             clientMods.choices(p -> p instanceof PolypPlayer op ? op.compat().modChoices() : java.util.Map.of());
             clientMods.required((p, c) -> p instanceof PolypPlayer op && op.compat().requires(c));
             clientMods.debug(p -> p instanceof PolypPlayer op && op.compat().modDebug());
+            clientMods.context(p -> p instanceof PolypPlayer op ? op.compat().modContext() : null);
             clientMods.demand(p -> io.github.term4.polyp.platform.compatibility.SpectatorHud.wanted(p)
                     ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.HUD_BARS_OFF) : java.util.Set.of());
             clientMods.demand(p -> services().projectiles() != null && services().projectiles().legacyHook(p)

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.platform.clientmods.ModContext;
 import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.clientmods.ModSession;
@@ -316,6 +317,8 @@ public final class CompatState {
     public @NotNull Map<Capability, Map<String, List<Double>>> modChoices() { return or(policy.modChoices(ctx), Map.of()); }
 
     public boolean modDebug() { return on(policy.modDebug(ctx)); }
+
+    public @Nullable ModContext modContext() { return policy.modContext(ctx); }
 
     <T> @Nullable T resolve(@NotNull BiFunction<CompatConfig, CompatConfig.CompatContext, T> knob) {
         return knob.apply(policy, ctx);

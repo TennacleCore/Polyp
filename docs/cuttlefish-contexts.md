@@ -1,6 +1,6 @@
 # Cuttlefish: games, bound looks, and other mods
 
-Status: proposal, 2026-12-22. Nothing here is built. A reply to the "context-aware profiles" brief: what we have, what
+Status: stages 1 and 2 built, 2026-12-23 (user: "continue with stage 1 and 2"). The rest is a proposal. A reply to the "context-aware profiles" brief: what we have, what
 is missing, where the brief's design is more than we need, and a plan in stages.
 
 ## What we already have
@@ -58,10 +58,15 @@ context: id "tennacle:bridge_duel", name "Bridge Duel", era "1.8" | "1.7" | "mod
 
 - `era` is a hint for looks only. It never turns a rule on: the rules in the same want do that. `custom` means "no
   look hint".
-- Polyp: a profile field `compat.context`, set per game in Tennacle's presets. Tennacle sets the lobby too
-  (`tennacle:lobby`, era from the player's join version or `custom`).
-- Old mods skip the block, so the protocol version goes up by one, with the old reader kept.
+- Polyp never decides what a game is: the app labels its profiles with `CompatConfig.modContext` (`ModContext`: id,
+  name, era), and Polyp sends the label with each want. Tennacle labels each mode in `Matches.mechanics`, era from the
+  preset (`Preset.era()`), and its global profile `lobby` with era `custom`.
+- Protocol 3. The context follows the choices only for a mod that said 3 or more; an older reader stops before it.
 - The mod shows it: `/cf` prints the game, the F3 rules entry heads with it.
+- Listing (user, 2026-12-23: "list on first join"): `ClientMods.profiles(...)` gives `ModProfile`s (name, era,
+  settings over the era's) on `<ns>:profiles`, sent before the want and again only when they change. Cuttlefish shows
+  them on the first visit to a server, then on Profiles and in Games. Tennacle lists "Tennacle 1.8" and "Tennacle
+  Modern", plain eras until it has looks of its own.
 
 ### 2. Bindings: which of the player's profiles a game uses
 
@@ -70,27 +75,25 @@ bound to it. Kept in `config/cuttlefish-bindings.properties`:
 
 ```
 era.1.8=saved:My 1.8
-era.modern=era:modern
-server.mc.hypixel.net=saved:My 1.8
-context.tennacle.net/tennacle:axe_duel=saved:Axe
+mc.tennacle.net/era.1.8=server:Tennacle 1.8
+mc.tennacle.net/game.axe_duel=saved:Axe
 ```
 
 Which one wins, most specific first:
 
-1. A pin: the player picked a profile by hand this session ("keep this until I leave").
-2. The game: `context.<server>/<id>`.
-3. The server: `server.<address>`.
-4. The game's era: `era.<hint>`.
-5. Nothing bound: the looks stay as they are.
+1. A pin: the player picked a profile by hand this visit (Use, Back to mine, Keep, a server's offer).
+2. The game: `<server>/game.<id>`.
+3. The era on this server: `<server>/era.<hint>`.
+4. The era everywhere: `era.<hint>`.
+5. Nothing bound, or a binding to a profile that is gone: the player's own looks.
 
 - A bound profile is used the way a server's loan is: as a session base. The file keeps the player's own looks and base.
   On leave, or when no binding applies, theirs come back. This reuses `Setting.borrow` / `giveBack`, generalized from "a
   server lent this" to "a binding chose this", with the source kept for display.
 - **No unsaved changes.** Profiles save themselves (user, 2026-12-22), so a switch never loses anything. An edit while a
   bound preset is in use copies it to the player's own, and the binding follows the copy.
-- Nothing is bound at first, so nothing switches until the player says so. Home (UI phase 3) gets two slots, "1.8 games"
-  and "Modern games", each a profile picker, and asks once on the first game with an era: "Use your 1.8 look in 1.8
-  games?"
+- Nothing is bound at first, so nothing switches until the player says so. Profiles' "Games..." opens the bindings: per
+  era everywhere, per era on this server, and this game. A server's own profiles can be bound only on that server.
 
 ### 3. Why a value is what it is
 

@@ -32,6 +32,8 @@ public final class ClientMods {
     private final List<Function<Player, Map<Capability, List<String>>>> order = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Map<Capability, Map<String, Double>>>> values = new CopyOnWriteArrayList<>();
     private final List<Function<Player, Map<Capability, Map<String, List<Double>>>>> choices = new CopyOnWriteArrayList<>();
+    private final List<Function<Player, ModContext>> context = new CopyOnWriteArrayList<>();
+    private final List<Function<Player, List<ModProfile>>> profiles = new CopyOnWriteArrayList<>();
     private final List<BiPredicate<Player, Capability>> required = new CopyOnWriteArrayList<>();
     private final List<Predicate<Player>> debug = new CopyOnWriteArrayList<>();
 
@@ -71,6 +73,11 @@ public final class ClientMods {
 
     /** A source of values a player may pick among for a capability's key; a later one wins a key both offer. */
     public void choices(@NotNull Function<Player, Map<Capability, Map<String, List<Double>>>> source) { choices.add(source); }
+
+    /** The last source that answers non-null wins. */
+    public void context(@NotNull Function<Player, ModContext> source) { context.add(source); }
+
+    public void profiles(@NotNull Function<Player, List<ModProfile>> source) { profiles.add(source); }
 
     /** A source of what a player may not turn off in their mod, by any source. */
     public void required(@NotNull BiPredicate<Player, Capability> source) { required.add(source); }
@@ -137,6 +144,16 @@ public final class ClientMods {
         for (var source : values) source.apply(player).forEach((c, set) -> numbers.computeIfAbsent(c, k -> new TreeMap<>()).putAll(set));
         Map<Capability, Map<String, List<Double>>> offered = new HashMap<>();
         for (var source : choices) source.apply(player).forEach((c, set) -> offered.computeIfAbsent(c, k -> new TreeMap<>()).putAll(set));
+        ModContext in = null;
+        for (var source : context) {
+            ModContext answer = source.apply(player);
+            if (answer != null) in = answer;
+        }
+        ModContext game = in;
+        List<ModProfile> listed = new ArrayList<>();
+        for (var source : profiles) listed.addAll(source.apply(player));
+        // before the want, so the mod can bind the context to one of them
+        if (!listed.isEmpty()) for (ModSession session : state.sessions()) session.listProfiles(player, listed);
         sends.forEach((session, on) -> {
             Map<Capability, Map<String, Double>> send = new HashMap<>();
             Map<Capability, Map<String, List<Double>>> open = new HashMap<>();
@@ -144,7 +161,7 @@ public final class ClientMods {
                 send.put(c, numbers.getOrDefault(c, Map.of()));
                 if (offered.containsKey(c)) open.put(c, offered.get(c));
             }
-            session.send(player, send, on.stream().filter(c -> requires(player, c)).collect(Collectors.toSet()), open);
+            session.send(player, send, on.stream().filter(c -> requires(player, c)).collect(Collectors.toSet()), open, game);
             if (narrate) say(player, session.mod().id() + " " + session.version() + ": sent " + on.size() + ": "
                     + on.stream().map(Capability::id).sorted().collect(Collectors.joining(", ")));
         });
