@@ -98,9 +98,12 @@ Which one wins, most specific first:
 - **No unsaved changes.** Profiles save themselves (user, 2026-12-22), so a switch never loses anything. An edit while a
   bound preset is in use copies it to the player's own, and the binding follows the copy.
 - Nothing is bound at first, so nothing switches until the player says so. Profiles' "Games..." (or `/cf games`) shows
-  a "Server's picks" switch when the server lists profiles, one row per era, and in any game one for that game; a row
-  opens a list of profiles. An era row lists only the server's profiles of that era. Picking a server's own profile
-  keeps it for that server; anything else is the era's pick everywhere.
+  a "Server Choices" switch when the server lists profiles, one row per era, and one per game the server lists, the
+  current game too if the list misses it; a row opens a list of profiles. An era row lists only the server's profiles of
+  that era. Picking a server's own profile keeps it for that server; anything else is the era's pick everywhere.
+- The server lists its games on join (`:games`, protocol 4) and the mod keeps the last list per server, so a game can be
+  bound before it is played. Opened from the title screen, the screen lists every remembered server's games under the
+  server's name.
 
 ### 3. Why a value is what it is
 
