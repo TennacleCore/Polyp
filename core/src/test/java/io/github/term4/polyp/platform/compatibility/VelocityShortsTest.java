@@ -9,7 +9,9 @@ import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.testsupport.TestMods;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
 import net.minestom.server.property.ServerProperties;
+import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
+import net.minestom.server.entity.EntityType;
 import net.minestom.server.network.ConnectionState;
 import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.network.packet.server.CachedPacket;
@@ -17,6 +19,7 @@ import net.minestom.server.network.packet.server.common.PluginMessagePacket;
 import net.minestom.server.network.packet.server.play.EntityHeadLookPacket;
 import net.minestom.server.network.packet.server.play.EntityImpulsePacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
+import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
 import net.minestom.server.network.player.GameProfile;
 import org.junit.jupiter.api.Test;
 
@@ -94,6 +97,19 @@ class VelocityShortsTest extends HeadlessServerTest {
         assertTrue(conn.sent.isEmpty(), "held");
         p.packetDelay(null);
         assertShorts(onlyShorts(conn), p.getEntityId());
+    }
+
+    @Test
+    void spawnFollowedByShorts() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = modPlayer(conn, true, true, new TestMods.Session[1]);
+        conn.sent.clear();
+        p.sendPacket(new SpawnEntityPacket(4242, UUID.randomUUID(), EntityType.SNOWBALL, Pos.ZERO, 0f, 0, VELOCITY_BT));
+        p.sendPacket(new SpawnEntityPacket(4343, UUID.randomUUID(), EntityType.ARMOR_STAND, Pos.ZERO, 0f, 0, Vec.ZERO));
+        assertEquals(3, conn.sent.size());
+        assertTrue(conn.sent.getFirst() instanceof SpawnEntityPacket, "the spawn stays vanilla");
+        assertShorts((PluginMessagePacket) conn.sent.get(1), 4242);
+        assertTrue(conn.sent.getLast() instanceof SpawnEntityPacket, "a still spawn needs nothing after it");
     }
 
     @Test

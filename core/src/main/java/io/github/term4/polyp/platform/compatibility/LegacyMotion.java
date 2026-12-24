@@ -11,7 +11,9 @@ import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.common.PluginMessagePacket;
 import net.minestom.server.network.packet.server.play.EntityImpulsePacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
+import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.ByteBuffer;
 
@@ -37,6 +39,15 @@ public final class LegacyMotion {
             case EntityImpulsePacket impulse when push != null && impulse.entityId() == player.getEntityId() -> push(push, impulse.impulse());
             case null, default -> packet;
         };
+    }
+
+    /** The exact velocity a spawn just sent should carry, as the mod's shorts, or null when the spawn's own will do. */
+    public static @Nullable SendablePacket afterSpawn(@NotNull PolypPlayer player, @NotNull SendablePacket packet) {
+        String shorts = player.compat().velocityShortsChannel();
+        if (shorts == null) return null;
+        if (!(SendablePacket.extractServerPacket(ConnectionState.PLAY, packet) instanceof SpawnEntityPacket spawn)
+                || spawn.velocity().isZero()) return null;
+        return velocity(shorts, new EntityVelocityPacket(spawn.entityId(), spawn.velocity()));
     }
 
     private static PluginMessagePacket push(String channel, Vec push) {

@@ -448,6 +448,8 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         if (p instanceof JoinGamePacket) p = LegacyTabGridFix.rewrite(p, tabSlots());
         UseItemInterruptFix.onOutgoing(this, p); // a slot rewrite under the using hand ends the use, as vanilla does
         if (!HitHold.capture(this, p)) super.sendPacket(LegacyMotion.swap(this, p));
+        SendablePacket exact = LegacyMotion.afterSpawn(this, p);
+        if (exact != null && !HitHold.capture(this, exact)) super.sendPacket(exact);
         EffectResyncFix.afterSpawn(this, p); // a spawn owes this viewer the effects that entity already carries
         // a respawn or join carries the real game mode; the spoof follows it
         if ((p instanceof RespawnPacket || p instanceof JoinGamePacket) && SpectatorHud.hidden(this)) {
