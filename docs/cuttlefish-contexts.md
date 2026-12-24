@@ -107,12 +107,15 @@ Which one wins, most specific first:
 
 ### 3. Why a value is what it is
 
-One method per side, `Source explain(Setting)` and `Source explain(Rule)`:
+`Why.look(Setting)` and `Why.rule(Rule)`, null where the player's own profile or pick decides:
 
-- Looks: `bound profile "My 1.8" (game: Bridge Duel)`, `your change, not saved`, `this server (Server)`, `a server's loan`.
-- Rules: `this server`, `required by Bridge Duel`, `your pick`, `you refuse server rules (held until the game ends)`.
+- Looks: "From Custom 1.8 while playing Bridge", "From 1.8 while on this server", "From the profile this server sent".
+- Rules: "Set by this server", "Required in Bridge", "Required in Bridge, so it stays on until the game ends",
+  "Off because Allow Server Rules is off" (or Allow Server Looks, for a visual rule).
 
-Customize shows it on hover where the row has a source other than the base; `/cf why <id>` prints it.
+Customize and the rules page show it in gray under the row's hint; `/cf why <id>` prints the value with it, or where
+nothing else decides, "From <profile>", "Changed from <profile>", "Your choice" or "Not used on this server". An id that is
+both a look and a rule explains the rule while the look is left on "Server".
 
 ### 4. One owner per feature on the client
 
