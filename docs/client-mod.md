@@ -94,8 +94,9 @@ equip animation on item use.
 - `:profiles`, server to client, protocol 3 and up, before the want and again when it changes: `VarInt` count, then
   each profile's `String` name, era, and `VarInt` count of `(String id, String value)` over the era's. `ClientMods.profiles`.
 - `:games`, server to client, protocol 4 and up, before the want and again when it changes: `VarInt` count, then each
-  game the player could be put in, as the want's context: `String` id, name, era and listed profile (`""` for none). The
-  mod keeps them per server so the player can bind looks to a game before playing it. `ClientMods.games`.
+  game the player could be put in, as the want's context: `String` id, name, era and listed profile (`""` for none), then
+  the family it is a mode of as `String` id and name (`""` for none): Bed Wars over Solo and Doubles. The mod keeps them
+  per server so the player can bind looks to a game, or to a whole family, before playing it. `ClientMods.games`.
 
 A choice is the player's within what the server offers: the mod keeps a pick per server and falls back to the first value
 when the server stops offering it. Tennacle offers 1.8 or 1.7 for `legacy_sneak_height`'s `ease`.

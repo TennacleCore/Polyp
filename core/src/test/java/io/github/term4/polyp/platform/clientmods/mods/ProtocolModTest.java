@@ -392,11 +392,11 @@ class ProtocolModTest extends HeadlessServerTest {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);
         Polyp.getInstance().clientMods().games(who -> who == p ? List.of(new ModContext("bridge", "Bridge", ModContext.Era.LEGACY_18),
-                new ModContext("cts", "Combat Test", ModContext.Era.CUSTOM, "CTS")) : List.of());
+                new ModContext("bw_solo", "Bed Wars Solo", ModContext.Era.LEGACY_18, null, new ModContext.Family("bed_wars", "Bed Wars"))) : List.of());
         message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
         assertArrayEquals(bytes(buf -> {
             buf.write(NetworkBuffer.VAR_INT, 2);
-            for (String field : List.of("bridge", "Bridge", "1.8", "", "cts", "Combat Test", "custom", "CTS")) buf.write(NetworkBuffer.STRING, field);
+            for (String field : List.of("bridge", "Bridge", "1.8", "", "", "", "bw_solo", "Bed Wars Solo", "1.8", "", "bed_wars", "Bed Wars")) buf.write(NetworkBuffer.STRING, field);
         }), games(conn).getLast().data());
         Polyp.getInstance().clientMods().apply(p);
         assertEquals(1, games(conn).size(), "an unchanged list isn't sent again");

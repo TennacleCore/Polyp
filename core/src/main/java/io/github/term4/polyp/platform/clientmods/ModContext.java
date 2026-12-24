@@ -8,10 +8,15 @@ import org.jetbrains.annotations.Nullable;
  * a rule on.
  *
  * @param profile the name of one of the app's listed {@link ModProfile}s that fits this game, or null
+ * @param family  the game this is a mode of ({@code Bed Wars} over Solo and Doubles), or null; sent only in the games list
  */
-public record ModContext(@NotNull String id, @NotNull String name, @NotNull Era era, @Nullable String profile) {
+public record ModContext(@NotNull String id, @NotNull String name, @NotNull Era era, @Nullable String profile, @Nullable Family family) {
 
-    public ModContext(@NotNull String id, @NotNull String name, @NotNull Era era) { this(id, name, era, null); }
+    public ModContext(@NotNull String id, @NotNull String name, @NotNull Era era) { this(id, name, era, null, null); }
+
+    public ModContext(@NotNull String id, @NotNull String name, @NotNull Era era, @Nullable String profile) { this(id, name, era, profile, null); }
+
+    public record Family(@NotNull String id, @NotNull String name) {}
 
     /** A hint for looks only. */
     public enum Era {

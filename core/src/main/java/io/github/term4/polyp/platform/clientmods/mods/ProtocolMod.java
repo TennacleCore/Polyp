@@ -254,6 +254,8 @@ public final class ProtocolMod implements ClientMod {
                 buf.write(NetworkBuffer.STRING, game.name());
                 buf.write(NetworkBuffer.STRING, game.era().wire());
                 buf.write(NetworkBuffer.STRING, game.profile() == null ? "" : game.profile());
+                buf.write(NetworkBuffer.STRING, game.family() == null ? "" : game.family().id());
+                buf.write(NetworkBuffer.STRING, game.family() == null ? "" : game.family().name());
             }
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
