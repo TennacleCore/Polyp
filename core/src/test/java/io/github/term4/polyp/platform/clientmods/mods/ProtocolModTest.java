@@ -388,6 +388,37 @@ class ProtocolModTest extends HeadlessServerTest {
     }
 
     @Test
+    void gamesListed() {
+        var conn = new CapturingConnection();
+        PolypPlayer p = player(conn);
+        Polyp.getInstance().clientMods().games(who -> who == p ? List.of(new ModContext("bridge", "Bridge", ModContext.Era.LEGACY_18),
+                new ModContext("cts", "Combat Test", ModContext.Era.CUSTOM, "CTS")) : List.of());
+        message(p, CUTTLEFISH.hello(), hello(Capability.SPRINT_SNEAK));
+        assertArrayEquals(bytes(buf -> {
+            buf.write(NetworkBuffer.VAR_INT, 2);
+            for (String field : List.of("bridge", "Bridge", "1.8", "", "cts", "Combat Test", "custom", "CTS")) buf.write(NetworkBuffer.STRING, field);
+        }), games(conn).getLast().data());
+        Polyp.getInstance().clientMods().apply(p);
+        assertEquals(1, games(conn).size(), "an unchanged list isn't sent again");
+
+        var old = new CapturingConnection();
+        PolypPlayer before = player(old);
+        Polyp.getInstance().clientMods().games(who -> who == before ? List.of(new ModContext("bridge", "Bridge", ModContext.Era.LEGACY_18)) : List.of());
+        message(before, CUTTLEFISH.hello(), bytes(buf -> {
+            buf.write(NetworkBuffer.STRING, "0.9.0");
+            buf.write(NetworkBuffer.VAR_INT, ProtocolMod.CONTEXTS);
+            buf.write(NetworkBuffer.STRING.list(), List.of("sprint_sneak"));
+            buf.write(NetworkBuffer.VAR_INT, 0);
+        }));
+        assertTrue(games(old).isEmpty(), "a mod from before has no games channel");
+    }
+
+    private static List<PluginMessagePacket> games(CapturingConnection conn) {
+        return conn.sent.stream().filter(PluginMessagePacket.class::isInstance).map(PluginMessagePacket.class::cast)
+                .filter(m -> CUTTLEFISH.games().equals(m.channel())).toList();
+    }
+
+    @Test
     void oldModGetsNoContext() {
         var conn = new CapturingConnection();
         PolypPlayer p = player(conn);

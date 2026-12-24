@@ -27,11 +27,13 @@ import java.util.regex.Pattern;
 public final class ProtocolMod implements ClientMod {
 
     public static final String CUTTLEFISH = "cuttlefish";
-    public static final int PROTOCOL = 3;
+    public static final int PROTOCOL = 4;
     /** The first that takes {@link #profile()}. */
     public static final int PROFILES = 2;
     /** The first that reads a want's context and takes {@link #profiles()}. */
     public static final int CONTEXTS = 3;
+    /** The first that takes {@link #games()}. */
+    public static final int GAMES = 4;
     private static final Pattern NAMESPACE = Pattern.compile("[a-z0-9_.-]+");
 
     private final String namespace;
@@ -41,6 +43,7 @@ public final class ProtocolMod implements ClientMod {
     private final String ack;
     private final String profile;
     private final String profiles;
+    private final String games;
 
     public ProtocolMod(@NotNull String namespace, int priority) { this(namespace, c -> priority); }
 
@@ -53,6 +56,7 @@ public final class ProtocolMod implements ClientMod {
         this.ack = namespace + ":ack";
         this.profile = namespace + ":profile";
         this.profiles = namespace + ":profiles";
+        this.games = namespace + ":games";
     }
 
     /** Ours: above Animatium's 0 for any capability both offer. */
@@ -77,6 +81,9 @@ public final class ProtocolMod implements ClientMod {
 
     /** {@code VarInt} count, then each {@code String} name, era, and {@code (String id, String value)} settings over the era's. */
     public @NotNull String profiles() { return profiles; }
+
+    /** {@code VarInt} count, then each game's {@code String} id, name, era and listed profile ({@code ""} for none). */
+    public @NotNull String games() { return games; }
 
     @Override public @NotNull String id() { return namespace; }
 
@@ -121,6 +128,7 @@ public final class ProtocolMod implements ClientMod {
         private volatile boolean refuses;
         private volatile Map<Capability, Map<String, Double>> running = Map.of();
         private List<ModProfile> listed = List.of();
+        private List<ModContext> known = List.of();
 
         Session(ProtocolMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside, boolean refuses) {
             this.mod = mod;
@@ -231,6 +239,25 @@ public final class ProtocolMod implements ClientMod {
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
             player.sendPluginMessage(mod.profiles, out);
+            return true;
+        }
+
+        @Override
+        public synchronized boolean listGames(@NotNull Player player, @NotNull List<ModContext> games) {
+            if (protocol < GAMES) return false;
+            if (games.equals(known)) return true;
+            known = List.copyOf(games);
+            NetworkBuffer buf = NetworkBuffer.resizableBuffer(64, MinecraftServer.process());
+            buf.write(NetworkBuffer.VAR_INT, games.size());
+            for (ModContext game : games) {
+                buf.write(NetworkBuffer.STRING, game.id());
+                buf.write(NetworkBuffer.STRING, game.name());
+                buf.write(NetworkBuffer.STRING, game.era().wire());
+                buf.write(NetworkBuffer.STRING, game.profile() == null ? "" : game.profile());
+            }
+            byte[] out = new byte[(int) buf.writeIndex()];
+            buf.copyTo(0, out, 0, out.length);
+            player.sendPluginMessage(mod.games, out);
             return true;
         }
 

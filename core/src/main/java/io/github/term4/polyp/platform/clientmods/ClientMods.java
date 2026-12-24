@@ -34,6 +34,7 @@ public final class ClientMods {
     private final List<Function<Player, Map<Capability, Map<String, List<Double>>>>> choices = new CopyOnWriteArrayList<>();
     private final List<Function<Player, ModContext>> context = new CopyOnWriteArrayList<>();
     private final List<Function<Player, List<ModProfile>>> profiles = new CopyOnWriteArrayList<>();
+    private final List<Function<Player, List<ModContext>>> games = new CopyOnWriteArrayList<>();
     private final List<BiPredicate<Player, Capability>> required = new CopyOnWriteArrayList<>();
     private final List<Predicate<Player>> debug = new CopyOnWriteArrayList<>();
 
@@ -78,6 +79,9 @@ public final class ClientMods {
     public void context(@NotNull Function<Player, ModContext> source) { context.add(source); }
 
     public void profiles(@NotNull Function<Player, List<ModProfile>> source) { profiles.add(source); }
+
+    /** Every game the player could be put in, for a mod to bind looks to before it is ever played. */
+    public void games(@NotNull Function<Player, List<ModContext>> source) { games.add(source); }
 
     /** A source of what a player may not turn off in their mod, by any source. */
     public void required(@NotNull BiPredicate<Player, Capability> source) { required.add(source); }
@@ -154,6 +158,9 @@ public final class ClientMods {
         for (var source : profiles) listed.addAll(source.apply(player));
         // before the want, so the mod can bind the context to one of them
         if (!listed.isEmpty()) for (ModSession session : state.sessions()) session.listProfiles(player, listed);
+        List<ModContext> known = new ArrayList<>();
+        for (var source : games) known.addAll(source.apply(player));
+        if (!known.isEmpty()) for (ModSession session : state.sessions()) session.listGames(player, known);
         sends.forEach((session, on) -> {
             Map<Capability, Map<String, Double>> send = new HashMap<>();
             Map<Capability, Map<String, List<Double>>> open = new HashMap<>();

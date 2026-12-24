@@ -74,7 +74,7 @@ equip animation on item use.
 `ProtocolMod` speaks it under any namespace; ours is `cuttlefish`. Plugin channels; the server announces
 `<namespace>:hello` and `:ack` in `minecraft:register` on first spawn, so Fabric's `canSend` lets the client send.
 
-- `:hello`, client to server, on play join: `String` mod version, `VarInt` protocol (1), `List<String>`
+- `:hello`, client to server, on play join: `String` mod version, `VarInt` protocol (4), `List<String>`
   capability ids it offers, `VarInt` count then `(String id, String version)` of other mods installed beside it.
   Unknown ids are skipped, so a newer mod still talks to an older server. Last a `Boolean`, true when the player refuses
   server rules; a hello that ends before it does not refuse.
@@ -91,6 +91,11 @@ equip animation on item use.
 - `:profile`, server to client, protocol 2 and up: a `String` name, then `VarInt` count of `(String id, String value)` of
   the mod's own settings. The player uses them for the visit, saves them, or declines; nothing comes back.
   `ClientMods.offerProfile`.
+- `:profiles`, server to client, protocol 3 and up, before the want and again when it changes: `VarInt` count, then
+  each profile's `String` name, era, and `VarInt` count of `(String id, String value)` over the era's. `ClientMods.profiles`.
+- `:games`, server to client, protocol 4 and up, before the want and again when it changes: `VarInt` count, then each
+  game the player could be put in, as the want's context: `String` id, name, era and listed profile (`""` for none). The
+  mod keeps them per server so the player can bind looks to a game before playing it. `ClientMods.games`.
 
 A choice is the player's within what the server offers: the mod keeps a pick per server and falls back to the first value
 when the server stops offering it. Tennacle offers 1.8 or 1.7 for `legacy_sneak_height`'s `ease`.
@@ -106,8 +111,9 @@ out is the server's to do.
 A wire capability's data goes out on `<namespace>:<capability id>` (`ModSession.channel`), server to client.
 
 - `:velocity_shorts`: `VarInt` entity id and three `Short`s in 1.8 units, sent in place of a `SET_ENTITY_MOTION` once
-  the capability is acked. The mod applies it as vanilla's `handleSetEntityMotion` does (`lerpMotion`, shorts / 8000),
-  in its handler and never later: the client runs custom payloads through the same packet queue as vanilla packets
+  the capability is acked, and after a spawn that carries motion. Cuttlefish builds the native packet from shorts / 8000
+  (its record holds doubles, so nothing rounds) and hands it to the client's own handler, so mods hooking that handler
+  see it, in its handler and never later: the client runs custom payloads through the same packet queue as vanilla packets
   (26.1 `ensureRunningOnSameThread`), so it lands when the vanilla packet would have. Each packet says its own format,
   so the mod reads both kinds at all times and there is no switchover.
 - `:explosion_push`: three `Float`s in blocks per tick, sent in place of an `ADD_ENTITY_MOTION` (26.4) for the player's
@@ -115,8 +121,8 @@ A wire capability's data goes out on `<namespace>:<capability id>` (`ModSession.
 
 The server swaps the packet where it leaves for the player's queue (`LegacyMotion.swap`, from
 `PolypPlayer.sendPacket` and the outbox), so it keeps the velocity's place, and delays judge it as `entity_velocity`.
-Grouped sends pass `sendPacket` too. Only Minestom's `showPlayer` writes straight to the connection: a player's spawn
-velocity stays vanilla.
+Grouped sends pass `sendPacket` too. A spawn with motion is followed by its shorts (`LegacyMotion.afterSpawn`). Only
+Minestom's `showPlayer` writes straight to the connection: a player's spawn velocity stays vanilla.
 
 The mod clears everything on disconnect, on a return to configuration and on a new Join Game: a proxy moves a player
 between servers without a disconnect.

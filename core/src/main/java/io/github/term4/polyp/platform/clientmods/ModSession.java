@@ -38,6 +38,9 @@ public interface ModSession {
     /** The app's profiles; a mod sends them again only when they change. False when this mod can't take them. */
     default boolean listProfiles(@NotNull Player player, @NotNull List<ModProfile> profiles) { return false; }
 
+    /** The app's games; a mod sends them again only when they change. False when this mod can't take them. */
+    default boolean listGames(@NotNull Player player, @NotNull List<ModContext> games) { return false; }
+
     /** The numbers the client last said it runs {@code capability} with, its picks included; null when it does not say. */
     default @Nullable Map<String, Double> running(@NotNull Capability capability) { return null; }
 
