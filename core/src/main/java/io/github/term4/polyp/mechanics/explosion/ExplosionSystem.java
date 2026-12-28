@@ -178,7 +178,7 @@ public final class ExplosionSystem implements MechanicsModule {
         }
         // 1.8 gates hugeexplosion on strength >= 2 (Explosion.doExplosionB), but the field is gone from the 1.21.2+
         // packet and ViaBackwards hardcodes 0 downgrading it, so the client can only ever self-pick the small one
-        if (power >= 2.0f) Fx.play(services, Fx.EXPLOSION_EMITTER, FxContext.at(world, center, source));
+        if (power >= 2.0f && blast.particle() == Particle.EXPLOSION) Fx.play(services, Fx.EXPLOSION_EMITTER, FxContext.at(world, center, source));
         // AFTER the damage pass, per vanilla (ServerExplosion.explode: select -> hurtEntities -> interactWithBlocks)
         if (resolved.blockBreaking() != null && !event.blocks().isEmpty()) {
             Runnable clear = () -> {

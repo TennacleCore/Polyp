@@ -58,8 +58,8 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     public final FieldValue<AttackContext, Boolean> legacySightGate;
     /** The 1.9+ attack charge ({@code AttackEvent.strength}) and {@code minimum_attack_charge}; off reads every hit full. */
     public final FieldValue<AttackContext, Boolean> charge;
-    /** 26.x spears: the stab action and a held {@code kinetic_weapon}, handed to the ruleset. */
-    public final FieldValue<AttackContext, Boolean> stabs;
+    /** 26.x weapon uses, handed to the ruleset: a spear's stab and held charge, a riptide trident's spin. */
+    public final FieldValue<AttackContext, Boolean> weaponUses;
 
     private AttackConfig(Builder b) {
         super(b.subConfig);
@@ -73,7 +73,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         deadHitTicks = b.deadHitTicks;
         legacySightGate = b.legacySightGate;
         charge = b.charge;
-        stabs = b.stabs;
+        weaponUses = b.weaponUses;
     }
 
     /** Merges this config over base. */
@@ -108,7 +108,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
             deadHitTicks = FieldValue.constant(PAPER_DEAD_HIT_TICKS);
             legacySightGate = FieldValue.constant(false);
             charge = FieldValue.constant(false);
-            stabs = FieldValue.constant(false);
+            weaponUses = FieldValue.constant(false);
         }
 
         Builder(AttackConfig c) {

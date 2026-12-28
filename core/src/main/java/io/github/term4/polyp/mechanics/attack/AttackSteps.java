@@ -47,10 +47,14 @@ public final class AttackSteps {
     }
 
     public static DamageOutcome damage(AttackEvent event, Services services, float itemBonus) {
+        return damage(event, services, itemBonus, null);
+    }
+
+    public static DamageOutcome damage(AttackEvent event, Services services, float itemBonus, @Nullable Float base) {
         DamageSystem dmg = services.damage();
         if (dmg == null || event.target() == null) return DamageOutcome.FRESH_DAMAGE;
         return dmg.apply(MeleeDamage.INSTANCE.snapshot(
-                event.attacker(), event.target(), event.critical(), event.item(), services, event.strength(), itemBonus));
+                event.attacker(), event.target(), event.critical(), event.item(), services, event.strength(), itemBonus, base));
     }
 
     /** The crit and enchantment sparkles, each on its own. */

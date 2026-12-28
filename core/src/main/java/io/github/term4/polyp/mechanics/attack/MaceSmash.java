@@ -5,6 +5,8 @@ import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
+import io.github.term4.polyp.mechanics.explosion.Blast;
+import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.mechanics.knockback.KnockbackSystem;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -28,6 +30,8 @@ public final class MaceSmash {
     private MaceSmash() {}
 
     public static final Key DENSITY = Key.key("minecraft:density");
+    public static final Key WIND_BURST = Key.key("minecraft:wind_burst");
+    private static final float WIND_BURST_RADIUS = 3.5F;
     private static final float FALL_THRESHOLD = 1.5F;
     private static final float HEAVY_FALL = 5.0F;
     private static final double RADIUS = 3.5;
@@ -65,7 +69,16 @@ public final class MaceSmash {
         Pos feet = victim.getPosition();
         Fx.play(services, Fx.MACE_DUST, FxContext.at(MechanicsWorld.of(victim), feet.sub(0, 0.2, 0), attacker));
         shove(attacker, victim, fall, services, knockback);
+        windBurst(attacker, services);
         FallDamage.resetFallDistance(attacker);
+    }
+
+    // a post_attack explode at the attacker, sourceless so it throws them too
+    private static void windBurst(LivingEntity attacker, Services services) {
+        int level = Enchants.level(attacker.getItemInMainHand(), WIND_BURST);
+        ExplosionSystem explosion = services.explosion();
+        if (level <= 0 || explosion == null || attacker instanceof Player p && p.isFlying()) return;
+        explosion.explode(MechanicsWorld.of(attacker), attacker.getPosition(), WIND_BURST_RADIUS, null, null, Blast.windBurst(level));
     }
 
     private static void shove(LivingEntity attacker, Entity victim, float fall, Services services, @Nullable KnockbackSystem knockback) {

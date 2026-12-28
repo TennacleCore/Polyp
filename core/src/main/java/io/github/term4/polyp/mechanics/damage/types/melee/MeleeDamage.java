@@ -50,6 +50,12 @@ public final class MeleeDamage extends DamageType {
     /** {@code itemBonus}: the item's own {@code getAttackDamageBonus} (a mace smash), after the charge, before the crit. */
     public DamageSnapshot snapshot(Entity attacker, Entity target, boolean critical, @Nullable ItemStack item,
                                    Services services, float strength, float itemBonus) {
+        return snapshot(attacker, target, critical, item, services, strength, itemBonus, null);
+    }
+
+    /** {@code base}: in place of the attack damage attribute, as a riptide spin's 8. */
+    public DamageSnapshot snapshot(Entity attacker, Entity target, boolean critical, @Nullable ItemStack item,
+                                   Services services, float strength, float itemBonus, @Nullable Float base) {
         DamageSnapshot prelim = DamageSnapshot.of(target, this).withSource(attacker).withItem(item);
         // victim-scoped chain so per-profile melee tables resolve
         DamageSystem dmg = services != null ? services.damage() : null;
@@ -63,7 +69,8 @@ public final class MeleeDamage extends DamageType {
         AttributeContext actx = (attrs != null && attacker instanceof LivingEntity le)
                 ? attrs.context(le, item != null ? item : le.getItemInMainHand()).with(CombatFacts.TARGET, target)
                 : null;
-        if (actx != null) amount = (float) actx.value(Attribute.ATTACK_DAMAGE, amount);
+        if (base != null) amount = base;
+        else if (actx != null) amount = (float) actx.value(Attribute.ATTACK_DAMAGE, amount);
         amount *= 0.2F + strength * strength * 0.8F;
         amount += itemBonus;
 

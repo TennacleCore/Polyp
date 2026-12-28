@@ -1,5 +1,7 @@
 package io.github.term4.polyp.mechanics.attack;
 
+import net.minestom.server.item.Material;
+import net.minestom.server.event.item.PlayerCancelItemUseEvent;
 import io.github.term4.polyp.util.tick.TickPhase;
 import net.minestom.server.entity.Player;
 import net.minestom.server.component.DataComponents;
@@ -72,9 +74,15 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
             }
         });
         node.addListener(PlayerUseItemEvent.class, e -> {
-            if (!e.getItemStack().has(DataComponents.KINETIC_WEAPON)) return;
+            boolean kinetic = e.getItemStack().has(DataComponents.KINETIC_WEAPON);
+            if (!kinetic && e.getItemStack().material() != Material.TRIDENT) return;
             AttackEvent.AttackRule rule = spearRule(e.getPlayer());
-            if (rule != null) rule.startKinetic(e);
+            if (rule == null) return;
+            if (kinetic) rule.startKinetic(e);
+            else Riptide.onUse(e);
+        });
+        node.addListener(PlayerCancelItemUseEvent.class, e -> {
+            if (e.getItemStack().material() == Material.TRIDENT && spearRule(e.getPlayer()) != null) Riptide.onRelease(e, services);
         });
         Corpses.install();
         if (KINETIC_HOOK.compareAndSet(false, true)) {
@@ -82,7 +90,9 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
                 AttackSystem live = polyp.module(AttackSystem.class);
                 if (live == null) return;
                 for (Player p : ctx.world().players()) {
-                    if (!ctx.owns(p) || !p.isUsingItem() || p.getItemUseHand() == null) continue;
+                    if (!ctx.owns(p)) continue;
+                    if (Riptide.spinning(p)) Riptide.tick(p, live);
+                    if (!p.isUsingItem() || p.getItemUseHand() == null) continue;
                     if (!p.getItemInHand(p.getItemUseHand()).has(DataComponents.KINETIC_WEAPON)) continue;
                     AttackEvent.AttackRule rule = live.spearRule(p);
                     if (rule != null) rule.kineticTick(p);
@@ -93,14 +103,14 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
 
     private static final java.util.concurrent.atomic.AtomicBoolean KINETIC_HOOK = new java.util.concurrent.atomic.AtomicBoolean();
 
-    /** The attacker's ruleset when its scope turns {@code stabs} on. */
+    /** The attacker's ruleset when its scope turns {@code weaponUses} on. */
     private AttackEvent.@Nullable AttackRule spearRule(Player player) {
         AttackConfig scoped = profiles.resolve(player, MechanicsKeys.ATTACK);
         AttackConfig effective = scoped != null ? scoped : config;
         if (effective == null) return null;
         AttackSnapshot snap = new AttackSnapshot(player, null, effective);
         var resolved = AttackConfigResolver.resolve(effective, AttackConfigResolver.AttackContext.of(snap, services));
-        if (!resolved.enabled() || !resolved.stabs() || resolved.ruleset() == null) return null;
+        if (!resolved.enabled() || !resolved.weaponUses() || resolved.ruleset() == null) return null;
         return resolved.ruleset().create(services);
     }
 

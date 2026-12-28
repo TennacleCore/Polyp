@@ -62,6 +62,8 @@ public final class Fx {
     public static final Key MACE_DUST = Key.key("polyp:mace_dust");
     /** A spear's own component sound, as a SoundEvent detail, at the attacker. */
     public static final Key SPEAR_SOUND = Key.key("polyp:spear_sound");
+    /** A riptide launch, as a SoundEvent detail, at the thrower. */
+    public static final Key RIPTIDE = Key.key("polyp:riptide");
     /** Health a melee hit took, as a Float detail, at the victim's mid-height. */
     public static final Key ATTACK_HEARTS = Key.key("polyp:attack_hearts");
     /** Food chewed this tick - on the vanilla eating cadence (every 4 ticks). */
@@ -293,6 +295,10 @@ public final class Fx {
                     if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
                 })
                 .register(SPEAR_SOUND, ctx -> {
+                    SoundEvent sound = ctx.detail(SoundEvent.class);
+                    if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
+                })
+                .register(RIPTIDE, ctx -> {
                     SoundEvent sound = ctx.detail(SoundEvent.class);
                     if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
                 })

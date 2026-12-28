@@ -40,7 +40,7 @@ public final class AttackConfigResolver {
                 FieldValue.resolve(cfg.deadHitTicks, ctx),
                 FieldValue.resolve(cfg.legacySightGate, ctx, false),
                 FieldValue.resolve(cfg.charge, ctx, false),
-                FieldValue.resolve(cfg.stabs, ctx, false)
+                FieldValue.resolve(cfg.weaponUses, ctx, false)
         );
     }
 
@@ -54,7 +54,7 @@ public final class AttackConfigResolver {
             @Nullable Integer deadHitTicks,
             boolean legacySightGate,
             boolean charge,
-            boolean stabs
+            boolean weaponUses
     ) {
         public static ResolvedAttackConfig defaults() {
             return new ResolvedAttackConfig(

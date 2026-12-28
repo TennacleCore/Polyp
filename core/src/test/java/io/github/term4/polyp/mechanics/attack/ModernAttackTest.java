@@ -38,6 +38,7 @@ class ModernAttackTest extends HeadlessServerTest {
     @BeforeAll
     static void installAttack() {
         AttackSystem.install(polyp);
+        io.github.term4.polyp.mechanics.explosion.ExplosionSystem.install(polyp);
         MinecraftServer.getGlobalEventHandler().addListener(AttackEvent.class, e -> {
             e.critical();
             SEEN.set(e);
@@ -220,6 +221,72 @@ class ModernAttackTest extends HeadlessServerTest {
             assertEquals(100f - 8f * 0.984f, target.getHealth(), 1e-3);
             io.github.term4.polyp.presets.vanilla.Attack.ruleset().create(services).kineticTick(attacker.player);
             assertEquals(100f - 8f * 0.984f, target.getHealth(), 1e-3, "contact cooldown");
+        } finally {
+            attacker.player.remove();
+            target.remove();
+        }
+    }
+    @Test
+    void riptideSpinHitsWhatItTouches() {
+        Instance inst = flatInstance(Vanilla.profile());
+        for (int x = 6; x <= 11; x++) for (int z = 6; z <= 11; z++) inst.setBlock(x, 64, z, net.minestom.server.instance.block.Block.WATER);
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaRiptide");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 9.0)).join();
+        target.setHealth(20f);
+        ItemStack trident = ItemStack.of(Material.TRIDENT).with(net.minestom.server.component.DataComponents.ENCHANTMENTS,
+                new net.minestom.server.item.component.EnchantmentList(net.minestom.server.item.enchant.Enchantment.RIPTIDE, 3));
+        try {
+            attacker.player.setItemInMainHand(trident);
+            var release = new net.minestom.server.event.item.PlayerCancelItemUseEvent(attacker.player,
+                    net.minestom.server.entity.PlayerHand.MAIN, trident, 15);
+            net.minestom.server.event.EventDispatcher.call(release);
+            assertTrue(release.isRiptideSpinAttack());
+            assertTrue(Riptide.spinning(attacker.player));
+            Riptide.tick(attacker.player, polyp.module(AttackSystem.class));
+            assertTrue(target.getHealth() < 20f);
+            assertFalse(Riptide.spinning(attacker.player));
+        } finally {
+            attacker.player.remove();
+            target.remove();
+        }
+    }
+
+    @Test
+    void riptideNeedsWater() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaDry");
+        ItemStack trident = ItemStack.of(Material.TRIDENT).with(net.minestom.server.component.DataComponents.ENCHANTMENTS,
+                new net.minestom.server.item.component.EnchantmentList(net.minestom.server.item.enchant.Enchantment.RIPTIDE, 1));
+        try {
+            attacker.player.setItemInMainHand(trident);
+            var use = new net.minestom.server.event.player.PlayerUseItemEvent(attacker.player,
+                    net.minestom.server.entity.PlayerHand.MAIN, trident, 0);
+            net.minestom.server.event.EventDispatcher.call(use);
+            assertTrue(use.isCancelled());
+        } finally {
+            attacker.player.remove();
+        }
+    }
+    @Test
+    void windBurstThrowsTheSmasher() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 65, 8.5, 0f, 0f), "MaBurst");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 10.5)).join();
+        target.getAttribute(net.minestom.server.entity.attribute.Attribute.MAX_HEALTH).setBaseValue(100);
+        target.setHealth(100f);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.MACE).with(net.minestom.server.component.DataComponents.ENCHANTMENTS,
+                    new net.minestom.server.item.component.EnchantmentList(net.minestom.server.item.enchant.Enchantment.WIND_BURST, 1)));
+            attacker.player.addPacketToQueue(new ClientTeleportConfirmPacket(attacker.player.getLastSentTeleportId(), attacker.player.getPosition()));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 70, 8.5), (byte) 0));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 66, 8.5), (byte) 0));
+            attacker.player.interpretPacketQueue();
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, target, null));
+            assertTrue(attacker.sent(net.minestom.server.network.packet.server.play.ExplosionPacket.class).stream()
+                    .anyMatch(p -> p.particle() == Particle.GUST_EMITTER_LARGE));
+            assertFalse(attacker.sent(net.minestom.server.network.packet.server.play.EntityImpulsePacket.class).isEmpty());
         } finally {
             attacker.player.remove();
             target.remove();
