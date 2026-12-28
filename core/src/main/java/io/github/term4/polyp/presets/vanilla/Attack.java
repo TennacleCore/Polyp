@@ -103,7 +103,7 @@ public final class Attack {
                 Fx.play(services, Fx.ATTACK_NODAMAGE, FxContext.of(event.attacker()));
                 return;
             }
-            int level = Enchants.level(event.item(), io.github.term4.polyp.mechanics.attribute.catalog.enchant.Knockback.KEY) + (sprintHit ? 1 : 0);
+            double level = AttackSteps.knockbackLevel(event.attacker(), event.item()) + (sprintHit ? 1 : 0);
             push(event, target, result, level, null);
             if (level > 0) AttackSteps.afterHit(event, true);
             boolean sweep = sweeps(event, sprintHit);
@@ -125,7 +125,7 @@ public final class Attack {
         }
 
         // a fresh hit pushes twice; an overdamage hit only the second time, and only with a level
-        private void push(AttackEvent event, Entity victim, DamageOutcome result, int level, @Nullable KnockbackConfig shape) {
+        private void push(AttackEvent event, Entity victim, DamageOutcome result, double level, @Nullable KnockbackConfig shape) {
             if (result == DamageOutcome.FRESH_DAMAGE) {
                 AttackSteps.knockback(event, victim, services, level, shape);
             } else if (level > 0) {

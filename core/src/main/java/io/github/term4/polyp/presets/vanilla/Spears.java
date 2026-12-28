@@ -151,7 +151,7 @@ final class Spears {
         KnockbackConfig fixed = Knockback.sweep(scoped);
         kb.apply(new KnockbackSnapshot(target, true, attacker, null, null,
                 result == DamageOutcome.FRESH_DAMAGE ? fixed : Knockback.secondPushOnly(fixed), 1));
-        int level = Enchants.level(item, io.github.term4.polyp.mechanics.attribute.catalog.enchant.Knockback.KEY);
+        double level = io.github.term4.polyp.mechanics.attack.AttackSteps.knockbackLevel(attacker, item);
         if (level > 0) kb.apply(new KnockbackSnapshot(target, true, attacker, null, null, Knockback.secondPushOnly(scoped), level));
         MotionTracker.scaleHorizontalResidual(attacker, 0.6);
         attacker.setSprinting(false);

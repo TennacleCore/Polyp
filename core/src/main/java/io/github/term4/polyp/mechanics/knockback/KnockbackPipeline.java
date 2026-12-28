@@ -33,11 +33,11 @@ public final class KnockbackPipeline {
         public final Vec base;
         /** The assembled extra vector (sprint/enchant, already level-scaled), or {@code null} when the level is 0. */
         public final @Nullable Vec extra;
-        public final int extraLevel;
+        public final double extraLevel;
         public Vec kb;
 
         public State(KnockbackConfigResolver.KnockbackContext ctx, KnockbackConfigResolver.ResolvedKnockbackConfig cfg,
-                     Vec victimVelocity, Vec base, @Nullable Vec extra, int extraLevel) {
+                     Vec victimVelocity, Vec base, @Nullable Vec extra, double extraLevel) {
             this.ctx = ctx;
             this.cfg = cfg;
             this.victimVelocity = victimVelocity;

@@ -4,6 +4,8 @@ import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
+import io.github.term4.polyp.item.Enchants;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Knockback;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.damage.DamageSystem.DamageOutcome;
@@ -16,6 +18,7 @@ import io.github.term4.polyp.tracking.motion.MotionTracker;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /** The pieces both eras' melee rulesets are built from. */
@@ -71,12 +74,19 @@ public final class AttackSteps {
         return event.target() != null && MeleeDamage.enchantCritical(event.attacker(), event.target(), event.item(), services);
     }
 
+    /** {@code getKnockback} before the sprint: the attacker's {@code attack_knockback} plus the weapon's Knockback level. */
+    public static double knockbackLevel(@Nullable Entity attacker, @Nullable ItemStack item) {
+        double attribute = attacker instanceof LivingEntity living
+                ? living.getAttributeValue(net.minestom.server.entity.attribute.Attribute.ATTACK_KNOCKBACK) : 0.0;
+        return attribute + Enchants.level(item, Knockback.KEY);
+    }
+
     /** The victim's knockback at {@code extraLevel}; {@code config} null = the victim's scoped one. */
-    public static void knockback(AttackEvent event, Services services, int extraLevel, @Nullable KnockbackConfig config) {
+    public static void knockback(AttackEvent event, Services services, double extraLevel, @Nullable KnockbackConfig config) {
         if (event.target() != null) knockback(event, event.target(), services, extraLevel, config);
     }
 
-    public static void knockback(AttackEvent event, Entity victim, Services services, int extraLevel, @Nullable KnockbackConfig config) {
+    public static void knockback(AttackEvent event, Entity victim, Services services, double extraLevel, @Nullable KnockbackConfig config) {
         KnockbackSystem kb = services.knockback();
         if (kb == null) return;
         Pos aim = event.finalSnap().aim(); // swing-filled hit: KB follows the intersecting ray, not the live look

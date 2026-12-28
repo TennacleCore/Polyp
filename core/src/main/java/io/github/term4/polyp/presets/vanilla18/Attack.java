@@ -38,9 +38,11 @@ public final class Attack {
             if (result == DamageSystem.DamageOutcome.FRESH_DAMAGE) {
                 AttackSteps.sparkles(event, services, AttackSteps.magic(event, services));
                 // the sprint +1 is added in the calculator
-                AttackSteps.knockback(event, services, Enchants.level(event.item(), Knockback.KEY), null);
+                AttackSteps.knockback(event, services, AttackSteps.knockbackLevel(event.attacker(), event.item()), null);
             }
-            if (result.landed()) AttackSteps.afterHit(event, sprintingForKb(event));
+            if (result.landed()) {
+                AttackSteps.afterHit(event, AttackSteps.knockbackLevel(event.attacker(), event.item()) > 0 || sprintingForKb(event));
+            }
         }
 
         /** Vanilla's {@code i > 0} sprint-KB gate. */

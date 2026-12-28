@@ -115,6 +115,29 @@ class ModernAttackTest extends HeadlessServerTest {
     }
 
     @Test
+    void attackKnockbackAttributePushes() {
+        double plain = pushFrom(0.0, "MaKb0"), extra = pushFrom(1.0, "MaKb1");
+        // LivingEntity.knockback halves the motion before the extra 0.5
+        assertEquals(plain / 2 + 0.5, extra, 1e-6);
+    }
+
+    private double pushFrom(double attackKnockback, String name) {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), name);
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 10.5)).join();
+        try {
+            attacker.player.getAttribute(net.minestom.server.entity.attribute.Attribute.ATTACK_KNOCKBACK).setBaseValue(attackKnockback);
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, target, null));
+            var v = target.getVelocity();
+            return Math.hypot(v.x(), v.z()) / net.minestom.server.ServerFlag.SERVER_TICKS_PER_SECOND;
+        } finally {
+            attacker.player.remove();
+            target.remove();
+        }
+    }
+
+    @Test
     void theHitResetsTheCharge() {
         Instance inst = flatInstance(Vanilla.profile());
         FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaReset");

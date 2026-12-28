@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public record KnockbackSnapshot(Entity target, boolean melee, @Nullable Entity source,
                                 @Nullable Point origin, @Nullable Vec direction, @Nullable KnockbackConfig config,
-                                int extraKnockback) {
+                                double extraKnockback) {
 
     /** Convenience: a snapshot with no explicit extra-knockback ({@code extraKnockback = 0}). */
     public KnockbackSnapshot(Entity target, boolean melee, @Nullable Entity source,
@@ -44,9 +44,9 @@ public record KnockbackSnapshot(Entity target, boolean melee, @Nullable Entity s
         private Point origin;
         private Vec direction;
         private KnockbackConfig config;
-        private int extraKnockback;
+        private double extraKnockback;
 
-        Builder(Entity t, boolean m, Entity s, Point o, Vec d, KnockbackConfig cfg, int extra) {
+        Builder(Entity t, boolean m, Entity s, Point o, Vec d, KnockbackConfig cfg, double extra) {
             target = t; melee = m; source = s; origin = o; direction = d; config = cfg; extraKnockback = extra;
         }
 
@@ -56,7 +56,7 @@ public record KnockbackSnapshot(Entity target, boolean melee, @Nullable Entity s
         public Builder origin(Point p) { this.origin = p; return this; }
         public Builder direction(Vec v) { this.direction = v; return this; }
         public Builder config(KnockbackConfig c) { this.config = c; return this; }
-        public Builder extraKnockback(int level) { this.extraKnockback = level; return this; }
+        public Builder extraKnockback(double level) { this.extraKnockback = level; return this; }
 
         public KnockbackSnapshot build() {
             return new KnockbackSnapshot(target, melee, source, origin, direction, config, extraKnockback);

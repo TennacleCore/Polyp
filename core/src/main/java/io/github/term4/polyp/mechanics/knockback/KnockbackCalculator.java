@@ -62,7 +62,7 @@ public final class KnockbackCalculator {
 
         DirContext dctx = dirCtx(snap);
         if (dctx == null) return null;
-        int extraLevel = extraLevel(snap, cfg);
+        double extraLevel = extraLevel(snap, cfg);
         boolean hasExtra = extraLevel > 0;
 
         Entity t = snap.target();
@@ -102,8 +102,8 @@ public final class KnockbackCalculator {
      * attack ruleset which has the weapon; or a projectile's Punch) plus {@code +1} for a recently-sprinting melee
      * attacker. Each level scales the config's {@code extra}* knobs. {@code 0} = none.
      */
-    private int extraLevel(KnockbackSnapshot snap, KnockbackConfigResolver.ResolvedKnockbackConfig cfg) {
-        int level = snap.extraKnockback();
+    private double extraLevel(KnockbackSnapshot snap, KnockbackConfigResolver.ResolvedKnockbackConfig cfg) {
+        double level = snap.extraKnockback();
         Entity a = snap.source();
         // sprint is server state, not on the snapshot; the leniency window scales to live TPS (identity at 20)
         if (snap.melee() && a != null && cfg.sprintLevel()) {
