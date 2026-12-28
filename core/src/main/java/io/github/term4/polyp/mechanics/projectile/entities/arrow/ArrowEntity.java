@@ -66,6 +66,10 @@ public class ArrowEntity extends ManagedProjectile {
     private List<CustomPotionEffect> onHitEffects = List.of();
     /** The item's {@code potion_duration_scale} (vanilla bakes {@code 0.125} = 1/8 onto a crafted tipped arrow); default {@code 1.0}. */
     private float potionDurationScale = 1.0f;
+    private ItemStack pickupItem = ItemStack.of(Material.ARROW);
+    /** Bodies past the first it may go through; 0 = none. Cleared when it sticks. */
+    private int pierceLevel;
+    private final java.util.Set<Integer> pierced = new java.util.HashSet<>();
 
     /** Whether a kept shot (Infinity, creative) still lands a collectable arrow. */
     public boolean infinityPickup() { return infinityPickup; }
@@ -102,6 +106,31 @@ public class ArrowEntity extends ManagedProjectile {
     }
 
     public void setPickup(Pickup pickup) { this.pickup = pickup; }
+
+    /** What a collector gets: vanilla hands back the fired stack, one of it. */
+    public void setPickupItem(ItemStack item) { this.pickupItem = item.withAmount(1); }
+
+    public void setPierceLevel(int level) { this.pierceLevel = Math.max(0, level); }
+
+    public int pierceLevel() { return pierceLevel; }
+
+    @Override
+    protected boolean piercing() { return pierceLevel > 0; }
+
+    @Override
+    protected boolean canHit(@NotNull Entity entity) {
+        return !pierced.contains(entity.getEntityId()) && super.canHit(entity);
+    }
+
+    // AbstractArrow.onHitEntity: past level + 1 bodies the arrow is gone, hitting nothing
+    @Override
+    protected boolean onHit(@NotNull Entity target) {
+        if (pierceLevel > 0) {
+            if (pierced.size() >= pierceLevel + 1) return true;
+            pierced.add(target.getEntityId());
+        }
+        return super.onHit(target);
+    }
 
     public void setPickupBox(ProjectileTypeConfig.PickupBox box) {
         this.pickupInflateH = box.inflateH();
@@ -141,7 +170,7 @@ public class ArrowEntity extends ManagedProjectile {
         if (!(hitEntity instanceof LivingEntity le)) return;
         // hit-marker "ding" to the shooter, on a real target - not a self-hit
         if (shooter instanceof Player && shooter != le) Fx.play(services(), Fx.ARROW_HIT_PLAYER, FxContext.of(shooter, le));
-        if (resolveHit(le).stuckInBody()) StuckArrows.add(le, 1);
+        if (resolveHit(le).stuckInBody() && pierceLevel <= 0) StuckArrows.add(le, 1);
         applyOnHitEffects(le);
     }
 
@@ -169,6 +198,8 @@ public class ArrowEntity extends ManagedProjectile {
 
     @Override
     protected boolean onStuck() {
+        pierceLevel = 0;
+        pierced.clear();
         shake = TickScaler.duration(this, shakeTicks, ProjectileSystem.KEY); // decrements per server tick, so scale it
         if (getEntityMeta() instanceof AbstractArrowMeta meta) meta.setInGround(true);
         Fx.play(services(), Fx.ARROW_HIT, FxContext.of(this));
@@ -199,7 +230,7 @@ public class ArrowEntity extends ManagedProjectile {
         if (p == null) return;
         // vanilla EntityArrow.d gates on inventory.pickup succeeding; creative takes no item. TODO: offhand
         if (pickup == Pickup.ALLOWED && p.getGameMode() != GameMode.CREATIVE
-                && !p.getInventory().addItemStack(ItemStack.of(Material.ARROW))) return; // inventory full -> arrow stays stuck
+                && !p.getInventory().addItemStack(pickupItem)) return; // inventory full -> arrow stays stuck
         // the arrow flies into the collector before remove() sends the destroy
         Fx.play(services(), Fx.ITEM_PICKUP, FxContext.of(this));
         sendPacketToViewersAndSelf(new CollectItemPacket(getEntityId(), p.getEntityId(), 1));

@@ -176,6 +176,9 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
     /** Called when the projectile hits an entity. Return {@code true} to remove the projectile. */
     protected boolean onHit(@NotNull Entity entity) { return false; }
 
+    /** A landed hit leaves it flying, and every body in one tick's path is hit. */
+    protected boolean piercing() { return false; }
+
     /** Called when the projectile sticks in a block. Return {@code true} to remove the projectile. */
     protected boolean onStuck() { return false; }
 
@@ -575,8 +578,10 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
                     collisionBox().growSymmetrically(margin, margin, margin), position, velocityBt, 3,
                     e -> e != this && !(shooterImmune && e == shooter) && canHit(e), physics);
             if (!hits.isEmpty()) hits = hits.stream().filter(h -> contacts(h.entity(), position, velocityBt)).toList();
-            if (!hits.isEmpty()) {
-                EntityCollisionResult hit = hits.iterator().next();
+            // one body a tick, unless piercing: then every body in the path by distance to it (26.x stepMoveAndHit)
+            if (piercing()) hits = hits.stream()
+                    .sorted(java.util.Comparator.comparingDouble(h -> h.entity().getPosition().distanceSquared(position))).toList();
+            for (EntityCollisionResult hit : hits) {
                 var event = new ProjectileCollideWithEntityEvent(this, hit.collisionPoint().asPos(), hit.entity());
                 EventDispatcher.call(event);
                 if (!event.isCancelled()) {
@@ -595,6 +600,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
                     refreshPosition(hit.collisionPoint().asPos().withView(prevYaw, prevPitch), false, false);
                     return;
                 }
+                if (!piercing()) break;
             }
         }
 

@@ -1,5 +1,15 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import java.util.List;
+
+import net.minestom.server.potion.Potion;
+
+import net.minestom.server.potion.CustomPotionEffect;
+
+import io.github.term4.polyp.config.FieldValue;
+
+import io.github.term4.polyp.mechanics.attribute.catalog.VanillaPotions;
+
 import net.minestom.server.entity.LivingEntity;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.fx.Fx;
@@ -43,12 +53,15 @@ public class ManagedProjectile extends ProjectileEntity {
     private ProjectileBehavior behavior = ProjectileBehavior.NONE;
     /** Latches the one-time {@link ProjectileBehavior#onSpawn}. */
     private boolean spawned;
+    private final List<CustomPotionEffect> hitEffects;
 
     public ManagedProjectile(@Nullable Entity shooter, @NotNull EntityType entityType,
                              ProjectileSnapshot snap, ProjectileTypeConfig effectiveConfig) {
         super(shooter, entityType);
         this.snap = snap;
         this.effectiveConfig = effectiveConfig;
+        List<CustomPotionEffect> effects = FieldValue.resolve(effectiveConfig.hitEffects, ProjectileContext.of(snap, services()));
+        this.hitEffects = effects != null ? effects : List.of();
     }
 
     public void setBehavior(@Nullable ProjectileBehavior behavior) { this.behavior = behavior != null ? behavior : ProjectileBehavior.NONE; }
@@ -101,7 +114,7 @@ public class ManagedProjectile extends ProjectileEntity {
             }
         }
         fireImpact(target);
-        return ev.removeOnHit();
+        return ev.removeOnHit() && !piercing();
     }
 
     /**
@@ -190,6 +203,11 @@ public class ManagedProjectile extends ProjectileEntity {
     }
 
     private void fireImpact(@Nullable Entity hit) {
+        if (hit instanceof LivingEntity living) {
+            for (CustomPotionEffect e : hitEffects) {
+                VanillaPotions.addEffect(living, new Potion(e.id(), e.amplifier(), e.duration(), VanillaPotions.flags(e)));
+            }
+        }
         onImpact(hit);
         behavior.onImpact(this, hit);
     }

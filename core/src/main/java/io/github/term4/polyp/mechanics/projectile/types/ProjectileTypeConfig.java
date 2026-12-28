@@ -252,6 +252,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Deflect> deflect;
     /** Pickup geometry (collectable projectiles only, e.g. arrows); default {@link PickupBox#VANILLA}. */
     public final @Nullable FieldValue<ProjectileContext, PickupBox> pickupBox;
+    /** Effects a living body takes from a landed hit, besides the item's own (a spectral arrow's Glowing); unscaled. */
+    public final @Nullable FieldValue<ProjectileContext, java.util.List<net.minestom.server.potion.CustomPotionEffect>> hitEffects;
 
     ProjectileTypeConfig(Builder b) {
         super(b.key, b.subConfig);
@@ -323,6 +325,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         bounceOffPlayers = b.bounceOffPlayers;
         deflect = b.deflect;
         pickupBox = b.pickupBox;
+        hitEffects = b.hitEffects;
     }
 
     /** Merges this config over {@code base}: this config's set fields win, unset fields fall back per resolution. */

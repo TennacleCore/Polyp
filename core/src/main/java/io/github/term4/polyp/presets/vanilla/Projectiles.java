@@ -15,8 +15,13 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.Rod
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.RodPull;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.WireGrid;
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
+import io.github.term4.polyp.mechanics.projectile.types.SpectralArrow;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
+import net.minestom.server.potion.CustomPotionEffect;
+import net.minestom.server.potion.PotionEffect;
+
+import java.util.List;
 
 /** Modern (26.1) projectiles: the 1.8 baseline ({@code vanilla18.Projectiles}) with the 26.1 deltas applied. */
 public final class Projectiles {
@@ -35,6 +40,7 @@ public final class Projectiles {
                         ProjectileTypeConfig.builder(Pearl.KEY).selfHit(HitResponse.PASS_THROUGH).build(),
                         windCharge(),
                         arrow(),
+                        spectralArrow(),
                         splashPotion(),
                         fishingBobber())
                 .shootables(new Bow(), new FishingRod())
@@ -57,6 +63,12 @@ public final class Projectiles {
                 .gravity(0.05)
                 .physicsOrder(PhysicsOrder.DRAG_AFTER_MOVE) // 26.1 arrows kept the 1.8 order; only throwables flipped
                 .invulnHit(HitResponse.DEFLECT)
+                .build();
+    }
+
+    public static ProjectileTypeConfig spectralArrow() {
+        return ProjectileTypeConfig.builder(arrow()).key(SpectralArrow.KEY)
+                .hitEffects(List.of(new CustomPotionEffect(PotionEffect.GLOWING, 0, 200, false, true, true)))
                 .build();
     }
 
