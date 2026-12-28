@@ -8,6 +8,12 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.mechanics.projectile.types.SpectralArrow;
 import io.github.term4.polyp.mechanics.projectile.types.ThrownTrident;
 import io.github.term4.polyp.mechanics.projectile.entities.arrow.TridentEntity;
+import io.github.term4.polyp.mechanics.lightning.LightningBolt;
+import io.github.term4.polyp.mechanics.lightning.LightningConfig;
+import net.minestom.server.entity.EntityType;
+import net.minestom.server.entity.attribute.Attribute;
+import net.minestom.server.instance.Weather;
+import net.minestom.server.instance.block.Block;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.item.component.EnchantmentList;
 import net.minestom.server.item.enchant.Enchantment;
@@ -114,6 +120,67 @@ class ModernArrowTest extends HeadlessServerTest {
             shooter.remove();
             target.remove();
         }
+    }
+
+    @Test
+    void impalingHitsAquatic() {
+        ItemStack impaling = ItemStack.of(Material.TRIDENT).with(DataComponents.ENCHANTMENTS,
+                new EnchantmentList(Enchantment.IMPALING, 2));
+        LivingEntity squid = new LivingEntity(EntityType.SQUID);
+        squid.getAttribute(Attribute.MAX_HEALTH).setBaseValue(40);
+        squid.setHealth(40f);
+        squid.setInstance(instance, new Pos(400.5, 66.2, 104.5)).join();
+        try {
+            ArrowEntity trident = fire(400.5, ThrownTrident.INSTANCE, impaling, a -> {});
+            assertEquals(40f - 13f, squid.getHealth(), 0.01f);
+            trident.remove();
+        } finally {
+            squid.remove();
+        }
+    }
+
+    @Test
+    void channelingNeedsThunder() {
+        ItemStack channeling = ItemStack.of(Material.TRIDENT).with(DataComponents.ENCHANTMENTS,
+                new EnchantmentList(Enchantment.CHANNELING, 1));
+        LivingEntity clear = zombie(new Pos(420.5, 65, 104.5));
+        LivingEntity storm = zombie(new Pos(440.5, 65, 104.5));
+        try {
+            fire(420.5, ThrownTrident.INSTANCE, channeling, a -> {}).remove();
+            assertTrue(bolts().isEmpty());
+            instance.setWeather(Weather.THUNDER);
+            fire(440.5, ThrownTrident.INSTANCE, channeling, a -> {}).remove();
+            assertEquals(1, bolts().size());
+            assertEquals(440.5, bolts().getFirst().getPosition().x(), 1e-6);
+        } finally {
+            instance.setWeather(Weather.CLEAR);
+            bolts().forEach(LightningBolt::remove);
+            clear.remove();
+            storm.remove();
+        }
+    }
+
+    @Test
+    void boltBurnsAndHurts() {
+        LivingEntity victim = zombie(new Pos(460.5, 64, 100.5));
+        victim.setHealth(20f);
+        LightningBolt bolt = new LightningBolt(LightningConfig.builder().extraFires(0).build(), null);
+        bolt.setInstance(instance, new Pos(461.5, 64, 100.5)).join();
+        try {
+            bolt.update(0);
+            assertTrue(victim.getHealth() < 20f);
+            assertTrue(victim.getFireTicks() > 0);
+            assertTrue(instance.getBlock(461, 64, 100).compare(Block.FIRE));
+        } finally {
+            instance.setBlock(461, 64, 100, Block.AIR);
+            bolt.remove();
+            victim.remove();
+        }
+    }
+
+    private static List<LightningBolt> bolts() {
+        return instance.getEntities().stream().filter(e -> e instanceof LightningBolt && !e.isRemoved())
+                .map(e -> (LightningBolt) e).toList();
     }
 
     @Test

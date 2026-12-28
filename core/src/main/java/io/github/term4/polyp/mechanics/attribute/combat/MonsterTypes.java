@@ -2,6 +2,8 @@ package io.github.term4.polyp.mechanics.attribute.combat;
 
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
+import net.minestom.server.entity.EntityTypeTags;
+import net.minestom.server.registry.RegistryTag;
 
 import java.util.Set;
 
@@ -24,4 +26,11 @@ public final class MonsterTypes {
     public static boolean isUndead(Entity e) { return e != null && UNDEAD.contains(e.getEntityType()); }
 
     public static boolean isArthropod(Entity e) { return e != null && ARTHROPODS.contains(e.getEntityType()); }
+
+    /** {@code #sensitive_to_impaling}: aquatic mobs, judged by type, so a player in water never counts. */
+    public static boolean sensitiveToImpaling(Entity e) {
+        if (e == null) return false;
+        RegistryTag<EntityType> tag = EntityType.staticRegistry().getTag(EntityTypeTags.SENSITIVE_TO_IMPALING);
+        return tag != null && tag.contains(e.getEntityType());
+    }
 }

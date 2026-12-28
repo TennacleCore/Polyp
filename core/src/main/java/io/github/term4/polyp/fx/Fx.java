@@ -104,6 +104,7 @@ public final class Fx {
     public static final Key TRIDENT_HIT = Key.key("polyp:trident_hit");
     public static final Key TRIDENT_HIT_GROUND = Key.key("polyp:trident_hit_ground");
     public static final Key TRIDENT_RETURN = Key.key("polyp:trident_return");
+    public static final Key TRIDENT_THUNDER = Key.key("polyp:trident_thunder");
     /** Bow released (arrow shot). */
     public static final Key BOW_SHOOT = Key.key("polyp:bow_shoot");
     public static final Key ROD_CAST = Key.key("polyp:rod_cast");
@@ -335,6 +336,9 @@ public final class Fx {
                 .register(TRIDENT_HIT, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_HIT, Sound.Source.NEUTRAL, 1.0f, 1.0f))
                 .register(TRIDENT_HIT_GROUND, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_HIT_GROUND, Sound.Source.NEUTRAL, 1.0f, arrowHitPitch()))
                 .register(TRIDENT_RETURN, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_RETURN, Sound.Source.NEUTRAL, 10.0f, 1.0f))
+                // the struck body's own sound source
+                .register(TRIDENT_THUNDER, ctx -> ctx.sound(SoundEvent.ITEM_TRIDENT_THUNDER,
+                        ctx.source() instanceof Player ? Sound.Source.PLAYER : Sound.Source.NEUTRAL, 5.0f, 1.0f))
                 .register(MACE_SMASH, ctx -> {
                     SoundEvent sound = ctx.detail(SoundEvent.class);
                     if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);

@@ -27,5 +27,6 @@ public final class VanillaTypes {
     public static final RegistryKey<DamageType> WITHER = DamageType.WITHER;
     public static final RegistryKey<DamageType> TRIDENT = DamageType.TRIDENT;
     public static final RegistryKey<DamageType> FIREWORKS = DamageType.FIREWORKS;
+    public static final RegistryKey<DamageType> LIGHTNING_BOLT = DamageType.LIGHTNING_BOLT;
 
 }

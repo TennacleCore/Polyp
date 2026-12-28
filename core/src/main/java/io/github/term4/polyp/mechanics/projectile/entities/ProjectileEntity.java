@@ -209,6 +209,9 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
     /** Per-tick subclass update while alive (pickup, despawn timers); also runs while stuck. */
     protected void updateProjectile(long time) {}
 
+    /** At the start of the tick, before the stuck check and the move. */
+    protected void beforeStep() {}
+
     /** Whether this projectile can hit {@code entity} (shooter immunity is handled separately). */
     protected boolean canHit(@NotNull Entity entity) {
         if (!WorldPolicy.canAffect(this, entity)) return false; // cross-world: a main-map projectile passes through game players
@@ -451,6 +454,8 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
     @Override
     public void tick(long time) {
         if (!MechanicsWorld.ownsCurrentTick(this)) return;
+        beforeStep();
+        if (isRemoved()) return;
         if (isStuck()) {
             if (isRemoved()) return;
             stuckTicks++;

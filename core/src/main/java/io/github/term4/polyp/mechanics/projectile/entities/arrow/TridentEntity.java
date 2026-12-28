@@ -113,12 +113,17 @@ public class TridentEntity extends ArrowEntity {
     @Override
     protected boolean mayCollect(Player p) { return shooter == null || p == shooter; }
 
+    // ThrownTrident.tick: the return runs before this tick's move
+    @Override
+    protected void beforeStep() {
+        if (groundedTicks > GROUNDED_STRIKE) struck = true;
+        if (homing != null && (struck || returning) && shooter != null) home(homing, shooter);
+    }
+
     @Override
     protected void updateProjectile(long time) {
         groundedTicks = isStuck() ? groundedTicks + 1 : 0;
-        if (groundedTicks > GROUNDED_STRIKE) struck = true;
-        if (homing != null && (struck || returning) && shooter != null) home(homing, shooter);
-        if (!isRemoved()) super.updateProjectile(time);
+        super.updateProjectile(time);
     }
 
     private void home(ProjectileTypeConfig.Homing h, Entity owner) {

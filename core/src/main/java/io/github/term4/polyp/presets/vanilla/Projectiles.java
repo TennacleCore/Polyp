@@ -17,6 +17,8 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.Wir
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
 import io.github.term4.polyp.mechanics.projectile.types.SpectralArrow;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Channeling;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Impaling;
 import io.github.term4.polyp.mechanics.projectile.types.ThrownTrident;
 import io.github.term4.polyp.mechanics.projectile.shootables.DrawPower;
 import io.github.term4.polyp.mechanics.projectile.shootables.TridentThrow;
@@ -155,9 +157,11 @@ public final class Projectiles {
                 .launcherWear(new ProjectileTypeConfig.LauncherWear(1, true))
                 .drawPower(DrawPower.heldFor(0.5f))
                 .waterDrag(0.99)
-                .damage(8.0).damageType(TridentDamage.INSTANCE)
+                .damage(ctx -> 8.0 + Impaling.bonus(Enchants.level(ctx.item(), Impaling.KEY), ctx.target()))
+                .damageType(TridentDamage.INSTANCE)
                 .removeOnEntityHit(false).stuckInBody(false)
                 .hitRecoil(new Vec(-0.01, -0.1, -0.01))
+                .behavior(ctx -> Enchants.level(ctx.item(), Channeling.KEY) > 0 ? Channeling.VANILLA : null)
                 .homing(ctx -> {
                     int level = Enchants.level(ctx.snap().item(), Loyalty.KEY);
                     return level > 0 ? new ProjectileTypeConfig.Homing(0.015 * level, 0.05 * level, 0.95) : null;
