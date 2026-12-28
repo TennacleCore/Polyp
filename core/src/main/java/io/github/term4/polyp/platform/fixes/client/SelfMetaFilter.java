@@ -46,8 +46,11 @@ public final class SelfMetaFilter {
         return suppressAttributes;
     }
 
-    /** Filtered copy of {@code entries} with the configured data stripped, or {@code null} if nothing matched. */
-    public Map<Integer, Metadata.Entry<?>> filter(Map<Integer, Metadata.Entry<?>> entries) {
+    /**
+     * Filtered copy of {@code entries} with the configured data stripped, or {@code null} if nothing matched.
+     * {@code previous} holds the flag bytes last sent for this entity, by index.
+     */
+    public Map<Integer, Metadata.Entry<?>> filter(Map<Integer, Metadata.Entry<?>> entries, Map<Integer, Byte> previous) {
         Map<Integer, Metadata.Entry<?>> result = null;
         boolean modified = false;
 
@@ -55,16 +58,15 @@ public final class SelfMetaFilter {
             int idx = e.getKey();
             Byte suppressMask = suppressedBits.get(idx);
             if (suppressMask != null && e.getValue().value() instanceof Byte flags) {
-                byte serverOnly = (byte) (flags & ~suppressMask);
+                // a client overwrites the whole byte, so a server-owned bit's change (glowing, on fire) goes out whole;
+                // stripping or zeroing the predicted bits instead would unsprint the client or lose the change
+                byte before = previous.getOrDefault(idx, (byte) 0);
+                if (((flags ^ before) & ~suppressMask) != 0) continue;
                 if (!modified) {
                     result = new HashMap<>(entries);
                     modified = true;
                 }
-                if (serverOnly != 0) {
-                    result.put(idx, Metadata.Byte(serverOnly));
-                } else {
-                    result.remove(idx);
-                }
+                result.remove(idx);
             } else if (suppressedIndices.contains(idx)) {
                 if (!modified) {
                     result = new HashMap<>(entries);

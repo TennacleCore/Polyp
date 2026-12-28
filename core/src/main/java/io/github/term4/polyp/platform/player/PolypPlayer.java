@@ -67,6 +67,7 @@ import net.minestom.server.entity.attribute.AttributeModifier;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.concurrent.ArrayBlockingQueue;
 import net.kyori.adventure.text.Component;
@@ -107,6 +108,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
 
     private @Nullable SelfMetaFilter selfMetaFilter = SelfMetaFilter.defaultPlayerFilter();
     private boolean processingClientInput = false;
+    private final Map<Integer, Byte> sentFlags = new HashMap<>();
     private boolean velocityToSelfOnly;
     private final HitHold hitHold = new HitHold(this);
     private final Outbox outbox = new Outbox(this);
@@ -354,6 +356,20 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         }
     }
 
+    // the flag bytes as last sent, so the self filter can tell a server-owned bit's change from a predicted one's
+    private Map<Integer, Byte> trackFlags(Map<Integer, Metadata.Entry<?>> entries) {
+        Map<Integer, Byte> before = new HashMap<>(2);
+        synchronized (sentFlags) {
+            for (var e : entries.entrySet()) {
+                if (!(e.getValue().value() instanceof Byte flags)) continue;
+                // unseen = the client's default
+                Byte prev = sentFlags.put(e.getKey(), flags);
+                before.put(e.getKey(), prev != null ? prev : 0);
+            }
+        }
+        return before;
+    }
+
     @Override
     public void sendPacketToViewersAndSelf(@NotNull SendablePacket packet) {
         if (velocityToSelfOnly && packet instanceof EntityVelocityPacket velocity && velocity.entityId() == getEntityId()) {
@@ -372,10 +388,12 @@ public class PolypPlayer extends Player implements ExternallyTickable {
             for (Player viewer : getViewers()) viewer.sendPacket(held); // bare: each viewer's own item view applies
             return;
         }
+        Map<Integer, Byte> flagsBefore = packet instanceof EntityMetaDataPacket(int id, Map<Integer, Metadata.Entry<?>> changed)
+                && id == getEntityId() ? trackFlags(changed) : Map.of();
         if (processingClientInput && selfMetaFilter != null) {
             // client-predicted metadata (crouch, use item, elytra): viewers get the full packet, self only the rest
             if (packet instanceof EntityMetaDataPacket(int entityId, Map<Integer, Metadata.Entry<?>> entries) && entityId == getEntityId()) {
-                Map<Integer, Metadata.Entry<?>> filtered = selfMetaFilter.filter(entries);
+                Map<Integer, Metadata.Entry<?>> filtered = selfMetaFilter.filter(entries, flagsBefore);
                 if (filtered != null) {
                     if (!filtered.isEmpty()) {
                         sendPacket(new EntityMetaDataPacket(entityId, filtered));
