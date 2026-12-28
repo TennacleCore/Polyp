@@ -39,6 +39,10 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact PLAYER_BOX = new ClientFact(ClientRange.NONE, Capability.PLAYER_BOX);
     /** Picks entities with 1.8's 0.1 border, on an empty hand too. */
     public static final ClientFact PICK_BORDER = new ClientFact(ClientRange.LEGACY, Capability.PICK_MARGIN);
+    /** Plays none of its own world sounds; 1.8's local sound calls are empty. */
+    public static final ClientFact SERVER_SOUNDS = new ClientFact(ClientRange.LEGACY, null);
+    /** Hears its own block placing only from the server. */
+    public static final ClientFact SERVER_PLACE_SOUND = new ClientFact(ClientRange.LEGACY, Capability.SERVER_PLACE_SOUND);
     /** Slows to the tick rate it is sent; none runs past 20. */
     public static final ClientFact TICK_RATE = new ClientFact(ClientRange.from(ClientVersion.TICK_RATE_PROTOCOL), null);
 

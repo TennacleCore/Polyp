@@ -114,6 +114,8 @@ public final class Capability {
     public static final Capability EXPLOSION_PUSH = register("explosion_push", Kind.WIRE);
     /** Draws the count a stack carries as {@code viabridge:legacy_count}, a 0 in red. */
     public static final Capability ZERO_COUNTS = register("zero_counts", Kind.SWITCH);
+    /** Plays nothing of its own when it places a block: the server's place sound is the one it hears. */
+    public static final Capability SERVER_PLACE_SOUND = register("server_place_sound", Kind.SWITCH);
     /** The sword block pose for clients without {@code blocks_attacks} (before 1.21.5). */
     public static final Capability SWORD_BLOCK_POSE = register("sword_block_pose", Kind.SWITCH);
 

@@ -2,6 +2,7 @@ package io.github.term4.polyp.fx;
 
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.event.player.PlayerBlockBreakEvent;
+import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.fx.Fx;
@@ -38,6 +39,12 @@ public final class WorldSounds {
         node.addListener(PlayerBlockBreakEvent.class, e -> onBreak(polyp, e));
         node.addListener(PlayerMoveEvent.class, e -> onMove(polyp, e));
         polyp.install(node);
+    }
+
+    /** Whether {@code player}'s place sound comes from here, so a client mod may leave it to the server. */
+    public static boolean placeSounds(@NotNull Polyp polyp, @NotNull Player player) {
+        FxRegistry registry = polyp.services().profiles().resolve(player, MechanicsKeys.FX);
+        return registry != null && registry.get(Fx.BLOCK_PLACE) != null;
     }
 
     private static void onPlace(Polyp polyp, PlayerBlockPlaceEvent e) {

@@ -60,6 +60,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `legacy_interpolation` | switch, with `steps` and `grid` | nothing | yes |
 | `legacy_drop` | switch | nothing: a modern client takes a dropped item out of its own hand | yes |
 | `zero_counts` | switch | the stack shows as a lone icon | yes |
+| `server_place_sound` | switch | asked for wherever Polyp plays place sounds; the mod takes it only when its player picks it, and the placer then hears the server's copy | yes |
 | `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5, and the mod is not asked; nothing before. Cuttlefish starts at 1.21.11, so it does not offer it | yes |
 
 The server's own checks stay on whatever the mod does: a capability replaces a presentation trick, never a check.

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.fx;
 
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.world.FireSupport;
 import io.github.term4.polyp.world.Recipients;
@@ -285,7 +286,7 @@ public final class Fx {
             Block block = ctx.detail(Block.class);
             BlockSoundSet st = block != null && sounds.test(block) ? FxEffect.soundSetOf(ctx, block) : null;
             if (st == null || st.placeSound() == null) return;
-            ctx.emit(FxAudiences.predictedFor(Recipients.BLOCK_VIEWERS),
+            ctx.emit(FxAudiences.predictedFor(Recipients.BLOCK_VIEWERS, ClientFact.SERVER_PLACE_SOUND),
                     FxEffect.sound(st.placeSound(), Sound.Source.BLOCK, (st.volume() + 1.0f) / 2.0f, st.pitch() * 0.8f));
         };
     }

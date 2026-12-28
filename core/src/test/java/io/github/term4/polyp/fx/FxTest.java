@@ -6,6 +6,9 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.api.event.fx.FxEvent;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.testsupport.TestMods;
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.instance.block.Block;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -283,6 +286,31 @@ class FxTest extends HeadlessServerTest {
             useRegistry(Fx.modern());
             Fx.play(services, Fx.BLOCK_PLACE, at.withDetail(Block.RED_BED));
             assertEquals(1, sounds(viewer, bed), "the modern BlockItem sounds a bed");
+        } finally {
+            viewer.player.remove();
+            placer.player.remove();
+        }
+    }
+
+    @Test
+    void placeSoundForModPlacer() {
+        useRegistry(Fx.modern());
+        FakePlayer placer = FakePlayer.connect(instance, new Pos(7.5, 65, 3.5), "SoundPlacer");
+        FakePlayer viewer = FakePlayer.connect(instance, new Pos(9.5, 65, 3.5), "SoundViewer");
+        SoundEvent stone = FxEffect.soundSetOf(MinecraftServer.getRegistries(), Block.STONE).placeSound();
+        try {
+            FxContext at = FxContext.at(MechanicsWorld.of(placer.player), new Pos(7.5, 65.5, 5.5), placer.player).withDetail(Block.STONE);
+            Fx.play(services, Fx.BLOCK_PLACE, at);
+            assertEquals(0, sounds(placer, stone), "a modern placer plays its own");
+
+            PolypPlayer p = (PolypPlayer) placer.player;
+            TestMods.Session session = TestMods.session("sounds", 0, true, Capability.SERVER_PLACE_SOUND);
+            p.compat().mods().attach(session);
+            polyp.clientMods().apply(p);
+            assertTrue(session.sent.getLast().contains(Capability.SERVER_PLACE_SOUND), "wanted wherever place sounds play");
+            Fx.play(services, Fx.BLOCK_PLACE, at);
+            assertEquals(1, sounds(placer, stone), "the mod left it to the server");
+            assertEquals(2, sounds(viewer, stone));
         } finally {
             viewer.player.remove();
             placer.player.remove();

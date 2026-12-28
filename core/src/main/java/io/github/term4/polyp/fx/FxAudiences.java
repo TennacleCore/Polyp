@@ -2,6 +2,7 @@ package io.github.term4.polyp.fx;
 
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.config.FieldFns;
+import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.world.Recipients;
 import net.minestom.server.entity.Player;
 
@@ -14,29 +15,22 @@ public final class FxAudiences {
 
     private FxAudiences() {}
 
-    /**
-     * The source alone, and only when its client will NOT produce the effect itself: modern clients predict
-     * their own world sounds locally, while 1.8's local sound sinks are stubs, so its doer hears nothing
-     * unless the server echoes it. The one set defined by client CAPABILITY rather than by scope.
-     */
-    private static final Recipients LEGACY_SOURCE = (world, at, source, to) -> {
-        Polyp polyp = Polyp.getInstance();
-        var info = polyp.isInitialized() ? polyp.clientInfo() : null;
-        if (info != null && source instanceof Player p && info.isLegacy(p)) to.accept(p, at);
-    };
+    /** {@link #predictedFor(Recipients, ClientFact)} for a sound every era but 1.8 plays itself. */
+    public static Recipients predictedFor(Recipients base) { return predictedFor(base, ClientFact.SERVER_SOUNDS); }
 
     /**
-     * {@code base} minus the source, plus the source when it cannot predict the effect - the shape every
-     * client-predicted effect takes, whichever set of onlookers it starts from.
+     * {@code base} minus the source, plus the source when its client {@code waits}: it plays nothing of its own,
+     * by its version or by a mod's choice. Set by the CLIENT, not by scope.
      */
-    public static Recipients predictedFor(Recipients base) {
+    public static Recipients predictedFor(Recipients base, ClientFact waits) {
         return (world, at, source, to) -> {
             base.each(world, at, source, (p, point) -> { if (p != source) to.accept(p, point); });
-            LEGACY_SOURCE.each(world, at, source, to);
+            Polyp polyp = Polyp.getInstance();
+            if (source instanceof Player p && polyp.isInitialized() && polyp.clientInfo().has(p, waits)) to.accept(p, at);
         };
     }
 
-    /** Entity-anchored prediction: the source's viewers, plus a legacy source. */
+    /** Entity-anchored prediction: the source's viewers, plus a source that waits for the server's. */
     public static final Recipients PREDICTED = predictedFor(Recipients.VIEWERS);
 
     /** Names the vocabulary for data paths; a scope not listed is a composition, not a missing feature. */
