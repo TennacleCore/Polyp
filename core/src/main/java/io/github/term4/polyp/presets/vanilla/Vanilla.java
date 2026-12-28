@@ -8,8 +8,7 @@ import io.github.term4.polyp.vri.VriConfig;
 
 /**
  * Modern (26.1+) preset - the composed, pure-mechanics {@link MechanicsProfile} built from the config classes in this
- * package. Mechanics only - no compat or fixes (those install separately). Incomplete: player and blocking are still
- * TODO. Assign with {@code polyp.profiles().setGlobal(Vanilla.profile())}.
+ * package. Mechanics only - no compat or fixes (those install separately). Incomplete: player is still TODO. Assign with {@code polyp.profiles().setGlobal(Vanilla.profile())}.
  */
 public final class Vanilla {
 
@@ -19,6 +18,7 @@ public final class Vanilla {
         return MechanicsProfile.builder()
                 .set(MechanicsKeys.ATTACK, Attack.config())
                 .set(MechanicsKeys.KNOCKBACK, Knockback.melee())
+                .set(MechanicsKeys.BLOCKING, Blocking.config())
                 .set(MechanicsKeys.DAMAGE, Damage.config())
                 .set(MechanicsKeys.DEATH, Death.config())
                 .set(MechanicsKeys.PLAYER, Player.config())

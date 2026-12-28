@@ -54,6 +54,9 @@ public final class Fx {
     public static final Key ATTACK_WEAK = Key.key("polyp:attack_weak");
     public static final Key ATTACK_KNOCKBACK = Key.key("polyp:attack_knockback");
     public static final Key ATTACK_NODAMAGE = Key.key("polyp:attack_nodamage");
+    /** A shield's own block and disable sounds, as a SoundEvent detail, on the defender. */
+    public static final Key SHIELD_BLOCK = Key.key("polyp:shield_block");
+    public static final Key SHIELD_DISABLE = Key.key("polyp:shield_disable");
     /** Health a melee hit took, as a Float detail, at the victim's mid-height. */
     public static final Key ATTACK_HEARTS = Key.key("polyp:attack_hearts");
     /** Food chewed this tick - on the vanilla eating cadence (every 4 ticks). */
@@ -278,6 +281,9 @@ public final class Fx {
                 .register(ATTACK_KNOCKBACK, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_KNOCKBACK))
                 .register(ATTACK_NODAMAGE, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_NODAMAGE))
                 .register(ATTACK_HEARTS, Fx::damageHearts)
+                // BlocksAttacks.onBlocked / disable
+                .register(SHIELD_BLOCK, shieldSound(1.0f))
+                .register(SHIELD_DISABLE, shieldSound(0.8f))
                 // every block is a BlockItem here, beds included
                 .register(BLOCK_PLACE, placeSound(block -> true))
                 .register(BLOCK_PLACE_REFUSED, placeSound(block -> true))
@@ -290,6 +296,14 @@ public final class Fx {
 
     private static @NotNull FxHandler attackSound(SoundEvent sound) {
         return ctx -> ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
+    }
+
+    private static @NotNull FxHandler shieldSound(float volume) {
+        return ctx -> {
+            SoundEvent sound = ctx.detail(SoundEvent.class);
+            float pitch = 0.8f + java.util.concurrent.ThreadLocalRandom.current().nextFloat() * 0.4f;
+            if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, volume, pitch);
+        };
     }
 
     // Player.damageStatsAndHearts: only past 2 health

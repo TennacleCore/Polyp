@@ -1,5 +1,9 @@
 package io.github.term4.polyp.mechanics.blocking;
 
+import net.minestom.server.MinecraftServer;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.item.component.BlocksAttacks;
+
 import io.github.term4.polyp.mechanics.blocking.BlockingConfigResolver.BlockingContext;
 import io.github.term4.polyp.mechanics.blocking.BlockingConfigResolver.ResolvedBlocking;
 
@@ -44,5 +48,22 @@ public interface BlockingBehavior {
         Double angle = cfg.blockingAngle();
         if (angle != null && ctx.attackerAngleDegrees() > angle) return amount;
         return reduced(amount, cfg.reductionBase(), cfg.reductionFactor());
+    };
+
+    /** 26.x: the item's own {@code blocks_attacks} decides (delay, bypass, each reduction's arc and types); the knobs are unused. */
+    BlockingBehavior COMPONENT = (ctx, cfg, amount) -> {
+        BlocksAttacks block = ctx.item().get(DataComponents.BLOCKS_ATTACKS);
+        if (block == null || ctx.useTicks() < Math.round(block.blockDelaySeconds() * 20.0F)) return amount;
+        var type = ctx.type().minecraftType();
+        var types = MinecraftServer.getRegistries().damageType();
+        if (block.bypassedBy() != null && block.bypassedBy().contains(types, type)) return amount;
+        double angle = ctx.attackerAngleDegrees();
+        float removed = 0f;
+        for (BlocksAttacks.DamageReduction r : block.damageReductions()) {
+            if (angle > r.horizontalBlockingAngle()) continue;
+            if (r.type() != null && !r.type().contains(types, type)) continue;
+            removed += Math.clamp(r.base() + r.factor() * amount, 0f, amount);
+        }
+        return removed > 0f ? amount - Math.min(removed, amount) : amount;
     };
 }

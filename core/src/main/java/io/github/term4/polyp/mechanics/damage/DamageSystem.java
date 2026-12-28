@@ -321,11 +321,20 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         // Blocking (sword/shield): vanilla reduces a blocked hit BEFORE armor (1.8 EntityHuman.damageEntity). The
         // BlockingSystem owns the decision entirely (is the player blocking, the behavior, what's blockable).
         BlockingSystem blocking = services.blocking();
-        float unblocked = amount;
-        if (blocking != null) amount = blocking.reduce(living, typeCtx, amount);
-        boolean blocked = amount < unblocked;
-        amount = applyMitigation(living, type, typeCfg, typeCtx, amount);
+        BlockingSystem.Block block = blocking != null ? blocking.reduce(living, typeCtx, amount) : null;
+        boolean blocked = block != null && block.blocked();
+        if (block != null) amount = block.amount();
         boolean triggersInvul = typeCfg.triggersInvul(typeCtx);
+        if (block != null && block.endsHit()) {
+            // 26.4 hurtServer: no damage, no knockback, but the cooldown opens on lastHurt = 0
+            if (!replacement && claimWindow(living, invulWindow(living, typeCfg, typeCtx, resolved, triggersInvul), bypassInvul)) {
+                living.setTag(LAST_DAMAGE, 0f);
+                living.setTag(LAST_DAMAGE_TYPE, type);
+                if (living instanceof Player defender) blocking.playBlocked(defender, block.item());
+            }
+            return DamageOutcome.BLOCKED;
+        }
+        amount = applyMitigation(living, type, typeCfg, typeCtx, amount);
 
         if (replacement) {
             Boolean odSilent = pick(typeCfg.overdamageSilent(typeCtx), resolved.overdamageSilent());
@@ -346,15 +355,13 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         // fresh hit: a 0-damage hit still lands when its type triggers invul (snowball/egg); only negative or non-invul 0 is dropped
         if (amount < 0 || (amount == 0f && !triggersInvul)) return DamageOutcome.BLOCKED;
 
-        Integer invulTicks = pick(typeCfg.invulTicks(typeCtx), resolved.invulTicks());
-        int window = triggersInvul && invulTicks != null && invulTicks > 0
-                // a server-authoritative duration: the vanilla-tick count stretched to live TPS (identity at 20)
-                ? TickScaler.duration(invulTicks, polyp.profiles().resolve(living, MechanicsKeys.TICK_SCALING), KEY) : 0;
+        int window = invulWindow(living, typeCfg, typeCtx, resolved, triggersInvul);
         // claimed before the hit lands, as vanilla stamps hurtResistantTime ahead of damageEntity0: two attackers
         // on different partition threads both read the gate above, only one opens the window
         if (!claimWindow(living, window, bypassInvul)) return DamageOutcome.BLOCKED;
 
         boolean landed = applyDamage(living, type, finalSnap, amount, generalSilent, true);
+        if (blocked && living instanceof Player defender) blocking.playBlocked(defender, block.item());
         if (landed) {
             storeOpeningItem(living, finalSnap.item());
             living.setTag(LAST_DAMAGE, raw);
@@ -371,6 +378,14 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         if (landed) dispatchWeaponOnHit(living, finalSnap);
         fireDamageApplied(finalSnap, landed ? amount : 0f, DamageOutcome.FRESH_DAMAGE, blocked, !landed);
         return DamageOutcome.FRESH_DAMAGE;
+    }
+
+    private int invulWindow(LivingEntity living, DamageTypeConfig typeCfg, DamageContext typeCtx,
+                            ResolvedDamageConfig resolved, boolean triggersInvul) {
+        Integer invulTicks = pick(typeCfg.invulTicks(typeCtx), resolved.invulTicks());
+        return triggersInvul && invulTicks != null && invulTicks > 0
+                // a server-authoritative duration: the vanilla-tick count stretched to live TPS (identity at 20)
+                ? TickScaler.duration(invulTicks, polyp.profiles().resolve(living, MechanicsKeys.TICK_SCALING), KEY) : 0;
     }
 
     // applyDamage is false only for a cancelled fatal

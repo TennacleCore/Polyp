@@ -32,6 +32,9 @@ public final class BlockingTypeConfig extends Config<BlockingContext, BlockingTy
     public final @Nullable FieldValue<BlockingContext, Double> blockingAngle;
     /** Shield: damage-type keys this item is bypassed by (never blocks them). Default empty. */
     public final @Nullable FieldValue<BlockingContext, Set<Key>> bypassedTypes;
+    /** A hit the block takes whole still lands (knockback, hurt flash). 26.4 {@code false}: it ends the hit, though the
+     *  damage cooldown still opens. Default {@code true}. */
+    public final @Nullable FieldValue<BlockingContext, Boolean> fullBlockLands;
 
     BlockingTypeConfig(Builder b) {
         super(b.subConfig);
@@ -42,6 +45,7 @@ public final class BlockingTypeConfig extends Config<BlockingContext, BlockingTy
         this.blockDelayTicks = b.blockDelayTicks;
         this.blockingAngle = b.blockingAngle;
         this.bypassedTypes = b.bypassedTypes;
+        this.fullBlockLands = b.fullBlockLands;
     }
 
     /** Merges this config over {@code base}: this config's set fields win, unset fields fall back per resolution. */

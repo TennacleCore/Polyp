@@ -1,0 +1,93 @@
+package io.github.term4.polyp.mechanics.blocking;
+
+import io.github.term4.polyp.mechanics.attack.AttackSnapshot;
+import io.github.term4.polyp.mechanics.attack.AttackSystem;
+import io.github.term4.polyp.mechanics.cooldown.CooldownSystem;
+import io.github.term4.polyp.presets.vanilla.Vanilla;
+import io.github.term4.polyp.testsupport.FakePlayer;
+import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.instance.Instance;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** 26.4 shields under the vanilla preset: the item's own {@code blocks_attacks}, axes, and a whole block ending the hit. */
+class ShieldTest extends HeadlessServerTest {
+
+    private static final AtomicInteger IDS = new AtomicInteger();
+
+    @BeforeAll
+    static void install() {
+        AttackSystem.install(polyp);
+        if (services.blocking() == null) BlockingSystem.install(polyp);
+        if (services.cooldowns() == null) CooldownSystem.install(polyp);
+    }
+
+    /** The attacker at z 8.5 swings at a shield raised for {@code raisedTicks}, its holder facing {@code yaw}. */
+    private static void swing(float yaw, int raisedTicks, Material weapon, BiConsumer<FakePlayer, FakePlayer> check) {
+        Instance inst = flatInstance(Vanilla.profile());
+        int id = IDS.incrementAndGet();
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "Sa" + id);
+        FakePlayer defender = FakePlayer.connect(inst, new Pos(8.5, 64, 10.5, yaw, 0f), "Sd" + id);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(weapon));
+            defender.player.setItemInHand(PlayerHand.OFF, ItemStack.of(Material.SHIELD));
+            defender.player.refreshItemUse(PlayerHand.OFF, 72000);
+            for (int i = 0; i < raisedTicks; i++) defender.player.tick(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+            defender.sent.clear();
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, defender.player, null));
+            check.accept(attacker, defender);
+        } finally {
+            attacker.player.remove();
+            defender.player.remove();
+        }
+    }
+
+    private static boolean pushed(FakePlayer p) {
+        return p.sent(EntityVelocityPacket.class).stream().anyMatch(v -> v.entityId() == p.player.getEntityId());
+    }
+
+    @Test
+    void wholeBlockEndsTheHit() {
+        swing(180f, 6, Material.IRON_SWORD, (a, d) -> {
+            assertEquals(20f, d.player.getHealth());
+            assertFalse(pushed(d));
+            assertTrue(d.player.isUsingItem());
+        });
+    }
+
+    @Test
+    void notYetRaised() {
+        // block_delay_seconds 0.25
+        swing(180f, 3, Material.IRON_SWORD, (a, d) -> assertTrue(d.player.getHealth() < 20f));
+    }
+
+    @Test
+    void fromBehindLands() {
+        swing(0f, 6, Material.IRON_SWORD, (a, d) -> {
+            assertTrue(d.player.getHealth() < 20f);
+            assertTrue(pushed(d));
+        });
+    }
+
+    @Test
+    void axeDisables() {
+        swing(180f, 6, Material.IRON_AXE, (a, d) -> {
+            assertEquals(20f, d.player.getHealth());
+            assertFalse(d.player.isUsingItem());
+            assertTrue(services.cooldowns().isOnCooldown(d.player, Material.SHIELD));
+        });
+    }
+}

@@ -79,7 +79,8 @@ public final class CooldownSystem implements MechanicsModule {
         if (ticks != null) arm(player, material, ticks);
     }
 
-    private void arm(Player player, Material material, int ticks) {
+    /** Arms {@code ticks} regardless of config: a cooldown the hit decides, like an axe disabling a shield. */
+    public void arm(Player player, Material material, int ticks) {
         String group = material.key().asString();
         Map<String, Long> active = player.getTag(ACTIVE);
         if (active == null) player.setTag(ACTIVE, active = new HashMap<>());

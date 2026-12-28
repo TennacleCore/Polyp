@@ -23,7 +23,15 @@ import net.minestom.server.event.item.PlayerCancelItemUseEvent;
 import net.minestom.server.event.item.PlayerFinishItemUseEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.event.trait.PlayerEvent;
+import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.component.BlocksAttacks;
+import net.minestom.server.item.component.Weapon;
+import io.github.term4.polyp.fx.Fx;
+import io.github.term4.polyp.fx.FxContext;
+import io.github.term4.polyp.mechanics.attribute.defense.ProtectionCategory;
+import io.github.term4.polyp.mechanics.cooldown.CooldownSystem;
+import io.github.term4.polyp.mechanics.durability.DurabilitySystem;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -62,6 +70,11 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
     private void onUse(PlayerUseItemEvent e) {
         ItemStack item = e.getItemStack();
         Player player = e.getPlayer();
+        CooldownSystem cooldowns = services.cooldowns();
+        if (cooldowns != null && cooldowns.isOnCooldown(player, item.material()) && blockable(item, configFor(player))) {
+            e.setItemUseTime(0);
+            return;
+        }
         if (!blockable(item, configFor(player))) {
             // a component item we won't block (opted out / not configured) - no phantom block
             if (item.has(DataComponents.BLOCKS_ATTACKS)) e.setItemUseTime(0);
@@ -97,29 +110,76 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
         return hand != null && blockable(player.getItemInHand(hand), configFor(player));
     }
 
+    /** A hit after the block; {@code item} is what blocked it, or null when nothing did. */
+    public record Block(float amount, @Nullable ItemStack item, boolean fullBlockLands) {
+        public boolean blocked() { return item != null; }
+        /** Taken whole by a block that ends the hit. */
+        public boolean endsHit() { return item != null && amount <= 0 && !fullBlockLands; }
+    }
+
     /**
-     * Reduces a blocked hit. Returns {@code amount} unchanged if the victim isn't blocking, the item isn't blockable in
-     * scope, or the behavior declines; else fires {@link BlockingDamageEvent} and returns the reduced amount (never increases it).
+     * Reduces a blocked hit: unchanged if the victim isn't blocking, the item isn't blockable in scope, or the behavior
+     * declines; else fires {@link BlockingDamageEvent}. Never increases it.
      */
-    public float reduce(LivingEntity victim, DamageContext damage, float amount) {
-        if (amount <= 0 || !(victim instanceof Player p) || !p.isUsingItem()) return amount;
+    public Block reduce(LivingEntity victim, DamageContext damage, float amount) {
+        Block none = new Block(amount, null, true);
+        if (amount <= 0 || !(victim instanceof Player p) || !p.isUsingItem()) return none;
         PlayerHand hand = p.getItemUseHand();
-        if (hand == null) return amount;
+        if (hand == null) return none;
         ItemStack item = p.getItemInHand(hand);
         BlockingConfig cfg = configFor(p);
-        if (!blockable(item, cfg)) return amount;
+        if (!blockable(item, cfg)) return none;
 
         BlockingContext ctx = new BlockingContext(p, item, hand, damage, services);
         ResolvedBlocking r = BlockingConfigResolver.resolve(cfg, ctx);
-        if (!r.enabled()) return amount;
+        if (!r.enabled()) return none;
 
         float reduced = r.behavior().apply(ctx, r, amount);
-        if (reduced >= amount) return amount;
+        if (reduced >= amount) return none;
         BlockingDamageEvent ev = new BlockingDamageEvent(p, damage.snap().source(), amount, reduced,
                 damage.snap().type().minecraftType());
         EventDispatcher.call(ev);
-        if (ev.isCancelled()) return amount;
-        return reduced;
+        if (ev.isCancelled()) return none;
+        wear(p, hand, item, amount - reduced);
+        if (!damage.snap().type().protectionCategories().contains(ProtectionCategory.PROJECTILE)
+                && damage.snap().source() instanceof LivingEntity attacker) {
+            disable(p, item, attacker);
+        }
+        return new Block(reduced, item, r.fullBlockLands());
+    }
+
+    // BlocksAttacks.hurtBlockingItem
+    private void wear(Player p, PlayerHand hand, ItemStack item, float blocked) {
+        BlocksAttacks block = item.get(DataComponents.BLOCKS_ATTACKS);
+        DurabilitySystem durability = services.durability();
+        if (block == null || durability == null) return;
+        BlocksAttacks.ItemDamageFunction fn = block.itemDamage();
+        int wear = blocked < fn.threshold() ? 0 : (int) Math.floor(fn.base() + fn.factor() * blocked);
+        if (wear > 0) durability.damage(p, hand == PlayerHand.MAIN ? EquipmentSlot.MAIN_HAND : EquipmentSlot.OFF_HAND, wear);
+    }
+
+    // Player.blockUsingItem: the attacker's main-hand weapon.disable_blocking_for_seconds x the shield's scale
+    private void disable(Player p, ItemStack item, LivingEntity attacker) {
+        BlocksAttacks block = item.get(DataComponents.BLOCKS_ATTACKS);
+        Weapon weapon = attacker.getItemInMainHand().get(DataComponents.WEAPON);
+        if (block == null || weapon == null) return;
+        float seconds = weapon.disableBlockingForSeconds() * block.disableCooldownScale();
+        int ticks = seconds > 0f ? Math.round(seconds * 20.0F) : 0;
+        if (ticks <= 0) return;
+        CooldownSystem cooldowns = services.cooldowns();
+        if (cooldowns != null) cooldowns.arm(p, item.material(), ticks);
+        p.clearItemUse();
+        if (block.disableSound() != null) {
+            Fx.play(services, Fx.SHIELD_DISABLE, FxContext.of(p).withDetail(block.disableSound()));
+        }
+    }
+
+    /** The blocking item's own block sound, for a block a fresh hit met. */
+    public void playBlocked(Player defender, ItemStack item) {
+        BlocksAttacks block = item.get(DataComponents.BLOCKS_ATTACKS);
+        if (block != null && block.blockSound() != null) {
+            Fx.play(services, Fx.SHIELD_BLOCK, FxContext.of(defender).withDetail(block.blockSound()));
+        }
     }
 
     /** Installs the system with an empty config (nothing blocks until a scope/install config marks materials blockable). */

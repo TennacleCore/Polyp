@@ -9,6 +9,7 @@ import io.github.term4.polyp.mechanics.mobs.MobsSystem;
 import io.github.term4.polyp.mechanics.consumable.ConsumableSystem;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.itemdamage.ItemDamageSystem;
+import io.github.term4.polyp.mechanics.cooldown.CooldownSystem;
 import io.github.term4.polyp.mechanics.durability.DurabilitySystem;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.mechanics.hunger.HungerSystem;
@@ -34,6 +35,7 @@ public record Services(Polyp polyp) {
     public @Nullable FixesSystem fixes() { return polyp.module(FixesSystem.class); }
     public @Nullable AttributeSystem attributes() { return polyp.module(AttributeSystem.class); }
     public @Nullable DurabilitySystem durability() { return polyp.module(DurabilitySystem.class); }
+    public @Nullable CooldownSystem cooldowns() { return polyp.module(CooldownSystem.class); }
     public @Nullable HungerSystem hunger() { return polyp.module(HungerSystem.class); }
     public @Nullable ConsumableSystem consumables() { return polyp.module(ConsumableSystem.class); }
     public @Nullable BlockingSystem blocking() { return polyp.module(BlockingSystem.class); }
