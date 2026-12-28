@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.glide;
 
 import io.github.term4.polyp.MechanicsKeys;
+import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.mechanics.durability.DurabilitySystem;
 import io.github.term4.polyp.presets.vanilla.Durability;
 import io.github.term4.polyp.presets.vanilla.Glide;
@@ -21,6 +22,8 @@ import net.minestom.server.instance.InstanceContainer;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.network.packet.server.play.SoundEffectPacket;
+import net.minestom.server.sound.SoundEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -65,12 +68,17 @@ class GlideTest extends HeadlessServerTest {
         InstanceContainer inst = flatInstance(null);
         for (int y = 89; y <= 92; y++) inst.setBlock(8, y, 9, Block.STONE);
         Player p = glider(inst, new Pos(8.5, 90, 8.5), "GlideWall", true);
+        FakePlayer ear = FakePlayer.connect(inst, new Pos(6.5, 90, 8.5), "GlideEar");
+        polyp.profiles().setPlayer(p, MechanicsKeys.FX, Fx.modern());
         p.setEquipment(EquipmentSlot.CHESTPLATE, ItemStack.of(Material.ELYTRA));
         p.setHealth(20f);
         MotionTracker.push(p, new Vec(0, 0, 1.2));
         tick(inst);
         assertEquals(11f, p.getHealth(), 0.05f, "(1.2 - 0) * 10 - 3");
+        assertEquals(1, ear.sent(SoundEffectPacket.class).stream()
+                .filter(s -> s.soundEvent() == SoundEvent.ENTITY_PLAYER_BIG_FALL).count());
         p.remove();
+        ear.player.remove();
     }
 
     @Test

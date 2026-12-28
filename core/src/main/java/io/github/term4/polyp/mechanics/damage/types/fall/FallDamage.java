@@ -1,6 +1,8 @@
 package io.github.term4.polyp.mechanics.damage.types.fall;
 
 import io.github.term4.polyp.api.event.damage.types.FallDistanceResetEvent;
+import io.github.term4.polyp.fx.Fx;
+import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.tick.TickContext;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -249,6 +251,10 @@ public final class FallDamage extends DamageType {
         // skip below-threshold landings before any event fires
         if (ctx.baseAmount() <= 0) return;
         living.removeTag(IMPULSE);
+        MechanicsWorld world = MechanicsWorld.of(living);
+        Block landedOn = world.getBlock((int) Math.floor(pos.x()), (int) Math.floor(pos.y() - 0.2), (int) Math.floor(pos.z()));
+        Fx.play(sys.services(), Fx.FALL, FxContext.at(world, pos, living)
+                .withDetail(new Fx.Fall((int) Math.ceil(ctx.baseAmount()), landedOn)));
         sys.apply(snap);
     }
 }

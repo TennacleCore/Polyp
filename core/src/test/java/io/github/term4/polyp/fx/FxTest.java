@@ -92,6 +92,26 @@ class FxTest extends HeadlessServerTest {
     }
 
     @Test
+    void fallSoundsByEra() {
+        for (boolean modern : new boolean[]{false, true}) {
+            useRegistry(modern ? Fx.modern() : Fx.vanilla18());
+            FakePlayer faller = FakePlayer.connect(instance, new Pos(5.5, 65, 5.5), modern ? "MFaller" : "Faller");
+            FakePlayer viewer = FakePlayer.connect(instance, new Pos(7.5, 65, 5.5), modern ? "MFallEar" : "FallEar");
+            try {
+                Fx.play(services, Fx.FALL, FxContext.of(faller.player).withDetail(new Fx.Fall(5, Block.STONE)));
+                Fx.play(services, Fx.FALL, FxContext.of(faller.player).withDetail(new Fx.Fall(4, null)));
+                assertEquals(1, sounds(viewer, SoundEvent.ENTITY_PLAYER_BIG_FALL));
+                assertEquals(1, sounds(viewer, SoundEvent.ENTITY_PLAYER_SMALL_FALL));
+                assertEquals(1, sounds(viewer, modern ? SoundEvent.BLOCK_STONE_FALL : SoundEvent.BLOCK_STONE_STEP));
+                assertEquals(0, sounds(faller, SoundEvent.ENTITY_PLAYER_BIG_FALL), "the faller's client plays its own");
+            } finally {
+                faller.player.remove();
+                viewer.player.remove();
+            }
+        }
+    }
+
+    @Test
     void noRegistryOrUnregisteredKeyIsANoOp() {
         FakePlayer p = FakePlayer.connect(instance, new Pos(6.5, 65, 6.5), "FxP2");
         try {

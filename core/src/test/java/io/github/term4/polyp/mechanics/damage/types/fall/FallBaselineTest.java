@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.damage.types.fall;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.api.event.damage.types.FallDistanceResetEvent;
+import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -14,6 +15,8 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.entity.EntityTickEvent;
 import net.minestom.server.event.player.PlayerMoveEvent;
+import net.minestom.server.network.packet.server.play.SoundEffectPacket;
+import net.minestom.server.sound.SoundEvent;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +56,28 @@ class FallBaselineTest extends HeadlessServerTest {
             events.removeChild(keep);
             p.player.remove();
         }
+    }
+
+    @Test
+    void landingSounds() {
+        FakePlayer p = FakePlayer.connect(instance, new Pos(40.5, 70, 220.5), "FallSnd");
+        FakePlayer ear = FakePlayer.connect(instance, new Pos(42.5, 65, 220.5), "FallEar");
+        polyp.profiles().setPlayer(p.player, MechanicsKeys.FX, Fx.modern());
+        try {
+            fall(p.player, 70);
+            fall(p.player, 66);
+            MinecraftServer.getGlobalEventHandler().call(new PlayerMoveEvent(p.player, new Pos(40.5, 64, 220.5), true));
+            assertEquals(1, sounds(ear, SoundEvent.ENTITY_PLAYER_SMALL_FALL), "6 blocks, 3 damage");
+            assertEquals(1, sounds(ear, SoundEvent.BLOCK_STONE_FALL));
+            assertEquals(0, sounds(p, SoundEvent.ENTITY_PLAYER_SMALL_FALL));
+        } finally {
+            p.player.remove();
+            ear.player.remove();
+        }
+    }
+
+    private static long sounds(FakePlayer p, SoundEvent ev) {
+        return p.sent(SoundEffectPacket.class).stream().filter(e -> e.soundEvent() == ev).count();
     }
 
     private static void fall(Player p, double y) {

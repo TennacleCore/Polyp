@@ -26,10 +26,12 @@ import net.minestom.server.network.packet.server.play.ParticlePacket;
 import io.github.term4.polyp.mechanics.mobs.MobSound;
 import net.minestom.server.sound.SoundEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.ThreadLocalRandom;
 import net.minestom.server.entity.Player;
 import net.minestom.server.coordinate.Point;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -152,9 +154,16 @@ public final class Fx {
     public static final Key DRAGON_DEATH_BURST = Key.key("polyp:dragon_death_burst");
     /** Lava meeting water (1.8 triggerMixEffects). */
     public static final Key FLUID_MIX = Key.key("polyp:fluid_mix");
+    /** A landing that hurts; {@link Fall} rides {@code detail}. The faller's own client plays it. */
+    public static final Key FALL = Key.key("polyp:fall");
+    /** An elytra flight into a wall; {@link Fall} rides {@code detail}. Server-only in 26, so the glider never hears it. */
+    public static final Key FLY_INTO_WALL = Key.key("polyp:fly_into_wall");
     /** A bucket poured or filled; the 1.8 client hears nothing, the modern one predicts its own. */
     public static final Key BUCKET_EMPTY = Key.key("polyp:bucket_empty");
     public static final Key BUCKET_FILL = Key.key("polyp:bucket_fill");
+
+    /** The {@link #FALL} and {@link #FLY_INTO_WALL} detail; {@code landedOn} null for a wall. */
+    public record Fall(int damage, @Nullable Block landedOn) {}
 
     /**
      * Plays the fx registered for {@code key} in {@code ctx.source()}'s scope, firing the cancellable
@@ -225,6 +234,8 @@ public final class Fx {
                     if (st == null || st.stepSound() == null) return;
                     ctx.predictedSound(st.stepSound(), Sound.Source.PLAYER, st.volume() * 0.15f, st.pitch());
                 })
+                // EntityLivingBase.fall: the landed-on block's STEP sound
+                .register(FALL, fallSound(BlockSoundSet::stepSound))
                 .register(BLOCK_PLACE, placeSound(ITEM_BLOCK_18))
                 .register(BLOCK_PLACE_REFUSED, placeSound(ITEM_BLOCK_18))
                 .register(BLOCK_BREAK, breakEffect())
@@ -358,11 +369,29 @@ public final class Fx {
                 // every block is a BlockItem here, beds included
                 .register(BLOCK_PLACE, placeSound(block -> true))
                 .register(BLOCK_PLACE_REFUSED, placeSound(block -> true))
+                .register(FALL, fallSound(BlockSoundSet::fallSound))
+                .register(FLY_INTO_WALL, fallSound(BlockSoundSet::fallSound))
                 // ThrownEnderpearl.playSound: positional at the destination, PLAYERS category
                 .register(PEARL_TELEPORT, pearlTeleport())
                 .register(FLUID_MIX, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.LAVA_FIZZ.id(), 0)))
                 .register(BUCKET_EMPTY, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_EMPTY, Sound.Source.BLOCK, 1.0f, 1.0f))
                 .register(BUCKET_FILL, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_FILL, Sound.Source.BLOCK, 1.0f, 1.0f));
+    }
+
+    // getFallDamageSound + playBlockFallSound
+    private static @NotNull FxHandler fallSound(Function<BlockSoundSet, @Nullable SoundEvent> blockSound) {
+        return ctx -> {
+            Fall fall = ctx.detail(Fall.class);
+            if (fall == null || ctx.source() == null) return;
+            boolean player = ctx.source() instanceof Player;
+            Sound.Source src = player ? Sound.Source.PLAYER : Sound.Source.HOSTILE;
+            boolean big = fall.damage() > 4;
+            ctx.viewerSound(player ? (big ? SoundEvent.ENTITY_PLAYER_BIG_FALL : SoundEvent.ENTITY_PLAYER_SMALL_FALL)
+                    : (big ? SoundEvent.ENTITY_HOSTILE_BIG_FALL : SoundEvent.ENTITY_HOSTILE_SMALL_FALL), src, 1.0f, 1.0f);
+            BlockSoundSet st = fall.landedOn() == null || fall.landedOn().compare(Block.AIR) ? null : FxEffect.soundSetOf(ctx, fall.landedOn());
+            SoundEvent sound = st != null ? blockSound.apply(st) : null;
+            if (sound != null) ctx.viewerSound(sound, src, st.volume() * 0.5f, st.pitch() * 0.75f);
+        };
     }
 
     private static @NotNull FxHandler attackSound(SoundEvent sound) {

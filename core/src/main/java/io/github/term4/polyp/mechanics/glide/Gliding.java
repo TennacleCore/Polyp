@@ -4,6 +4,8 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.fx.Fx;
+import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.damage.types.fall.FlyIntoWallDamage;
@@ -127,8 +129,9 @@ public final class Gliding {
         if (lost > 0) {
             float damage = FieldValue.resolve(cfg.wallDamage, ctx, (float) (lost * 10.0 - 3.0));
             Services s = Polyp.getInstance().services();
-            if (damage > 0 && s.damage() != null) {
-                s.damage().apply(DamageSnapshot.of(p, FlyIntoWallDamage.INSTANCE).withAmount(damage));
+            if (damage > 0) {
+                Fx.play(s, Fx.FLY_INTO_WALL, FxContext.of(p).withDetail(new Fx.Fall((int) damage, null)));
+                if (s.damage() != null) s.damage().apply(DamageSnapshot.of(p, FlyIntoWallDamage.INSTANCE).withAmount(damage));
             }
         }
     }
