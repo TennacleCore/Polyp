@@ -18,6 +18,8 @@ import net.minestom.server.particle.Particle;
 import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
+import net.minestom.server.coordinate.Vec;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -122,6 +124,35 @@ class ModernAttackTest extends HeadlessServerTest {
         } finally {
             attacker.player.remove();
             victim.player.remove();
+        }
+    }
+    @Test
+    void maceSmashesByTheFall() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 65, 8.5, 0f, 0f), "MaMace");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        LivingEntity bystander = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 10.5)).join();
+        bystander.setInstance(inst, new Pos(10.5, 64, 10.5)).join();
+        target.getAttribute(net.minestom.server.entity.attribute.Attribute.MAX_HEALTH).setBaseValue(100);
+        target.setHealth(100f);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.MACE));
+            attacker.player.addPacketToQueue(new ClientTeleportConfirmPacket(attacker.player.getLastSentTeleportId(), attacker.player.getPosition()));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 70, 8.5), (byte) 0));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 66, 8.5), (byte) 0));
+            attacker.player.interpretPacketQueue();
+            assertEquals(4f, FallDamage.fallDistance(attacker.player), 1e-4);
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, target, null));
+            // (6 + 12 + 2 x 1) x 1.5 crit, less 2 armor's floor of 1.6%
+            assertEquals(100f - 30f * 0.984f, target.getHealth(), 1e-3);
+            assertEquals(0f, FallDamage.fallDistance(attacker.player));
+            Vec shoved = bystander.getVelocity();
+            assertTrue(shoved.x() > 0 && shoved.y() > 0, shoved.toString());
+        } finally {
+            attacker.player.remove();
+            target.remove();
+            bystander.remove();
         }
     }
 }

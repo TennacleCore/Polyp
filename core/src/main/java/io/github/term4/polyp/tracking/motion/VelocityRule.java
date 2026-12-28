@@ -34,6 +34,12 @@ public interface VelocityRule {
 
     VelocityRule DEFAULT = new Simulated(VelocityConfig.defaults());
 
+    /** The entity's server-tracked motion (b/t) through its scope's rule. */
+    static Vec tracked(Entity entity, io.github.term4.polyp.Services services) {
+        VelocityRule rule = services.profiles().resolve(entity, MechanicsKeys.VELOCITY);
+        return (rule != null ? rule : DEFAULT).estimate(VelocityContext.of(entity, services.sprintTracker()));
+    }
+
     /** The one default instance: {@code FieldFns.nameOf} must find the registered {@code simulated} again. */
     static VelocityRule simulated() { return DEFAULT; }
 

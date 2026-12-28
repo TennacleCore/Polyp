@@ -8,6 +8,7 @@ import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attack.AttackSteps;
+import io.github.term4.polyp.mechanics.attack.MaceSmash;
 import io.github.term4.polyp.mechanics.attribute.Attribute;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.mechanics.attribute.combat.CombatFacts;
@@ -61,7 +62,8 @@ public final class Attack {
             boolean sprintHit = event.fullStrength() && event.attackerSprinting();
             if (sprintHit) Fx.play(services, Fx.ATTACK_KNOCKBACK, FxContext.of(event.attacker()));
             float healthBefore = target instanceof LivingEntity living ? living.getHealth() : 0f;
-            DamageOutcome result = AttackSteps.damage(event, services);
+            boolean smash = MaceSmash.smashes(event.attacker(), event.item());
+            DamageOutcome result = AttackSteps.damage(event, services, MaceSmash.bonus(event.attacker(), event.item()));
             if (!result.landed()) {
                 Fx.play(services, Fx.ATTACK_NODAMAGE, FxContext.of(event.attacker()));
                 return;
@@ -75,6 +77,9 @@ public final class Attack {
                 Fx.play(services, event.fullStrength() ? Fx.ATTACK_STRONG : Fx.ATTACK_WEAK, FxContext.of(event.attacker()));
             }
             AttackSteps.sparkles(event, services, event.strength() > 0 && AttackSteps.magic(event, services));
+            if (smash && target instanceof LivingEntity && event.attacker() instanceof LivingEntity attacker) {
+                MaceSmash.land(attacker, target, services);
+            }
             if (target instanceof LivingEntity living) hearts(event, living, healthBefore - living.getHealth());
         }
 

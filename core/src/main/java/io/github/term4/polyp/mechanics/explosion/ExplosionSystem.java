@@ -408,8 +408,7 @@ public final class ExplosionSystem implements MechanicsModule {
 
     /** The victim's server-tracked motion (b/t): players via the profile's {@link VelocityRule} (MotionTracker), non-players their own velocity. */
     private Vec trackedMotion(Entity entity) {
-        VelocityRule rule = services.profiles().resolve(entity, MechanicsKeys.VELOCITY);
-        return (rule != null ? rule : VelocityRule.DEFAULT).estimate(VelocityContext.of(entity, services.sprintTracker()));
+        return VelocityRule.tracked(entity, services);
     }
 
     /** Radial base toward {@code height} above {@code position} (the entity's feet), ×{@code magnitude}, per-axis-shaped by {@code scale}. */

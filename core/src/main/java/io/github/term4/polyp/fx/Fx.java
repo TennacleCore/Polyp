@@ -57,6 +57,9 @@ public final class Fx {
     /** A shield's own block and disable sounds, as a SoundEvent detail, on the defender. */
     public static final Key SHIELD_BLOCK = Key.key("polyp:shield_block");
     public static final Key SHIELD_DISABLE = Key.key("polyp:shield_disable");
+    /** A mace smash's sound, as a SoundEvent detail, at the attacker; its dust at the victim's feet. */
+    public static final Key MACE_SMASH = Key.key("polyp:mace_smash");
+    public static final Key MACE_DUST = Key.key("polyp:mace_dust");
     /** Health a melee hit took, as a Float detail, at the victim's mid-height. */
     public static final Key ATTACK_HEARTS = Key.key("polyp:attack_hearts");
     /** Food chewed this tick - on the vanilla eating cadence (every 4 ticks). */
@@ -281,6 +284,11 @@ public final class Fx {
                 .register(ATTACK_KNOCKBACK, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_KNOCKBACK))
                 .register(ATTACK_NODAMAGE, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_NODAMAGE))
                 .register(ATTACK_HEARTS, Fx::damageHearts)
+                .register(MACE_SMASH, ctx -> {
+                    SoundEvent sound = ctx.detail(SoundEvent.class);
+                    if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
+                })
+                .register(MACE_DUST, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.PARTICLES_SMASH_ATTACK.id(), 750)))
                 // BlocksAttacks.onBlocked / disable
                 .register(SHIELD_BLOCK, shieldSound(1.0f))
                 .register(SHIELD_DISABLE, shieldSound(0.8f))

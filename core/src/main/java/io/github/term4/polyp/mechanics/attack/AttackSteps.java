@@ -43,10 +43,14 @@ public final class AttackSteps {
 
     /** The melee damage at the event's charge; {@code FRESH_DAMAGE} with no damage system, as nothing absorbs it. */
     public static DamageOutcome damage(AttackEvent event, Services services) {
+        return damage(event, services, 0f);
+    }
+
+    public static DamageOutcome damage(AttackEvent event, Services services, float itemBonus) {
         DamageSystem dmg = services.damage();
         if (dmg == null || event.target() == null) return DamageOutcome.FRESH_DAMAGE;
         return dmg.apply(MeleeDamage.INSTANCE.snapshot(
-                event.attacker(), event.target(), event.critical(), event.item(), services, event.strength()));
+                event.attacker(), event.target(), event.critical(), event.item(), services, event.strength(), itemBonus));
     }
 
     /** The crit and enchantment sparkles, each on its own. */

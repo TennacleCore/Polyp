@@ -44,6 +44,12 @@ public final class MeleeDamage extends DamageType {
     /** At a 1.9+ attack charge: the weapon's part scales by {@code 0.2 + s² · 0.8}, the enchantments' by {@code s}. */
     public DamageSnapshot snapshot(Entity attacker, Entity target, boolean critical, @Nullable ItemStack item,
                                    Services services, float strength) {
+        return snapshot(attacker, target, critical, item, services, strength, 0f);
+    }
+
+    /** {@code itemBonus}: the item's own {@code getAttackDamageBonus} (a mace smash), after the charge, before the crit. */
+    public DamageSnapshot snapshot(Entity attacker, Entity target, boolean critical, @Nullable ItemStack item,
+                                   Services services, float strength, float itemBonus) {
         DamageSnapshot prelim = DamageSnapshot.of(target, this).withSource(attacker).withItem(item);
         // victim-scoped chain so per-profile melee tables resolve
         DamageSystem dmg = services != null ? services.damage() : null;
@@ -59,6 +65,7 @@ public final class MeleeDamage extends DamageType {
                 : null;
         if (actx != null) amount = (float) actx.value(Attribute.ATTACK_DAMAGE, amount);
         amount *= 0.2F + strength * strength * 0.8F;
+        amount += itemBonus;
 
         float uncritted = amount;
         if (critical) {
