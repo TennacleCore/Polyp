@@ -488,6 +488,10 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
     /** {@code false} when a {@link FatalDamageEvent} listener kept them up: nothing was applied. */
     private boolean applyDamage(LivingEntity living, DamageType type, DamageSnapshot snap, float amount, boolean silent,
                                 boolean fresh) {
+        if (wouldKill(living, amount) && saved(living, type)) {
+            if (fresh && !silent) hurtEffectsOnly(living, type, snap, amount, FxContext.of(living));
+            return true;
+        }
         if (FATAL_DAMAGE.hasListener() && wouldKill(living, amount)) {
             FatalDamageEvent fatal = new FatalDamageEvent(snap, amount, services);
             FxContext at = FxContext.of(living); // a listener that respawns the victim moves them before the feedback
@@ -557,6 +561,12 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
     }
 
     /** Mirrors Minestom's {@code damage()}: absorption hearts absorb first, then health. */
+    private boolean saved(LivingEntity living, DamageType type) {
+        DeathConfig death = effectiveDeath(polyp.profiles().resolve(living, MechanicsKeys.DEATH), new DeathContext(living));
+        return death != null && Boolean.TRUE.equals(death.deathProtection(new DeathContext(living)))
+                && DeathProtections.save(living, type);
+    }
+
     private static boolean wouldKill(LivingEntity living, float amount) {
         float absorb = living instanceof Player p ? p.getAdditionalHearts() : 0f;
         return amount >= living.getHealth() + absorb;

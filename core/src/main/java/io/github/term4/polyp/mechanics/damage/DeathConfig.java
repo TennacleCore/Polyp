@@ -32,6 +32,7 @@ public final class DeathConfig extends Config<DeathConfig.DeathContext, DeathCon
     public final @Nullable FieldValue<DeathContext, KeySet> spilled;
     public final @Nullable FieldValue<DeathContext, Spill.Throw> dropThrow;
     public final @Nullable FieldValue<DeathContext, Boolean> vanishingCurse;
+    public final @Nullable FieldValue<DeathContext, Boolean> deathProtection;
 
     private DeathConfig(Builder b) {
         super(b.subConfig);
@@ -43,6 +44,7 @@ public final class DeathConfig extends Config<DeathConfig.DeathContext, DeathCon
         this.spilled = b.spilled;
         this.dropThrow = b.dropThrow;
         this.vanishingCurse = b.vanishingCurse;
+        this.deathProtection = b.deathProtection;
     }
 
     /** Clear active potion effects on death (Minestom's {@code kill()} doesn't). Unset = on. */
@@ -68,6 +70,9 @@ public final class DeathConfig extends Config<DeathConfig.DeathContext, DeathCon
 
     /** Curse of Vanishing items are destroyed instead of dropped, as from 1.11. Unset = on. */
     public @Nullable Boolean vanishingCurse(DeathContext ctx) { return resolve(vanishingCurse, ctx); }
+
+    /** A held {@code death_protection} item (a totem) takes the killing blow, as from 1.11. Unset = off. */
+    public @Nullable Boolean deathProtection(DeathContext ctx) { return resolve(deathProtection, ctx); }
 
     /** Merges this config over {@code base}. */
     public DeathConfig fromBase(DeathConfig base) {

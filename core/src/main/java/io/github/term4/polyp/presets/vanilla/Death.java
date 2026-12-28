@@ -17,6 +17,7 @@ public final class Death {
                 .spill(Spill.DROP)
                 .dropThrow(Spill.Throw.PLAYER)
                 .vanishingCurse(true)
+                .deathProtection(true)
                 .build();
     }
 }
