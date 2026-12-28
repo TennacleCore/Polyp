@@ -33,16 +33,13 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Splash potion projectile: applies the item's effect payload to the vanilla splash volume at intensity
- * {@code 1 - sqrt(d)/4}. Two models via {@code modernSplash}: 1.8 (default) gates on center distance² {@code < 16}
- * with the directly-hit entity at 1.0; 26.1 measures box-to-box distance (no direct-hit case). Timed effects only
- * apply above 20 ticks; instant ones route through {@link HealOrHarm}; the glass break is per-viewer level event
- * 2002/2007 ({@link #broadcastSplashEvent}).
+ * Splash potion projectile: applies the item's effect payload within its {@link ProjectileTypeConfig.Splash} reach.
+ * Two models via {@code modernSplash}: 1.8 (default) measures from the body's feet, the directly-hit entity at 1.0;
+ * 26.1 measures box-to-box (no direct-hit case). Instant effects route through {@link HealOrHarm}; the glass break is
+ * per-viewer level event 2002/2007 ({@link #broadcastSplashEvent}).
  */
 public class SplashPotionEntity extends ManagedProjectile {
 
-    private static final double SPLASH_RANGE_SQ = 16.0;
-    private static final int MIN_EFFECT_TICKS = 20;
     private static final int SPLASH_LEVEL_EVENT = 2002;
     private static final int SPLASH_LEVEL_EVENT_INSTANT = 2007;
 
@@ -50,6 +47,7 @@ public class SplashPotionEntity extends ManagedProjectile {
     private final boolean legacyPalette;
     /** 26.1 impact semantics ({@code modernSplash}). */
     private final boolean modernModel;
+    private final ProjectileTypeConfig.Splash reach;
 
     public SplashPotionEntity(@Nullable Entity shooter, @NotNull EntityType entityType,
                               ProjectileSnapshot snap, ProjectileTypeConfig effectiveConfig) {
@@ -60,6 +58,7 @@ public class SplashPotionEntity extends ManagedProjectile {
         var ctx = ProjectileConfigResolver.ProjectileContext.of(snap, services());
         this.legacyPalette = FieldValue.resolve(effectiveConfig.legacyPotionColors, ctx, Boolean.FALSE);
         this.modernModel = FieldValue.resolve(effectiveConfig.modernSplash, ctx, Boolean.FALSE);
+        this.reach = FieldValue.resolve(effectiveConfig.splash, ctx, ProjectileTypeConfig.Splash.VANILLA);
     }
 
     @Override
@@ -126,13 +125,13 @@ public class SplashPotionEntity extends ManagedProjectile {
 
     private void splash(Point at, @Nullable Entity hitEntity,
                         List<CustomPotionEffect> payload, float durationScale) {
-        for (Entity entity : MechanicsWorld.of(this).nearbyEntities(at, 8.0)) {
+        for (Entity entity : MechanicsWorld.of(this).nearbyEntities(at, gatherRadius())) {
             if (!(entity instanceof LivingEntity living) || !WorldPolicy.canAffect(this, living)) continue;
             // vanilla gathers from the impact box grown (4, 2, 4); the y gate is what the box adds over the distance one
-            if (Math.abs(living.getPosition().y() - at.y()) > 2.0 + living.getBoundingBox().height()) continue;
+            if (Math.abs(living.getPosition().y() - at.y()) > reach.reachY() + living.getBoundingBox().height()) continue;
             double distSq = living.getPosition().distanceSquared(at);
-            if (distSq >= SPLASH_RANGE_SQ && living != hitEntity) continue;
-            double intensity = living == hitEntity ? 1.0 : 1.0 - Math.sqrt(distSq) / 4.0;
+            if (distSq >= reach.radius() * reach.radius() && living != hitEntity) continue;
+            double intensity = living == hitEntity ? 1.0 : reach.falloff().applyAsDouble(Math.sqrt(distSq) / reach.radius());
             applyPayload(living, at, payload, intensity, durationScale);
         }
     }
@@ -142,23 +141,27 @@ public class SplashPotionEntity extends ManagedProjectile {
     private void splashModern(Point at, List<CustomPotionEffect> payload, float durationScale) {
         double halfWidth = getEntityType().width() / 2.0, height = getEntityType().height();
         double margin = Math.max(0.0, Math.min(0.3, (getAliveTicks() - 2) / 20.0));
-        for (Entity entity : MechanicsWorld.of(this).nearbyEntities(at, 8.0)) {
+        for (Entity entity : MechanicsWorld.of(this).nearbyEntities(at, gatherRadius())) {
             if (!(entity instanceof LivingEntity living) || living.isDead()
                     || !WorldPolicy.canAffect(this, living)) continue; // isAffectedByPotions
             Pos ep = living.getPosition();
             var bb = living.getBoundingBox();
             double ey0 = ep.y() + bb.relativeStart().y(), ey1 = ep.y() + bb.relativeEnd().y();
             // candidates come from the potion box grown (4, 2, 4), un-margined; y is the only axis it gates beyond the distance check
-            if (ey0 > at.y() + height + 2.0 || ey1 < at.y() - 2.0) continue;
+            if (ey0 > at.y() + height + reach.reachY() || ey1 < at.y() - reach.reachY()) continue;
             double gx = axisGap(ep.x() + bb.relativeStart().x() - margin, ep.x() + bb.relativeEnd().x() + margin,
                     at.x() - halfWidth, at.x() + halfWidth);
             double gy = axisGap(ey0 - margin, ey1 + margin, at.y(), at.y() + height);
             double gz = axisGap(ep.z() + bb.relativeStart().z() - margin, ep.z() + bb.relativeEnd().z() + margin,
                     at.z() - halfWidth, at.z() + halfWidth);
             double distSq = gx * gx + gy * gy + gz * gz;
-            if (distSq >= SPLASH_RANGE_SQ) continue;
-            applyPayload(living, at, payload, 1.0 - Math.sqrt(distSq) / 4.0, durationScale);
+            if (distSq >= reach.radius() * reach.radius()) continue;
+            applyPayload(living, at, payload, reach.falloff().applyAsDouble(Math.sqrt(distSq) / reach.radius()), durationScale);
         }
+    }
+
+    private double gatherRadius() {
+        return Math.max(8.0, reach.radius() + reach.reachY() + 2.0);
     }
 
     /** Interval separation, {@code 0} when overlapping - one axis of the 26.1 AABB distance. */
@@ -171,7 +174,7 @@ public class SplashPotionEntity extends ManagedProjectile {
         for (CustomPotionEffect e : payload) {
             if (HealOrHarm.apply(services(), living, getShooter(), at, e, intensity)) continue;
             int duration = (int) (intensity * e.duration() * durationScale + 0.5);
-            if (duration > MIN_EFFECT_TICKS) {
+            if (duration > reach.minTicks()) {
                 VanillaPotions.addEffect(living, new Potion(e.id(), e.amplifier(), duration, VanillaPotions.flags(e)));
             }
         }

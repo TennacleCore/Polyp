@@ -71,6 +71,19 @@ class SplashPotionTest extends HeadlessServerTest {
     }
 
     @Test
+    void splashRuleWidens() {
+        Pos at = BASE.add(0, 0, 128);
+        LivingEntity far = zombie(at.add(6, 0, 0));
+        ProjectileTypeConfig wide = ProjectileTypeConfig.builder()
+                .splash(new ProjectileTypeConfig.Splash(8.0, 2.0, f -> 1.0 - f, 20)).build();
+        SplashPotionEntity potion = potionAt(at, PotionType.SWIFTNESS, wide);
+        potion.onImpact(null);
+        assertEquals(900, effect(far, PotionEffect.SPEED).orElseThrow().potion().duration()); // 1 - 6/8
+        far.remove();
+        potion.remove();
+    }
+
+    @Test
     void directHitGetsFullIntensity() {
         Pos at = BASE.add(32, 0, 0);
         LivingEntity hit = zombie(at);

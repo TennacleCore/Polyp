@@ -142,6 +142,15 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      *  ({@code wallAccel} after a wall) and it rises {@code rise} more. */
     public record Climb(double faceOffset, double spread, double startRise, double accel, double wallAccel, double rise) {}
 
+    /**
+     * @param reachY  how far above or below the impact a body may stand
+     * @param falloff intensity for distance / radius
+     * @param minTicks a timed effect this short or shorter is dropped
+     */
+    public record Splash(double radius, double reachY, DoubleUnaryOperator falloff, int minTicks) {
+        public static final Splash VANILLA = new Splash(4.0, 2.0, f -> 1.0 - f, 20);
+    }
+
     public record Deflect(double multiplier, double turn, double minJitter, double maxJitter) {
         /** Plain reverse + damp with no extra turn: {@code motion *= multiplier} (negative reverses). */
         public static Deflect of(double multiplier) { return new Deflect(multiplier, 0.0, 0.0, 0.0); }
@@ -259,6 +268,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Boolean> legacyPotionColors;
     /** 26.1 splash semantics (box-distance intensity, 2007 for instants); {@code false} (default) = the 1.8 model. Splash-potion only. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> modernSplash;
+    /** Splash-potion reach; unset {@link Splash#VANILLA}, both eras. */
+    public final @Nullable FieldValue<ProjectileContext, Splash> splash;
     /** Retrieve pull on the hooked entity ({@link RodPull}), resolved per hooked target; default 1.8. Fishing-bobber only. */
     public final @Nullable FieldValue<ProjectileContext, RodPull> rodPull;
     /** Rod durability cost on retrieve ({@link RodDurability}); default 1.8 (3 entity / 2 ground). Fishing-bobber only. */
@@ -373,6 +384,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         behavior = b.behavior;
         hits = b.hits;
         blast = b.blast;
+        splash = b.splash;
         legacyPotionColors = b.legacyPotionColors;
         modernSplash = b.modernSplash;
         rodPull = b.rodPull;
