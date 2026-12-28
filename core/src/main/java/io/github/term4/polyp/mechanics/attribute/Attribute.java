@@ -38,6 +38,8 @@ public sealed interface Attribute permits Attribute.Vanilla, Attribute.Custom {
     Attribute MINING_EFFICIENCY = of(net.minestom.server.entity.attribute.Attribute.MINING_EFFICIENCY);
     Attribute SUBMERGED_MINING_SPEED = of(net.minestom.server.entity.attribute.Attribute.SUBMERGED_MINING_SPEED);
     Attribute WATER_MOVEMENT_EFFICIENCY = of(net.minestom.server.entity.attribute.Attribute.WATER_MOVEMENT_EFFICIENCY);
+    Attribute SNEAKING_SPEED = of(net.minestom.server.entity.attribute.Attribute.SNEAKING_SPEED);
+    Attribute SWEEPING_DAMAGE_RATIO = of(net.minestom.server.entity.attribute.Attribute.SWEEPING_DAMAGE_RATIO);
 
     Attribute MELEE_FLAT_ADD = custom("polyp:melee_flat_add"); // added after crit
 }
