@@ -179,6 +179,24 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
     /** A landed hit leaves it flying, and every body in one tick's path is hit. */
     protected boolean piercing() { return false; }
 
+    /** Vanilla {@code isNoPhysics}: through blocks and bodies, no gravity, air drag only. */
+    protected boolean noPhysics() { return false; }
+
+    private void noPhysicsStep(boolean nativeStep) {
+        Pos next = position.add(velocityBt);
+        double drag = getAerodynamics().horizontalAirResistance();
+        velocityBt = velocityBt.mul(nativeStep ? drag : TickScaler.dragPerTick(scopeSubject(), drag));
+        this.velocity = velocityBt.mul(ServerProperties.SERVER_TICKS_PER_SECOND.get());
+        Vec d = next.sub(position).asVec();
+        if (d.lengthSquared() > 1e-8) {
+            prevYaw = lerpRotation(prevYaw, Directions.yaw(d.neg())); // flies home tail first
+            prevPitch = lerpRotation(prevPitch, Directions.pitch(d));
+        }
+        stepHistory.addFirst(position);
+        if (stepHistory.size() > 64) stepHistory.removeLast();
+        refreshPosition(next.withView(prevYaw, prevPitch), false, broadcastMovement);
+    }
+
     /** Called when the projectile sticks in a block. Return {@code true} to remove the projectile. */
     protected boolean onStuck() { return false; }
 
@@ -516,6 +534,10 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         // 1.8 EntityFireball checks before it moves: a loaded block (never outside y 0..255), a live shooter
         if (world.isInVoid(position) || despawnsOutsideHeight && world.outsideHeight(position) || outlivedShooter()) {
             pendingRemove = true;
+            return;
+        }
+        if (noPhysics()) {
+            noPhysicsStep(nativeStep);
             return;
         }
         boolean phantom = predictedContact != null

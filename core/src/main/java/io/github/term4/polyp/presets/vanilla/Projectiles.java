@@ -17,6 +17,13 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.Wir
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
 import io.github.term4.polyp.mechanics.projectile.types.SpectralArrow;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
+import io.github.term4.polyp.mechanics.projectile.types.ThrownTrident;
+import io.github.term4.polyp.mechanics.projectile.shootables.DrawPower;
+import io.github.term4.polyp.mechanics.projectile.shootables.TridentThrow;
+import io.github.term4.polyp.mechanics.damage.types.projectile.TridentDamage;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Loyalty;
+import io.github.term4.polyp.item.Enchants;
+import net.minestom.server.coordinate.Vec;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import net.minestom.server.potion.CustomPotionEffect;
 import net.minestom.server.potion.PotionEffect;
@@ -41,9 +48,10 @@ public final class Projectiles {
                         windCharge(),
                         arrow(),
                         spectralArrow(),
+                        trident(),
                         splashPotion(),
                         fishingBobber())
-                .shootables(new Bow(), new FishingRod())
+                .shootables(new Bow(), new FishingRod(), new TridentThrow())
                 .build();
     }
 
@@ -63,6 +71,23 @@ public final class Projectiles {
                 .gravity(0.05)
                 .physicsOrder(PhysicsOrder.DRAG_AFTER_MOVE) // 26.1 arrows kept the 1.8 order; only throwables flipped
                 .invulnHit(HitResponse.DEFLECT)
+                .deflect(-0.1, 0, -10, 10) // 26.3+ REVERSE at power 0.2 (26.1: 0.5)
+                .build();
+    }
+
+    /** {@code TridentItem.releaseUsing}: 2.5 from the eye after 10 ticks; 8 flat; Loyalty homes per level. */
+    public static ProjectileTypeConfig trident() {
+        return ProjectileTypeConfig.builder(arrow()).key(ThrownTrident.KEY)
+                .speed(2.5).spread(0.0172275)
+                .drawPower(DrawPower.heldFor(0.5f))
+                .waterDrag(0.99)
+                .damage(8.0).damageType(TridentDamage.INSTANCE)
+                .removeOnEntityHit(false).stuckInBody(false)
+                .hitRecoil(new Vec(-0.01, -0.1, -0.01))
+                .homing(ctx -> {
+                    int level = Enchants.level(ctx.snap().item(), Loyalty.KEY);
+                    return level > 0 ? new ProjectileTypeConfig.Homing(0.015 * level, 0.05 * level, 0.95) : null;
+                })
                 .build();
     }
 

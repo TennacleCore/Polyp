@@ -93,6 +93,10 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      * then rotate the heading by {@code turn} + a random {@code [minJitter, maxJitter]} wobble (degrees). 1.8 = {@code deflect(-0.1)};
      * 26.1 = {@code deflect(-0.5, 0, -10, 10)}.
      */
+    /** A thrown weapon's pull home once it has struck (Loyalty): per tick, motion {@code *= keep} then
+     *  {@code += pull} toward the owner's eye, and the body rises {@code lift} of the gap. */
+    public record Homing(double lift, double pull, double keep) {}
+
     public record Deflect(double multiplier, double turn, double minJitter, double maxJitter) {
         /** Plain reverse + damp with no extra turn: {@code motion *= multiplier} (negative reverses). */
         public static Deflect of(double multiplier) { return new Deflect(multiplier, 0.0, 0.0, 0.0); }
@@ -254,6 +258,10 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, PickupBox> pickupBox;
     /** Effects a living body takes from a landed hit, besides the item's own (a spectral arrow's Glowing); unscaled. */
     public final @Nullable FieldValue<ProjectileContext, java.util.List<net.minestom.server.potion.CustomPotionEffect>> hitEffects;
+    /** Per-axis motion scale after a landed hit when the projectile isn't removed (a trident's recoil). */
+    public final @Nullable FieldValue<ProjectileContext, net.minestom.server.coordinate.Vec> hitRecoil;
+    /** Return to the shooter after a hit; {@code null} = stays (trident only). */
+    public final @Nullable FieldValue<ProjectileContext, Homing> homing;
 
     ProjectileTypeConfig(Builder b) {
         super(b.key, b.subConfig);
@@ -326,6 +334,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         deflect = b.deflect;
         pickupBox = b.pickupBox;
         hitEffects = b.hitEffects;
+        hitRecoil = b.hitRecoil;
+        homing = b.homing;
     }
 
     /** Merges this config over {@code base}: this config's set fields win, unset fields fall back per resolution. */

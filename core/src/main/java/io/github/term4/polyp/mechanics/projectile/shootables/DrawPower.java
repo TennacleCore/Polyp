@@ -25,6 +25,11 @@ public interface DrawPower {
     /** Full power the instant the bow is released, however briefly it was held. */
     DrawPower INSTANT = seconds -> 1f;
 
+    /** Nothing until held {@code seconds}, then full: a trident's throw. */
+    static @NotNull DrawPower heldFor(float seconds) {
+        return held -> held >= seconds ? 1f : 0f;
+    }
+
     /** The vanilla curve stretched (or squeezed) so full draw lands at {@code seconds}. */
     static @NotNull DrawPower fullDrawAt(float seconds) {
         if (seconds <= 0f) return INSTANT;
@@ -40,5 +45,8 @@ public interface DrawPower {
         FieldFns.register(DrawPower.class, "full-draw-at(seconds)",
                 "the 1.8 curve reaching full power at that time; 0 needs no charge, 1 is vanilla",
                 args -> fullDrawAt(args.arity(1).flt(0)));
+        FieldFns.register(DrawPower.class, "held-for(seconds)",
+                "nothing before that time, full power after",
+                args -> heldFor(args.arity(1).flt(0)));
     }
 }

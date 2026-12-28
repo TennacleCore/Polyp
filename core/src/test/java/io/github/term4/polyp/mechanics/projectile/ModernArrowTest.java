@@ -6,6 +6,11 @@ import io.github.term4.polyp.mechanics.projectile.shootables.Ammo;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.mechanics.projectile.types.SpectralArrow;
+import io.github.term4.polyp.mechanics.projectile.types.ThrownTrident;
+import io.github.term4.polyp.mechanics.projectile.entities.arrow.TridentEntity;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.item.component.EnchantmentList;
+import net.minestom.server.item.enchant.Enchantment;
 import io.github.term4.polyp.presets.vanilla.Projectiles;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -27,10 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ModernArrowTest extends HeadlessServerTest {
 
     private ArrowEntity fire(double x, ProjectileType type, Consumer<ArrowEntity> setup) {
+        return fire(x, type, ItemStack.of(Material.BOW), setup);
+    }
+
+    private ArrowEntity fire(double x, ProjectileType type, ItemStack item, Consumer<ArrowEntity> setup) {
         LivingEntity shooter = looseZombie();
         shooter.setInstance(instance, new Pos(x, 65, 100.5, 0f, 0f)).join();
         var snap = ProjectileSnapshot.of(shooter, type).withPower(1f)
-                .withConfig(Projectiles.config()).withItem(ItemStack.of(Material.BOW));
+                .withConfig(Projectiles.config()).withItem(item);
         ArrowEntity arrow = (ArrowEntity) new ProjectileSystem(Polyp.getInstance(), Projectiles.config()).launch(snap);
         assertNotNull(arrow);
         setup.accept(arrow);
@@ -65,6 +74,45 @@ class ModernArrowTest extends HeadlessServerTest {
             assertEquals(20f, line.get(2).getHealth());
         } finally {
             line.forEach(LivingEntity::remove);
+        }
+    }
+
+    @Test
+    void tridentStrikesOnce() {
+        List<LivingEntity> line = List.of(zombie(new Pos(360.5, 65, 104.5)), zombie(new Pos(360.5, 65, 106.5)));
+        line.forEach(z -> z.setHealth(20f));
+        try {
+            ArrowEntity trident = fire(360.5, ThrownTrident.INSTANCE, ItemStack.of(Material.TRIDENT), a -> {});
+            float taken = 20f - line.get(0).getHealth();
+            assertTrue(taken > 7f && taken <= 8f, "8 flat before the zombie's armor, not speed-scaled: " + taken);
+            assertEquals(20f, line.get(1).getHealth());
+            trident.remove();
+        } finally {
+            line.forEach(LivingEntity::remove);
+        }
+    }
+
+    @Test
+    void loyaltyComesBack() {
+        ItemStack loyal = ItemStack.of(Material.TRIDENT).with(DataComponents.ENCHANTMENTS,
+                new EnchantmentList(Enchantment.LOYALTY, 3));
+        LivingEntity target = zombie(new Pos(380.5, 65, 104.5));
+        LivingEntity shooter = looseZombie();
+        shooter.setInstance(instance, new Pos(380.5, 65, 100.5, 0f, 0f)).join();
+        try {
+            var snap = ProjectileSnapshot.of(shooter, ThrownTrident.INSTANCE).withPower(1f)
+                    .withConfig(Projectiles.config()).withItem(loyal);
+            TridentEntity trident = (TridentEntity) new ProjectileSystem(Polyp.getInstance(), Projectiles.config()).launch(snap);
+            assertNotNull(trident);
+            awaitSpawn(trident);
+            int t = 1;
+            for (; t <= 20 && !trident.returning(); t++) trident.tick(t * 50L);
+            assertTrue(trident.returning());
+            for (int i = 0; i < 60 && !trident.isRemoved(); i++, t++) trident.tick(t * 50L);
+            assertTrue(trident.isRemoved(), "a non-player owner takes it back on reaching it");
+        } finally {
+            shooter.remove();
+            target.remove();
         }
     }
 

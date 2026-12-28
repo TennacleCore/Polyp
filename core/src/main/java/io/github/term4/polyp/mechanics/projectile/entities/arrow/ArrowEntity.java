@@ -110,7 +110,10 @@ public class ArrowEntity extends ManagedProjectile {
     /** What a collector gets: vanilla hands back the fired stack, one of it. */
     public void setPickupItem(ItemStack item) { this.pickupItem = item.withAmount(1); }
 
-    public void setPierceLevel(int level) { this.pierceLevel = Math.max(0, level); }
+    public void setPierceLevel(int level) {
+        this.pierceLevel = Math.max(0, level);
+        if (getEntityMeta() instanceof AbstractArrowMeta meta) meta.setPiercingLevel((byte) Math.min(127, pierceLevel));
+    }
 
     public int pierceLevel() { return pierceLevel; }
 
@@ -164,9 +167,13 @@ public class ArrowEntity extends ManagedProjectile {
 
     public void setShakeTicks(int ticks) { this.shakeTicks = ticks; }
 
+    protected net.kyori.adventure.key.Key hitSound() { return Fx.ARROW_HIT; }
+
+    protected net.kyori.adventure.key.Key groundSound() { return Fx.ARROW_HIT; }
+
     @Override
     protected void onImpact(@Nullable Entity hitEntity) {
-        if (hitEntity != null) Fx.play(services(), Fx.ARROW_HIT, FxContext.of(this)); // block hits go through onStuck
+        if (hitEntity != null) Fx.play(services(), hitSound(), FxContext.of(this)); // block hits go through onStuck
         if (!(hitEntity instanceof LivingEntity le)) return;
         // hit-marker "ding" to the shooter, on a real target - not a self-hit
         if (shooter instanceof Player && shooter != le) Fx.play(services(), Fx.ARROW_HIT_PLAYER, FxContext.of(shooter, le));
@@ -202,7 +209,7 @@ public class ArrowEntity extends ManagedProjectile {
         pierced.clear();
         shake = TickScaler.duration(this, shakeTicks, ProjectileSystem.KEY); // decrements per server tick, so scale it
         if (getEntityMeta() instanceof AbstractArrowMeta meta) meta.setInGround(true);
-        Fx.play(services(), Fx.ARROW_HIT, FxContext.of(this));
+        Fx.play(services(), groundSound(), FxContext.of(this));
         return super.onStuck();
     }
 
@@ -216,7 +223,7 @@ public class ArrowEntity extends ManagedProjectile {
     protected void updateProjectile(long time) {
         super.updateProjectile(time);
         if (deflectVisible && !isStuck()) spawnDeflectTrail();
-        if (!isStuck()) return;
+        if (!collectable()) return;
         if (shake > 0) { shake--; return; } // vanilla pickup delay: no collecting while the arrow is still shaking
         if (pickup == Pickup.DISALLOWED) return;
         var instance = getInstance();
@@ -224,7 +231,7 @@ public class ArrowEntity extends ManagedProjectile {
         Pos arrow = getPosition();
         Player[] collected = {null};
         MechanicsWorld.of(this).forEachMemberWithin(arrow, pickupScanRange, p -> {
-            if (collected[0] == null && WorldPolicy.canAffect(p, this) && canCollect(p) && withinPickupBox(arrow, p)) collected[0] = p;
+            if (collected[0] == null && WorldPolicy.canAffect(p, this) && canCollect(p) && mayCollect(p) && withinPickupBox(arrow, p)) collected[0] = p;
         });
         Player p = collected[0];
         if (p == null) return;
@@ -236,6 +243,14 @@ public class ArrowEntity extends ManagedProjectile {
         sendPacketToViewersAndSelf(new CollectItemPacket(getEntityId(), p.getEntityId(), 1));
         remove();
     }
+
+    protected boolean collectable() { return isStuck(); }
+
+    protected boolean mayCollect(Player p) { return true; }
+
+    protected Pickup pickup() { return pickup; }
+
+    protected ItemStack pickupItem() { return pickupItem; }
 
     /** Whether {@code p} may collect this arrow given its {@link Pickup} mode (vanilla {@code EntityArrow.d} gate). */
     private boolean canCollect(Player p) {

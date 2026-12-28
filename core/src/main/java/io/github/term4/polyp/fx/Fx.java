@@ -82,6 +82,10 @@ public final class Fx {
     public static final Key PEARL_TELEPORT = Key.key("polyp:pearl_teleport");
     /** Fire charge thrown from the hand. */
     public static final Key THROW_FIREBALL = Key.key("polyp:throw_fireball");
+    public static final Key TRIDENT_THROW = Key.key("polyp:trident_throw");
+    public static final Key TRIDENT_HIT = Key.key("polyp:trident_hit");
+    public static final Key TRIDENT_HIT_GROUND = Key.key("polyp:trident_hit_ground");
+    public static final Key TRIDENT_RETURN = Key.key("polyp:trident_return");
     /** Bow released (arrow shot). */
     public static final Key BOW_SHOOT = Key.key("polyp:bow_shoot");
     public static final Key ROD_CAST = Key.key("polyp:rod_cast");
@@ -290,6 +294,10 @@ public final class Fx {
                 .register(ATTACK_NODAMAGE, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_NODAMAGE))
                 .register(ATTACK_HEARTS, Fx::damageHearts)
                 .register(THROW_WIND_CHARGE, throwSound(SoundEvent.ENTITY_WIND_CHARGE_THROW, Sound.Source.NEUTRAL))
+                .register(TRIDENT_THROW, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_THROW, Sound.Source.PLAYER, 1.0f, 1.0f))
+                .register(TRIDENT_HIT, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_HIT, Sound.Source.NEUTRAL, 1.0f, 1.0f))
+                .register(TRIDENT_HIT_GROUND, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_HIT_GROUND, Sound.Source.NEUTRAL, 1.0f, arrowHitPitch()))
+                .register(TRIDENT_RETURN, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_RETURN, Sound.Source.NEUTRAL, 10.0f, 1.0f))
                 .register(MACE_SMASH, ctx -> {
                     SoundEvent sound = ctx.detail(SoundEvent.class);
                     if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
