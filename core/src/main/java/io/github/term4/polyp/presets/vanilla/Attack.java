@@ -10,6 +10,10 @@ import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attack.AttackSteps;
 import io.github.term4.polyp.mechanics.attack.MaceSmash;
 import io.github.term4.polyp.mechanics.attack.Riptide;
+import io.github.term4.polyp.mechanics.attack.RiptideConfig;
+import io.github.term4.polyp.util.BlockContact;
+import io.github.term4.polyp.util.weather.Rain;
+import net.minestom.server.sound.SoundEvent;
 import io.github.term4.polyp.mechanics.attribute.Attribute;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.mechanics.attribute.combat.CombatFacts;
@@ -47,7 +51,26 @@ public final class Attack {
                 .criticalRule(AttackEvent.CriticalRule.modern())
                 .charge(true)
                 .weaponUses(true)
+                .riptide(riptide())
                 .deadHitTicks(AttackConfig.MODERN_DEAD_HIT_TICKS)
+                .build();
+    }
+
+    private static final SoundEvent[] RIPTIDE_SOUNDS = {
+            SoundEvent.ITEM_TRIDENT_RIPTIDE_1, SoundEvent.ITEM_TRIDENT_RIPTIDE_2, SoundEvent.ITEM_TRIDENT_RIPTIDE_3};
+
+    /** {@code Entity.isInWaterOrRain}, overworld sea level. */
+    public static RiptideConfig riptide() {
+        Rain rain = new Rain(0.2F, Rain.Sky.MOTION_BLOCKING, Rain.Climate.biome(63));
+        RiptideConfig.Condition wet = (player, trident) -> BlockContact.inWater(player) || rain.reaches(player);
+        return RiptideConfig.builder()
+                .canDraw(wet)
+                .canRelease(wet.and((player, trident) -> player.getVehicle() == null))
+                .minDrawTicks(10)
+                .spinTicks(20)
+                .spinDamage(8.0F)
+                .onSpinHit(RiptideConfig.SpinHit.ATTACK)
+                .sound(level -> RIPTIDE_SOUNDS[Math.min(level, RIPTIDE_SOUNDS.length) - 1])
                 .build();
     }
 

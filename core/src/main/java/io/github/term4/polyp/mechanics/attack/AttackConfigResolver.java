@@ -40,7 +40,8 @@ public final class AttackConfigResolver {
                 FieldValue.resolve(cfg.deadHitTicks, ctx),
                 FieldValue.resolve(cfg.legacySightGate, ctx, false),
                 FieldValue.resolve(cfg.charge, ctx, false),
-                FieldValue.resolve(cfg.weaponUses, ctx, false)
+                FieldValue.resolve(cfg.weaponUses, ctx, false),
+                FieldValue.resolve(cfg.riptide, ctx)
         );
     }
 
@@ -54,7 +55,8 @@ public final class AttackConfigResolver {
             @Nullable Integer deadHitTicks,
             boolean legacySightGate,
             boolean charge,
-            boolean weaponUses
+            boolean weaponUses,
+            @Nullable RiptideConfig riptide
     ) {
         public static ResolvedAttackConfig defaults() {
             return new ResolvedAttackConfig(
@@ -67,7 +69,8 @@ public final class AttackConfigResolver {
                     AttackConfig.PAPER_DEAD_HIT_TICKS,
                     false,
                     false,
-                    false
+                    false,
+                    null
             );
         }
     }

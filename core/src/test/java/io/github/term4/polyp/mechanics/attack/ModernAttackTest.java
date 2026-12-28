@@ -269,6 +269,47 @@ class ModernAttackTest extends HeadlessServerTest {
         }
     }
     @Test
+    void riptideRain() {
+        Instance inst = flatInstance(Vanilla.profile());
+        inst.setWeather(new net.minestom.server.instance.Weather(1f, 0f));
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaRain");
+        try {
+            assertFalse(riptideUseRefused(attacker), "open sky in rain");
+            inst.setBlock(8, 80, 8, net.minestom.server.instance.block.Block.STONE);
+            assertTrue(riptideUseRefused(attacker), "roofed");
+            inst.setBlock(8, 80, 8, net.minestom.server.instance.block.Block.AIR);
+            for (int y = 60; y < 70; y++) inst.setBiome(8, y, 8, net.minestom.server.world.biome.Biome.DESERT);
+            assertTrue(riptideUseRefused(attacker), "desert");
+        } finally {
+            attacker.player.remove();
+        }
+    }
+
+    @Test
+    void riptideConditionIsConfig() {
+        var anywhere = io.github.term4.polyp.presets.vanilla.Attack.riptide().toBuilder().canDraw((p, i) -> true).build();
+        Instance inst = flatInstance(Vanilla.profile().toBuilder()
+                .mutate(io.github.term4.polyp.MechanicsKeys.ATTACK, c -> c.toBuilder().riptide(anywhere).build())
+                .build());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaAnywhere");
+        try {
+            assertFalse(riptideUseRefused(attacker));
+        } finally {
+            attacker.player.remove();
+        }
+    }
+
+    private static boolean riptideUseRefused(FakePlayer attacker) {
+        ItemStack trident = ItemStack.of(Material.TRIDENT).with(net.minestom.server.component.DataComponents.ENCHANTMENTS,
+                new net.minestom.server.item.component.EnchantmentList(net.minestom.server.item.enchant.Enchantment.RIPTIDE, 1));
+        attacker.player.setItemInMainHand(trident);
+        var use = new net.minestom.server.event.player.PlayerUseItemEvent(attacker.player,
+                net.minestom.server.entity.PlayerHand.MAIN, trident, 0);
+        net.minestom.server.event.EventDispatcher.call(use);
+        return use.isCancelled();
+    }
+
+    @Test
     void windBurstThrowsTheSmasher() {
         Instance inst = flatInstance(Vanilla.profile());
         FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 65, 8.5, 0f, 0f), "MaBurst");

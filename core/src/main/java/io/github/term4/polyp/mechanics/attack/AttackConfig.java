@@ -58,8 +58,10 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     public final FieldValue<AttackContext, Boolean> legacySightGate;
     /** The 1.9+ attack charge ({@code AttackEvent.strength}) and {@code minimum_attack_charge}; off reads every hit full. */
     public final FieldValue<AttackContext, Boolean> charge;
-    /** 26.x weapon uses, handed to the ruleset: a spear's stab and held charge, a riptide trident's spin. */
+    /** 26.x weapon uses, handed to the ruleset: a spear's stab and held charge. */
     public final FieldValue<AttackContext, Boolean> weaponUses;
+    /** {@code null} = riptide tridents get no handling. */
+    public final @Nullable FieldValue<AttackContext, RiptideConfig> riptide;
 
     private AttackConfig(Builder b) {
         super(b.subConfig);
@@ -74,6 +76,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         legacySightGate = b.legacySightGate;
         charge = b.charge;
         weaponUses = b.weaponUses;
+        riptide = b.riptide;
     }
 
     /** Merges this config over base. */

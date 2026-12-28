@@ -5,7 +5,6 @@ import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
-import io.github.term4.polyp.util.BlockContact;
 import io.github.term4.polyp.util.geometry.Aabb;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
@@ -19,75 +18,69 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.event.item.PlayerCancelItemUseEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.item.ItemStack;
-import net.minestom.server.item.Material;
 import net.minestom.server.sound.SoundEvent;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.Nullable;
 
-/** {@code TridentItem} with Riptide: the client launches itself; the server runs the 20-tick spin that hits the first body it touches. */
+/** {@code TridentItem} with Riptide: the client launches itself; the server runs the spin that hits what it touches. */
 public final class Riptide {
 
     private Riptide() {}
 
     public static final Key KEY = Key.key("minecraft:riptide");
-    private static final int THROW_THRESHOLD_TICKS = 10;
     private static final int USE_TICKS = 72000;
-    private static final int SPIN_TICKS = 20;
-    public static final float SPIN_DAMAGE = 8.0F;
-    private static final SoundEvent[] SOUNDS = {
-            SoundEvent.ITEM_TRIDENT_RIPTIDE_1, SoundEvent.ITEM_TRIDENT_RIPTIDE_2, SoundEvent.ITEM_TRIDENT_RIPTIDE_3};
 
-    private static final Tag<Long> SPIN_UNTIL = Tag.Transient("polyp:riptide-until");
+    private record Spin(long until, float damage, RiptideConfig.SpinHit onHit) {}
+
+    private static final Tag<Spin> SPIN = Tag.Transient("polyp:riptide-spin");
 
     public static boolean spinning(Entity entity) {
-        return entity.hasTag(SPIN_UNTIL);
+        return entity.hasTag(SPIN);
     }
 
     /** {@code autoSpinAttackDmg}: the spin hit's base in place of the attack damage attribute. */
     public static @Nullable Float spinDamage(Entity entity) {
-        return spinning(entity) ? SPIN_DAMAGE : null;
+        Spin spin = entity.getTag(SPIN);
+        return spin != null ? spin.damage() : null;
     }
 
-    /** {@code TridentItem.use}: a riptide trident only draws back in water or rain. */
-    public static void onUse(PlayerUseItemEvent event) {
+    /** {@code TridentItem.use}. */
+    public static void onUse(PlayerUseItemEvent event, RiptideConfig config) {
         ItemStack item = event.getItemStack();
-        if (item.material() != Material.TRIDENT) return;
-        if (Enchants.level(item, KEY) > 0 && !inWaterOrRain(event.getPlayer())) {
+        if (Enchants.level(item, KEY) > 0 && !config.canDraw().test(event.getPlayer(), item)) {
             event.setCancelled(true);
             return;
         }
         if (event.getItemUseTime() <= 0) event.setItemUseTime(USE_TICKS);
     }
 
-    /** {@code TridentItem.releaseUsing}: held 10 ticks, wet, not riding. Throwing an unenchanted one is not built. */
-    public static void onRelease(PlayerCancelItemUseEvent event, Services services) {
+    /** {@code TridentItem.releaseUsing}. Throwing an unenchanted one is not built. */
+    public static void onRelease(PlayerCancelItemUseEvent event, RiptideConfig config, Services services) {
         ItemStack item = event.getItemStack();
         int level = Enchants.level(item, KEY);
         Player player = event.getPlayer();
-        if (item.material() != Material.TRIDENT || level <= 0 || event.getUseDuration() < THROW_THRESHOLD_TICKS) return;
-        if (!inWaterOrRain(player) || player.getVehicle() != null) return;
+        if (level <= 0 || event.getUseDuration() < config.minDrawTicks()) return;
+        if (!config.canRelease().test(player, item)) return;
         event.setRiptideSpinAttack(true);
-        player.setTag(SPIN_UNTIL, (long) player.getAliveTicks() + SPIN_TICKS);
-        SoundEvent sound = SOUNDS[Math.min(level, SOUNDS.length) - 1];
-        Fx.play(services, Fx.RIPTIDE, FxContext.of(player).withDetail(sound));
+        player.setTag(SPIN, new Spin((long) player.getAliveTicks() + config.spinTicks(), config.spinDamage(), config.onSpinHit()));
+        SoundEvent sound = config.sound().apply(level);
+        if (sound != null) Fx.play(services, Fx.RIPTIDE, FxContext.of(player).withDetail(sound));
     }
 
     /** {@code checkAutoSpinAttack}: the first body in the move's box takes the spin hit, and the spin ends. */
     public static void tick(Player player, AttackSystem attacks) {
-        Long until = player.getTag(SPIN_UNTIL);
-        if (until == null) return;
-        if (player.getAliveTicks() >= until || player.isDead()) {
+        Spin spin = player.getTag(SPIN);
+        if (spin == null) return;
+        if (player.getAliveTicks() >= spin.until() || player.isDead()) {
             end(player);
             return;
         }
         Entity hit = touched(player);
-        if (hit == null) return;
-        attacks.apply(new AttackSnapshot(player, hit, null));
-        end(player);
+        if (hit != null && spin.onHit().onHit(player, hit, attacks)) end(player);
     }
 
     private static void end(Player player) {
-        player.removeTag(SPIN_UNTIL);
+        player.removeTag(SPIN);
         player.refreshActiveHand(false, false, false);
     }
 
@@ -109,19 +102,5 @@ public final class Riptide {
             }
         }
         return null;
-    }
-
-    // Entity.isInWaterOrRain; the biome's precipitation is not read
-    static boolean inWaterOrRain(Player player) {
-        if (BlockContact.inWater(player)) return true;
-        if (player.getInstance() == null || player.getInstance().getWeather().rainLevel() <= 0) return false;
-        MechanicsWorld world = MechanicsWorld.of(player);
-        Pos head = player.getPosition();
-        int top = world.instance().getCachedDimensionType().minY() + world.instance().getCachedDimensionType().height();
-        for (int y = head.blockY() + 2; y < top; y++) {
-            var block = world.getBlock(head.blockX(), y, head.blockZ());
-            if (block.registry().isSolid() || block.registry().isLiquid()) return false;
-        }
-        return true;
     }
 }

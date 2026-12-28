@@ -74,15 +74,19 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
             }
         });
         node.addListener(PlayerUseItemEvent.class, e -> {
-            boolean kinetic = e.getItemStack().has(DataComponents.KINETIC_WEAPON);
-            if (!kinetic && e.getItemStack().material() != Material.TRIDENT) return;
+            if (e.getItemStack().material() == Material.TRIDENT) {
+                RiptideConfig riptide = riptide(e.getPlayer());
+                if (riptide != null) Riptide.onUse(e, riptide);
+                return;
+            }
+            if (!e.getItemStack().has(DataComponents.KINETIC_WEAPON)) return;
             AttackEvent.AttackRule rule = spearRule(e.getPlayer());
-            if (rule == null) return;
-            if (kinetic) rule.startKinetic(e);
-            else Riptide.onUse(e);
+            if (rule != null) rule.startKinetic(e);
         });
         node.addListener(PlayerCancelItemUseEvent.class, e -> {
-            if (e.getItemStack().material() == Material.TRIDENT && spearRule(e.getPlayer()) != null) Riptide.onRelease(e, services);
+            if (e.getItemStack().material() != Material.TRIDENT) return;
+            RiptideConfig riptide = riptide(e.getPlayer());
+            if (riptide != null) Riptide.onRelease(e, riptide, services);
         });
         Corpses.install();
         if (KINETIC_HOOK.compareAndSet(false, true)) {
@@ -105,13 +109,22 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
 
     /** The attacker's ruleset when its scope turns {@code weaponUses} on. */
     private AttackEvent.@Nullable AttackRule spearRule(Player player) {
+        var resolved = resolvedFor(player);
+        if (resolved == null || !resolved.enabled() || !resolved.weaponUses() || resolved.ruleset() == null) return null;
+        return resolved.ruleset().create(services);
+    }
+
+    private @Nullable RiptideConfig riptide(Player player) {
+        var resolved = resolvedFor(player);
+        return resolved != null && resolved.enabled() ? resolved.riptide() : null;
+    }
+
+    private AttackConfigResolver.@Nullable ResolvedAttackConfig resolvedFor(Player player) {
         AttackConfig scoped = profiles.resolve(player, MechanicsKeys.ATTACK);
         AttackConfig effective = scoped != null ? scoped : config;
         if (effective == null) return null;
         AttackSnapshot snap = new AttackSnapshot(player, null, effective);
-        var resolved = AttackConfigResolver.resolve(effective, AttackConfigResolver.AttackContext.of(snap, services));
-        if (!resolved.enabled() || !resolved.weaponUses() || resolved.ruleset() == null) return null;
-        return resolved.ruleset().create(services);
+        return AttackConfigResolver.resolve(effective, AttackConfigResolver.AttackContext.of(snap, services));
     }
 
     // vanilla's cannotAttackWithItem(item, 5): five ticks of slack on the minimum charge
