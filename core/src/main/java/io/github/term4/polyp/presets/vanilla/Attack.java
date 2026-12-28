@@ -17,6 +17,7 @@ import io.github.term4.polyp.mechanics.damage.DamageSystem.DamageOutcome;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.collision.BoundingBox;
@@ -59,6 +60,7 @@ public final class Attack {
             Entity target = event.target();
             boolean sprintHit = event.fullStrength() && event.attackerSprinting();
             if (sprintHit) Fx.play(services, Fx.ATTACK_KNOCKBACK, FxContext.of(event.attacker()));
+            float healthBefore = target instanceof LivingEntity living ? living.getHealth() : 0f;
             DamageOutcome result = AttackSteps.damage(event, services);
             if (!result.landed()) {
                 Fx.play(services, Fx.ATTACK_NODAMAGE, FxContext.of(event.attacker()));
@@ -73,6 +75,13 @@ public final class Attack {
                 Fx.play(services, event.fullStrength() ? Fx.ATTACK_STRONG : Fx.ATTACK_WEAK, FxContext.of(event.attacker()));
             }
             AttackSteps.sparkles(event, services, event.strength() > 0 && AttackSteps.magic(event, services));
+            if (target instanceof LivingEntity living) hearts(event, living, healthBefore - living.getHealth());
+        }
+
+        private void hearts(AttackEvent event, LivingEntity victim, float taken) {
+            Pos at = victim.getPosition().add(0, victim.getBoundingBox().height() * 0.5, 0);
+            Fx.play(services, Fx.ATTACK_HEARTS,
+                    FxContext.at(MechanicsWorld.of(victim), at, event.attacker()).withDetail(taken));
         }
 
         // a fresh hit pushes twice; an overdamage hit only the second time, and only with a level

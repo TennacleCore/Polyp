@@ -13,6 +13,8 @@ import net.minestom.server.instance.Instance;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionPacket;
+import net.minestom.server.network.packet.server.play.ParticlePacket;
+import net.minestom.server.particle.Particle;
 import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -99,6 +101,8 @@ class ModernAttackTest extends HeadlessServerTest {
             // 1 + 0 x base, less a zombie's 2 armor (6%)
             assertEquals(20f - 0.94f, bystander.getHealth(), 1e-4);
             assertEquals(20f, far.getHealth());
+            assertTrue(attacker.sent(ParticlePacket.class).stream()
+                    .anyMatch(p -> p.particle() == Particle.DAMAGE_INDICATOR && p.particleCount() == 2));
         } finally {
             attacker.player.remove();
             target.remove();

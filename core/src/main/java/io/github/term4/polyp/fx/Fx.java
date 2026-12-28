@@ -54,6 +54,8 @@ public final class Fx {
     public static final Key ATTACK_WEAK = Key.key("polyp:attack_weak");
     public static final Key ATTACK_KNOCKBACK = Key.key("polyp:attack_knockback");
     public static final Key ATTACK_NODAMAGE = Key.key("polyp:attack_nodamage");
+    /** Health a melee hit took, as a Float detail, at the victim's mid-height. */
+    public static final Key ATTACK_HEARTS = Key.key("polyp:attack_hearts");
     /** Food chewed this tick - on the vanilla eating cadence (every 4 ticks). */
     public static final Key EAT = Key.key("polyp:eat");
     public static final Key DRINK = Key.key("polyp:drink");
@@ -275,6 +277,7 @@ public final class Fx {
                 .register(ATTACK_WEAK, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_WEAK))
                 .register(ATTACK_KNOCKBACK, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_KNOCKBACK))
                 .register(ATTACK_NODAMAGE, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_NODAMAGE))
+                .register(ATTACK_HEARTS, Fx::damageHearts)
                 // every block is a BlockItem here, beds included
                 .register(BLOCK_PLACE, placeSound(block -> true))
                 .register(BLOCK_PLACE_REFUSED, placeSound(block -> true))
@@ -287,6 +290,13 @@ public final class Fx {
 
     private static @NotNull FxHandler attackSound(SoundEvent sound) {
         return ctx -> ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
+    }
+
+    // Player.damageStatsAndHearts: only past 2 health
+    private static void damageHearts(FxContext ctx) {
+        Float taken = ctx.detail(Float.class);
+        if (taken == null || taken <= 2.0f) return;
+        ctx.particle(Particle.DAMAGE_INDICATOR, (int) (taken * 0.5f), 0.1, 0.0, 0.1, 0.2f);
     }
 
     // Player.doSweepAttack: one block ahead of the attacker at half height, drawn along the yaw
