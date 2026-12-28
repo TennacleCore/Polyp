@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.projectile;
 
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.api.event.projectile.RodPullEvent;
+import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.FishingBobberEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.shootables.FishingRod;
@@ -19,6 +20,7 @@ import io.github.term4.polyp.tracking.ClientVersion;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.util.tick.TickScalingConfig;
+import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.network.ConnectionState;
 import net.minestom.server.network.packet.server.SendablePacket;
@@ -864,5 +866,68 @@ class FishingBobberTest extends HeadlessServerTest {
         modern.player.remove();
         legacy.player.remove();
         modded.player.remove();
+    }
+
+    private static DroppedItemEntity hoverItem(Pos at) {
+        DroppedItemEntity item = DroppedItemEntity.spawn(MechanicsWorld.of(instance), at, Vec.ZERO,
+                ItemStack.of(Material.STONE), null, 40);
+        assertNotNull(item);
+        item.setNoGravity(true);
+        awaitSpawn(item);
+        return item;
+    }
+
+    @Test
+    void modernHooksItems() {
+        LivingEntity shooter = angler(new Pos(140.5, 64, 16.5, 0.0f, 0.0f));
+        DroppedItemEntity item = hoverItem(new Pos(140.5, 65.6, 18.0));
+        try {
+            FishingBobberEntity bobber = (FishingBobberEntity) launch(
+                    io.github.term4.polyp.presets.vanilla.Projectiles.config(), shooter);
+            for (int tick = 1; tick <= 10 && bobber.getHookedEntity() == null; tick++) bobber.tick(tick * 50L);
+            assertEquals(item, bobber.getHookedEntity());
+            Pos a = shooter.getPosition();
+            Pos b = bobber.getPosition();
+            Vec expected = item.getVelocity().add(new Vec(a.x() - b.x(), a.y() - b.y(), a.z() - b.z())
+                    .mul(0.1 * ServerProperties.SERVER_TICKS_PER_SECOND.get()));
+            assertEquals(3, bobber.retrieve());
+            assertEquals(expected.z(), item.getVelocity().z(), 1e-9);
+            assertEquals(expected.y(), item.getVelocity().y(), 1e-9);
+        } finally {
+            shooter.remove();
+            item.remove();
+        }
+    }
+
+    @Test
+    void modernHookNoPush() {
+        LivingEntity shooter = angler(new Pos(148.5, 64, 16.5, 0.0f, 0.0f));
+        LivingEntity victim = zombie(new Pos(148.5, 64, 20.5));
+        try {
+            FishingBobberEntity bobber = (FishingBobberEntity) launch(
+                    io.github.term4.polyp.presets.vanilla.Projectiles.config(), shooter);
+            for (int tick = 1; tick <= 10 && bobber.getHookedEntity() == null; tick++) bobber.tick(tick * 50L);
+            assertEquals(victim, bobber.getHookedEntity());
+            assertEquals(Vec.ZERO, victim.getVelocity().withY(0));
+            bobber.remove();
+        } finally {
+            shooter.remove();
+            victim.remove();
+        }
+    }
+
+    @Test
+    void legacyPassesItems() {
+        LivingEntity shooter = angler(new Pos(144.5, 64, 16.5, 0.0f, 0.0f));
+        DroppedItemEntity item = hoverItem(new Pos(144.5, 65.6, 18.0));
+        try {
+            FishingBobberEntity bobber = (FishingBobberEntity) launch(Vanilla18.projectiles(), shooter);
+            for (int tick = 1; tick <= 10; tick++) bobber.tick(tick * 50L);
+            assertNull(bobber.getHookedEntity());
+            bobber.remove();
+        } finally {
+            shooter.remove();
+            item.remove();
+        }
     }
 }

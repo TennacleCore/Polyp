@@ -157,7 +157,8 @@ public class ArrowEntity extends ManagedProjectile {
     protected float hitDamage(ResolvedHit hit, @NotNull Entity target) {
         // vanilla: ceil(speed * (damage + Power bonus)), +rand(i/2+2) on crit
         double damage = hit.damage();
-        if (powerLevel() > 0) damage += powerLevel() * 0.5 + 0.5;
+        if (hit.powerBonus() != null) damage += hit.powerBonus();
+        else if (powerLevel() > 0) damage += powerLevel() * 0.5 + 0.5;
         // vanilla reads the CLIENT-rate velocity: a coarse scope stores the server step, which is scaled
         double speed = subStepping() ? velocityBt.length()
                 : velocityBt.length() / Math.max(1.0e-6, TickScaler.stepsPerTick(scopeSubject()));

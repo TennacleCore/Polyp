@@ -114,6 +114,16 @@ class ProtectionStageTest extends HeadlessServerTest {
     }
 
     @Test
+    void perPieceRule() {
+        LivingEntity victim = zombie(new Pos(0, 64, 402));
+        wearAll(victim, PROTECTION, 4);
+        ProtectionConfig doubled = ProtectionConfig.builder().formula(Formula.MODERN_LINEAR)
+                .perPiece((enchant, level) -> enchant.modernPerPiece(level) * 2).build();
+        assertEquals(2.0f, doubled.damageAfterProtection(
+                victim, MeleeDamage.INSTANCE.protectionCategories(), 10f, MAX_ROLL, Bypass.NONE), 1e-4f); // 32 EPF clamps to 20
+    }
+
+    @Test
     void modernFeatherFallingGatedToFall() {
         LivingEntity victim = zombie(new Pos(0, 64, 401));
         victim.setEquipment(EquipmentSlot.BOOTS, enchanted(Material.LEATHER_BOOTS, FEATHER_FALLING, 4)); // 4×3 = 12 EPF

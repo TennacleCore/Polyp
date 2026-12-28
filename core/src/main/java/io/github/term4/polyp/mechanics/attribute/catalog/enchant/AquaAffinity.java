@@ -7,6 +7,7 @@ import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.attribute.AttributeOperation;
 
 import java.util.List;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * Aqua Affinity - 26's {@code +4 × level} on the wearer's {@code SUBMERGED_MINING_SPEED}. Inert until a mining
@@ -18,10 +19,14 @@ public final class AquaAffinity {
 
     private AquaAffinity() {}
 
-    public static final Source INSTANCE = new ArmorSource(KEY) {
-        @Override public List<Mod> modifiers(int level) {
-            return level <= 0 ? List.of()
-                    : List.of(new Mod(Attribute.SUBMERGED_MINING_SPEED, AttributeOperation.ADD_MULTIPLIED_TOTAL, 4.0 * level));
-        }
-    };
+    public static final Source INSTANCE = of(level -> 4.0 * level);
+
+    public static Source of(IntToDoubleFunction amount) {
+        return new ArmorSource(KEY) {
+            @Override public List<Mod> modifiers(int level) {
+                return level <= 0 ? List.of()
+                        : List.of(new Mod(Attribute.SUBMERGED_MINING_SPEED, AttributeOperation.ADD_MULTIPLIED_TOTAL, amount.applyAsDouble(level)));
+            }
+        };
+    }
 }

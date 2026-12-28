@@ -47,7 +47,7 @@ public final class MitigationPipeline {
         Bypass bypass = s.request.bypass();
         ArmorConfig armor = s.cfg.armor;
         if (!bypass.armorStage() && !bypass.attribute(AttributeSystem.ARMOR_ATTRIBUTE_KEY) && armor != null && armor.enabled()) {
-            s.damage = armor.damageAfterArmor(s.victim, s.damage);
+            s.damage = armor.damageAfterArmor(s.victim, s.damage, s.request.weapon());
         }
     };
 

@@ -26,6 +26,7 @@ import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
+import net.minestom.server.entity.ItemEntity;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
@@ -384,7 +385,7 @@ public class FishingBobberEntity extends ManagedProjectile {
         int cost = 0;
         if (hookedValid()) {
             pullHooked();
-            cost = rodDurability.entity();
+            cost = hooked instanceof ItemEntity ? rodDurability.item() : rodDurability.entity();
         }
         if (isStuck() || isOnGround()) cost = rodDurability.ground();
         remove();

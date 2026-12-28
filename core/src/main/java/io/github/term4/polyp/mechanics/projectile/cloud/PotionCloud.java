@@ -29,8 +29,6 @@ import java.util.Map;
 /** {@code AreaEffectCloud}: after its wait, every {@code applyEvery} ticks each body inside takes the effects once per reapply delay. */
 public class PotionCloud extends PolypEntity.Base {
 
-    private static final float MAX_RADIUS = 32.0f;
-
     private final CloudConfig config;
     private final List<CustomPotionEffect> effects;
     private final @Nullable Entity owner;
@@ -55,7 +53,7 @@ public class PotionCloud extends PolypEntity.Base {
     public float radius() { return radius; }
 
     public void setRadius(float radius) {
-        this.radius = Math.clamp(radius, 0.0f, MAX_RADIUS);
+        this.radius = Math.clamp(radius, 0.0f, config.maxRadius());
         ((AreaEffectCloudMeta) getEntityMeta()).setRadius(this.radius);
     }
 

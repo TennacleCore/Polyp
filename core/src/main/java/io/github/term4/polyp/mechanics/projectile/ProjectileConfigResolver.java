@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile;
 
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Flame;
 import io.github.term4.polyp.codegen.CheckResolveOrder;
 import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.Services;
@@ -92,6 +93,7 @@ public final class ProjectileConfigResolver {
                 FieldValue.resolve(tc.spawnOffsetVertical, ctx, 0.0),
                 FieldValue.resolve(tc.spawnOffsetSideways, ctx, 0.0),
                 FieldValue.resolve(tc.drawPower, ctx, DrawPower.VANILLA),
+                FieldValue.resolve(tc.minDrawPower, ctx, 0.1),
                 FieldValue.resolve(tc.speed, ctx, 1.5),
                 FieldValue.resolve(tc.launchPitchOffset, ctx, 0.0), // vanilla splash potion / XP bottle = -20
                 FieldValue.resolve(tc.spread, ctx, 0.0),
@@ -140,7 +142,9 @@ public final class ProjectileConfigResolver {
                 FieldValue.resolve(tc.invulnHit, ctx, ProjectileTypeConfig.InvulnResponse.of(ProjectileTypeConfig.HitResponse.DESTROY)), // throwables break; arrow = invulnHit(DEFLECT, PASS_THROUGH)
                 // vanilla 1.8 motion *= -0.1; 26.1 = deflect(-0.5, 0, -10, 10)
                 FieldValue.resolve(tc.deflect, ctx, ProjectileTypeConfig.Deflect.of(-0.1)),
-                FieldValue.resolve(tc.bounceOffPlayers, ctx)); // nullable: unset leaves it to the shooter's client
+                FieldValue.resolve(tc.bounceOffPlayers, ctx), // nullable: unset leaves it to the shooter's client
+                FieldValue.resolve(tc.powerBonus, ctx),
+                FieldValue.resolve(tc.burnTicks, ctx, Flame.FIRE_TICKS));
     }
 
     /** Zero-size box: collision points resolve exactly on block boundaries. */
@@ -161,6 +165,7 @@ public final class ProjectileConfigResolver {
             double spawnOffsetVertical,
             double spawnOffsetSideways,
             DrawPower drawPower,
+            double minDrawPower,
             double speed,
             double launchPitchOffset,
             double spread,
@@ -206,6 +211,8 @@ public final class ProjectileConfigResolver {
             @Nullable Boolean critDamage,
             ProjectileTypeConfig.InvulnResponse invulnHit,
             ProjectileTypeConfig.Deflect deflect,
-            @Nullable Boolean bounceOffPlayers
+            @Nullable Boolean bounceOffPlayers,
+            @Nullable Double powerBonus,
+            int burnTicks
     ) {}
 }

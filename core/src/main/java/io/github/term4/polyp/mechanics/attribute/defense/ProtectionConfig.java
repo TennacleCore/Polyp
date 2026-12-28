@@ -31,10 +31,12 @@ public final class ProtectionConfig {
 
     private final @Nullable Boolean enabled;
     private final @Nullable Formula formula;
+    private final @Nullable PerPiece perPiece;
 
     private ProtectionConfig(Builder b) {
         this.enabled = b.enabled;
         this.formula = b.formula;
+        this.perPiece = b.perPiece;
     }
 
     /** Default {@code true}. */
@@ -43,26 +45,33 @@ public final class ProtectionConfig {
     /** Default {@link Formula#LEGACY_RANDOMIZED}. */
     public Formula formula() { return formula != null ? formula : Formula.LEGACY_RANDOMIZED; }
 
+    /** Unset = the formula's own per-piece term. */
+    public @Nullable PerPiece perPiece() { return perPiece; }
+
     /** {@code random} drives the LEGACY roll; MODERN ignores it. */
     public float damageAfterProtection(LivingEntity victim, Set<ProtectionCategory> categories, float damage, Random random, Bypass bypass) {
         if (damage <= 0) return damage;
         Bypass b = bypass != null ? bypass : Bypass.NONE;
         return switch (formula()) {
-            case LEGACY_RANDOMIZED -> legacy(victim, categories, damage, random, b);
-            case MODERN_LINEAR -> modern(victim, categories, damage, b);
+            case LEGACY_RANDOMIZED -> legacy(victim, categories, damage, random, b,
+                    perPiece != null ? perPiece : ProtectionEnchant::legacyPerPiece);
+            case MODERN_LINEAR -> modern(victim, categories, damage, b,
+                    perPiece != null ? perPiece : ProtectionEnchant::modernPerPiece);
         };
     }
 
     /** 1.8: per-piece {@code floor((6+lvl²)/3 × mult)} summed, clamped [0,25], randomized, clamped 20, then {@code ×(25−i)/25}. */
-    private static float legacy(LivingEntity victim, Set<ProtectionCategory> categories, float damage, Random random, Bypass bypass) {
-        int raw = sumEpf(victim, categories, bypass, ProtectionEnchant::legacyPerPiece);
+    private static float legacy(LivingEntity victim, Set<ProtectionCategory> categories, float damage, Random random,
+                                Bypass bypass, PerPiece perPiece) {
+        int raw = sumEpf(victim, categories, bypass, perPiece);
         if (raw <= 0) return damage;
         return applyLegacy(damage, legacyRoll(Math.min(raw, 25), random));
     }
 
     /** 26: per-piece {@code lvl × perLevel} summed, clamped [0,20], then {@code ×(1−epf/25)}. */
-    private static float modern(LivingEntity victim, Set<ProtectionCategory> categories, float damage, Bypass bypass) {
-        return applyModern(damage, sumEpf(victim, categories, bypass, ProtectionEnchant::modernPerPiece));
+    private static float modern(LivingEntity victim, Set<ProtectionCategory> categories, float damage, Bypass bypass,
+                                PerPiece perPiece) {
+        return applyModern(damage, sumEpf(victim, categories, bypass, perPiece));
     }
 
     private static int sumEpf(LivingEntity victim, Set<ProtectionCategory> categories, Bypass bypass, PerPiece perPiece) {
@@ -77,8 +86,9 @@ public final class ProtectionConfig {
         return sum;
     }
 
+    /** One armor piece's protection points from one enchant. */
     @FunctionalInterface
-    private interface PerPiece {
+    public interface PerPiece {
         int of(ProtectionEnchant enchant, int level);
     }
 
@@ -104,6 +114,7 @@ public final class ProtectionConfig {
         Builder b = new Builder();
         b.enabled = enabled != null ? enabled : base.enabled;
         b.formula = formula != null ? formula : base.formula;
+        b.perPiece = perPiece != null ? perPiece : base.perPiece;
         return b.build();
     }
 
@@ -112,9 +123,11 @@ public final class ProtectionConfig {
     public static final class Builder {
         private Boolean enabled;
         private Formula formula;
+        private PerPiece perPiece;
 
         public Builder enabled(Boolean v) { enabled = v; return this; }
         public Builder formula(Formula v) { formula = v; return this; }
+        public Builder perPiece(PerPiece v) { perPiece = v; return this; }
 
         public ProtectionConfig build() { return new ProtectionConfig(this); }
     }

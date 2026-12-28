@@ -7,6 +7,7 @@ import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.attribute.AttributeOperation;
 
 import java.util.List;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * Efficiency - {@code level² + 1} on {@link Attribute#MINING_EFFICIENCY}. Identical in 1.8 ({@code i² + 1} in the dig
@@ -18,10 +19,14 @@ public final class Efficiency {
 
     private Efficiency() {}
 
-    public static final Source INSTANCE = new HeldSource(KEY) {
-        @Override public List<Mod> modifiers(int level) {
-            return level <= 0 ? List.of()
-                    : List.of(new Mod(Attribute.MINING_EFFICIENCY, AttributeOperation.ADD_VALUE, level * level + 1));
-        }
-    };
+    public static final Source INSTANCE = of(level -> level * level + 1);
+
+    public static Source of(IntToDoubleFunction amount) {
+        return new HeldSource(KEY) {
+            @Override public List<Mod> modifiers(int level) {
+                return level <= 0 ? List.of()
+                        : List.of(new Mod(Attribute.MINING_EFFICIENCY, AttributeOperation.ADD_VALUE, amount.applyAsDouble(level)));
+            }
+        };
+    }
 }

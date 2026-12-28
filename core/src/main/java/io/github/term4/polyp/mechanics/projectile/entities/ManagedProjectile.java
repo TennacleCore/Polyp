@@ -16,7 +16,6 @@ import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.damage.types.burning.Ignite;
-import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Flame;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.projectile.ProjectileHitEvent;
@@ -94,9 +93,10 @@ public class ManagedProjectile extends ProjectileEntity {
             case PASS_THROUGH -> { passThrough(target); return false; }
             case DEFLECT -> { bounce(hit, target); return false; }
             case DESTROY -> { fireImpact(target); return true; }
+            case IMPACT -> { fireImpact(target); return ev.removeOnHit() && !piercing(); }
         }
 
-        beforeEntityDamage(target);
+        beforeEntityDamage(target, hit);
         DamageSystem.DamageOutcome result = applyDamageAndKnockback(target, ev);
         // didn't land: the InvulnResponse picks by why - IMMUNE (creative/spectator) vs BLOCKED (invul window)
         if (!result.landed()) {
@@ -112,7 +112,7 @@ public class ManagedProjectile extends ProjectileEntity {
                 case PASS_THROUGH -> { passThrough(target); return false; }
                 case DEFLECT -> { bounce(hit, target); return false; }
                 case DESTROY -> { onRefusedImpact(target); behavior.onImpact(this, target); return true; }
-                case HIT -> { /* fall through to onImpact + removeOnHit */ }
+                case HIT, IMPACT -> { /* fall through to onImpact + removeOnHit */ }
             }
         }
         fireImpact(target);
@@ -198,8 +198,8 @@ public class ManagedProjectile extends ProjectileEntity {
 
     /** Impact effect once a hit lands, after damage/knockback and before removal. {@code hitEntity} {@code null} = block hit. */
     /** Runs before the damage roll, so it fires even when the hit then i-frame-deflects (vanilla arrow flame order). */
-    protected void beforeEntityDamage(@NotNull Entity target) {
-        if (burning() && target instanceof LivingEntity le) Ignite.ignite(le, Flame.FIRE_TICKS, ProjectileSystem.KEY);
+    protected void beforeEntityDamage(@NotNull Entity target, ResolvedHit hit) {
+        if (burning() && target instanceof LivingEntity le && hit.burnTicks() > 0) Ignite.ignite(le, hit.burnTicks(), ProjectileSystem.KEY);
     }
 
 

@@ -17,6 +17,8 @@ import net.minestom.server.potion.PotionEffect;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.IntToDoubleFunction;
+import java.util.function.IntUnaryOperator;
 
 /**
  * Bane of Arthropods - {@code 2.5 × level} melee bonus vs arthropods (like {@link Smite}, gated on the combat
@@ -27,27 +29,40 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class Bane {
 
     public static final Key KEY = Key.key("minecraft:bane_of_arthropods");
-    private static final double PER_LEVEL = 2.5;
-    private static final byte SLOWNESS_AMPLIFIER = 3; // Slowness IV
-
     private Bane() {}
 
-    public static final Source INSTANCE = new BaneSource();
+    // 1.8 EnchantmentWeaponDamage.a; Slowness IV
+    public static final Source INSTANCE = of(level -> 2.5 * level,
+            level -> 20 + ThreadLocalRandom.current().nextInt(10 * level), 3);
+
+    public static Source of(IntToDoubleFunction bonus, IntUnaryOperator slownessTicks, int slownessAmplifier) {
+        return new BaneSource(bonus, slownessTicks, slownessAmplifier);
+    }
 
     private static final class BaneSource extends ItemSource implements OnHit {
-        private BaneSource() { super(KEY); }
+        private final IntToDoubleFunction bonus;
+        private final IntUnaryOperator slownessTicks;
+        private final int slownessAmplifier;
+
+        private BaneSource(IntToDoubleFunction bonus, IntUnaryOperator slownessTicks, int slownessAmplifier) {
+            super(KEY);
+            this.bonus = bonus;
+            this.slownessTicks = slownessTicks;
+            this.slownessAmplifier = slownessAmplifier;
+        }
 
         @Override public List<Mod> modifiers(int level, AttributeContext ctx) {
             Entity target = ctx.fact(CombatFacts.TARGET);
             if (level <= 0 || !MonsterTypes.isArthropod(target)) return List.of();
-            return List.of(new Mod(Attribute.MELEE_FLAT_ADD, AttributeOperation.ADD_VALUE, PER_LEVEL * level));
+            return List.of(new Mod(Attribute.MELEE_FLAT_ADD, AttributeOperation.ADD_VALUE, bonus.applyAsDouble(level)));
         }
 
         @Override public void onHit(HitContext ctx) {
             if (ctx.level() <= 0 || !MonsterTypes.isArthropod(ctx.victim())) return;
-            int ticks = 20 + ThreadLocalRandom.current().nextInt(10 * ctx.level()); // 1.8 EnchantmentWeaponDamage.a
+            int ticks = slownessTicks.applyAsInt(ctx.level());
+            if (ticks <= 0) return;
             // flags 0 would hide the swirl + icon vanilla shows
-            ctx.victim().addEffect(new Potion(PotionEffect.SLOWNESS, SLOWNESS_AMPLIFIER, ticks,
+            ctx.victim().addEffect(new Potion(PotionEffect.SLOWNESS, (byte) slownessAmplifier, ticks,
                     (byte) (Potion.PARTICLES_FLAG | Potion.ICON_FLAG)));
         }
     }

@@ -416,7 +416,7 @@ class PathEditsTest extends HeadlessServerTest {
         var member = browse(base, "projectiles");
         assertTrue(member.get("minecraft:arrow").more(), "a configured entry is a way down");
         assertNotNull(member.get("speed").value(), "the defaults entry answers the two-part form");
-        assertEquals("HitResponse (hit|pass_through|deflect|destroy)", member.get("selfHit").type());
+        assertEquals("HitResponse (hit|pass_through|deflect|destroy|impact)", member.get("selfHit").type());
 
         var entry = browse(base, "projectiles/minecraft:arrow");
         assertNotNull(entry.get("damage").value());

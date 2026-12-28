@@ -7,6 +7,7 @@ import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.attribute.AttributeOperation;
 
 import java.util.List;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * Depth Strider - {@code +1/3 × level} on the wearer's {@code WATER_MOVEMENT_EFFICIENCY} (full at level 3). Consumed by
@@ -18,10 +19,14 @@ public final class DepthStrider {
 
     private DepthStrider() {}
 
-    public static final Source INSTANCE = new ArmorSource(KEY) {
-        @Override public List<Mod> modifiers(int level) {
-            return level <= 0 ? List.of()
-                    : List.of(new Mod(Attribute.WATER_MOVEMENT_EFFICIENCY, AttributeOperation.ADD_VALUE, level / 3.0));
-        }
-    };
+    public static final Source INSTANCE = of(level -> level / 3.0);
+
+    public static Source of(IntToDoubleFunction amount) {
+        return new ArmorSource(KEY) {
+            @Override public List<Mod> modifiers(int level) {
+                return level <= 0 ? List.of()
+                        : List.of(new Mod(Attribute.WATER_MOVEMENT_EFFICIENCY, AttributeOperation.ADD_VALUE, amount.applyAsDouble(level)));
+            }
+        };
+    }
 }

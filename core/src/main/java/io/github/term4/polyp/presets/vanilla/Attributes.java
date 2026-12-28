@@ -8,6 +8,7 @@ import io.github.term4.polyp.mechanics.attribute.catalog.effect.JumpBoost;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.MiningFatigue;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Strength;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Weakness;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Breach;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Impaling;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Sharpness;
 import io.github.term4.polyp.mechanics.attribute.defense.ArmorConfig;
@@ -27,7 +28,7 @@ public final class Attributes {
                 .sources(VanillaAttributes.enchants())
                 .sources(VanillaAttributes.effects())
                 .sources(Haste.MODERN, MiningFatigue.MODERN, JumpBoost.MODERN) // modern-only: Via strips these for 1.8
-                .armor(ArmorConfig.builder().formula(ArmorConfig.Formula.MODERN_TOUGHNESS).build())
+                .armor(ArmorConfig.builder().formula(ArmorConfig.Formula.MODERN_TOUGHNESS).effectiveness(Breach.INSTANCE).build())
                 .protection(ProtectionConfig.builder().formula(ProtectionConfig.Formula.MODERN_LINEAR).build())
                 .build();
     }

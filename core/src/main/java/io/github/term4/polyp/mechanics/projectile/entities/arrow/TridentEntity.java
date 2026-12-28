@@ -35,8 +35,6 @@ import java.util.concurrent.ThreadLocalRandom;
 /** {@code ThrownTrident}: flat damage, strikes one body then recoils, and with {@code homing} flies back to its thrower. */
 public class TridentEntity extends ArrowEntity {
 
-    // ThrownTrident.tick: grounded this long counts as struck, so a stuck trident starts home
-    private static final int GROUNDED_STRIKE = 4;
     private static final double TPS = ServerProperties.SERVER_TICKS_PER_SECOND.get();
 
     private final ProjectileTypeConfig.@Nullable Homing homing;
@@ -119,7 +117,7 @@ public class TridentEntity extends ArrowEntity {
     // ThrownTrident.tick: the return runs before this tick's move
     @Override
     protected void beforeStep() {
-        if (groundedTicks > GROUNDED_STRIKE) struck = true;
+        if (homing != null && groundedTicks > homing.stuckTicks()) struck = true;
         if (homing != null && !stays && (struck || returning) && shooter != null) home(homing, shooter);
     }
 

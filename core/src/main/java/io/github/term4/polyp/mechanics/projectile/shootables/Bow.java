@@ -32,14 +32,11 @@ import java.util.concurrent.ThreadLocalRandom;
  * {@link ProjectileSystem#install}.
  *
  * <p>Vanilla 1.8: draw power {@link DrawPower#VANILLA} (per-shot, from the arrow type's {@code drawPower}
- * knob), {@code < 0.1} fires nothing, full draw is critical
+ * knob), below {@code minDrawPower} fires nothing, full draw is critical
  * (chance = the arrow type's {@code critChance} knob); consumes one arrow (unless creative); the arrow launches at
  * speed {@code power * speed}.
  */
 public final class Bow implements Shootable {
-
-    /** Minimum draw power that fires (vanilla: {@code < 0.1} releases nothing). */
-    private static final float MIN_POWER = 0.1f;
 
     private final Map<Material, ProjectileType> ammo;
 
@@ -81,8 +78,9 @@ public final class Bow implements Shootable {
         // the curve is resolved per shot, so a scoped profile (or a timed powerup) can change the charge-up
         ProjectileSnapshot probe = ProjectileSnapshot.of(p, arrowType).withItem(e.getItemStack());
         float seconds = e.getUseDuration() / (float) ServerProperties.SERVER_TICKS_PER_SECOND.get();
-        float power = system.resolveFlight(probe).drawPower().at(seconds);
-        if (power < MIN_POWER) return;
+        var flight = system.resolveFlight(probe);
+        float power = flight.drawPower().at(seconds);
+        if (power < flight.minDrawPower()) return;
         boolean creative = p.getGameMode() == GameMode.CREATIVE;
         if (found == null && !creative) return; // survival/Infinity still need an arrow
         ItemStack arrowItem = found != null ? found.stack() : ItemStack.AIR;

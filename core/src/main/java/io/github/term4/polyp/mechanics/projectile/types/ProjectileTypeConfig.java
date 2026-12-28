@@ -53,7 +53,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      * </ul>
      * "Bypass" (deal the hit despite invulnerability) lives on the damage type, not here.
      */
-    public enum HitResponse { HIT, PASS_THROUGH, DEFLECT, DESTROY }
+    /** {@code IMPACT}: the impact alone, no damage or knockback; removal still follows {@code removeOnEntityHit}. */
+    public enum HitResponse { HIT, PASS_THROUGH, DEFLECT, DESTROY, IMPACT }
 
     /**
      * The {@link HitResponse} for the two invulnerability cases vanilla distinguishes: {@link #invulWindow} (i-frame window;
@@ -94,10 +95,12 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         public static final RodPull MODERN = new RodPull(0.1, 0.0, true, true);
     }
 
-    /** Rod durability cost on retrieve: a hooked {@code entity}, or stuck in {@code ground}. */
-    public record RodDurability(int entity, int ground) {
+    /** Rod durability cost on retrieve: a hooked {@code entity} or dropped {@code item}, or stuck in {@code ground}. */
+    public record RodDurability(int entity, int ground, int item) {
+        public RodDurability(int entity, int ground) { this(entity, ground, entity); }
+
         public static final RodDurability VANILLA_1_8 = new RodDurability(3, 2);
-        public static final RodDurability MODERN = new RodDurability(5, 2);
+        public static final RodDurability MODERN = new RodDurability(5, 2, 3);
     }
 
     /**
@@ -106,8 +109,11 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      * 26.1 = {@code deflect(-0.5, 0, -10, 10)}.
      */
     /** A thrown weapon's pull home once it has struck (Loyalty): per tick, motion {@code *= keep} then
-     *  {@code += pull} toward the owner's eye, and the body rises {@code lift} of the gap. */
-    public record Homing(double lift, double pull, double keep) {}
+     *  {@code += pull} toward the owner's eye, and the body rises {@code lift} of the gap.
+     *  @param stuckTicks stuck longer than this counts as struck */
+    public record Homing(double lift, double pull, double keep, int stuckTicks) {
+        public Homing(double lift, double pull, double keep) { this(lift, pull, keep, 4); }
+    }
 
     /** Wear on the launching item per projectile; {@code keepsLastPoint}: never breaks it, and refuses one about to (the trident). */
     public record LauncherWear(int amount, boolean keepsLastPoint) {}
@@ -278,6 +284,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     /** Bow draw curve for this type ({@link DrawPower});
      *  default vanilla. Resolved per shot, so a scope can drop the charge-up without a different bow. */
     public final @Nullable FieldValue<ProjectileContext, DrawPower> drawPower;
+    /** A release below this fires nothing; vanilla {@code 0.1}. */
+    public final @Nullable FieldValue<ProjectileContext, Double> minDrawPower;
     /** Whether a critical arrow rolls its bonus damage; {@code null} = follow the arrow (vanilla). Arrow-only,
      *  and deliberately independent of {@link #critParticles}: hypixel/scrims bridge drop the roll. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> critDamage;
@@ -291,6 +299,10 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      * itself, so a server-side deflect desyncs it; unset leaves that to the shooter's client version.
      */
     public final @Nullable FieldValue<ProjectileContext, Boolean> bounceOffPlayers;
+    /** Added to an arrow's damage for its launcher's Power; unset = vanilla {@code 0.5 × level + 0.5}. */
+    public final @Nullable FieldValue<ProjectileContext, Double> powerBonus;
+    /** Burn a flaming projectile sets on what it hits; unset = 100, Flame's 5 seconds. */
+    public final @Nullable FieldValue<ProjectileContext, Integer> burnTicks;
     /** How a {@link HitResponse#DEFLECT} transforms the velocity ({@link Deflect}). 1.8 = {@code deflect(-0.1)}, 26.1 = {@code deflect(-0.5, 0, -10, 10)}. Default {@code deflect(-0.1)}. */
     public final @Nullable FieldValue<ProjectileContext, Deflect> deflect;
     /** Pickup geometry (collectable projectiles only, e.g. arrows); default {@link PickupBox#VANILLA}. */
@@ -371,12 +383,15 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         removeOnBlockHit = b.removeOnBlockHit;
         stuckInBody = b.stuckInBody;
         drawPower = b.drawPower;
+        minDrawPower = b.minDrawPower;
         critDamage = b.critDamage;
         critParticles = b.critParticles;
         infinityPickup = b.infinityPickup;
         stuckDespawnTicks = b.stuckDespawnTicks;
         invulnHit = b.invulnHit;
         bounceOffPlayers = b.bounceOffPlayers;
+        powerBonus = b.powerBonus;
+        burnTicks = b.burnTicks;
         deflect = b.deflect;
         pickupBox = b.pickupBox;
         hitEffects = b.hitEffects;

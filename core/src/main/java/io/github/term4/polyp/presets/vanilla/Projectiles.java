@@ -32,6 +32,7 @@ import io.github.term4.polyp.mechanics.projectile.shootables.CrossbowConfig;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Multishot;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Piercing;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.QuickCharge;
+import net.minestom.server.entity.ItemEntity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
@@ -227,6 +228,10 @@ public final class Projectiles {
                 .rodPull(RodPull.MODERN)
                 .rodDurability(RodDurability.MODERN)
                 .hookedMetadata(true) // native 26.1: the glued-bobber hooked visual
+                // FishingHook.onHitEntity hooks with no hurt and no push; 1.8 hooks only on a landed 0-damage hit
+                .entityHit(HitResponse.IMPACT)
+                // FishingHook.canHitEntity; a 1.8 EntityItem isn't collidable
+                .hits(ctx -> ctx.target() instanceof ItemEntity item && !item.isRemoved() ? Boolean.TRUE : null)
                 .build();
     }
 
