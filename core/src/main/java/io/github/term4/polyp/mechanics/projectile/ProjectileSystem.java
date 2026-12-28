@@ -1,9 +1,13 @@
 package io.github.term4.polyp.mechanics.projectile;
 
+import io.github.term4.polyp.mechanics.projectile.types.FireworkRocket;
+import io.github.term4.polyp.mechanics.projectile.types.LingeringPotion;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.LauncherWear;
 import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.entity.PlayerHand;
 import io.github.term4.polyp.entity.Corpses;
+import io.github.term4.polyp.mechanics.projectile.types.SpectralArrow;
+import io.github.term4.polyp.mechanics.projectile.types.ThrownTrident;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.ScopedSystem;
@@ -62,10 +66,12 @@ import net.minestom.server.network.NetworkBuffer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -397,14 +403,14 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         if (unmount != null) unmount.run();
     }
 
-    private final java.util.List<Runnable> teardown = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<Runnable> teardown = new CopyOnWriteArrayList<>();
 
     /** Run when this system is uninstalled: a launcher's work outside {@link #node()}. */
     public void onUninstall(Runnable r) { teardown.add(r); }
 
     /** The types are singletons; the mounts are this system's, so a teardown unmounts them. */
     @Override public void uninstall() {
-        for (Key key : java.util.List.copyOf(mounted.keySet())) disable(key);
+        for (Key key : List.copyOf(mounted.keySet())) disable(key);
         for (Runnable r : teardown) r.run();
         teardown.clear();
     }
@@ -422,10 +428,10 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         register(Egg.INSTANCE);
         register(Pearl.INSTANCE);
         register(Arrow.INSTANCE);
-        register(io.github.term4.polyp.mechanics.projectile.types.SpectralArrow.INSTANCE);
-        register(io.github.term4.polyp.mechanics.projectile.types.ThrownTrident.INSTANCE);
-        register(io.github.term4.polyp.mechanics.projectile.types.FireworkRocket.INSTANCE);
-        register(io.github.term4.polyp.mechanics.projectile.types.LingeringPotion.INSTANCE);
+        register(SpectralArrow.INSTANCE);
+        register(ThrownTrident.INSTANCE);
+        register(FireworkRocket.INSTANCE);
+        register(LingeringPotion.INSTANCE);
         register(Fireball.INSTANCE);
         register(WindCharge.INSTANCE);
         register(SplashPotion.INSTANCE);

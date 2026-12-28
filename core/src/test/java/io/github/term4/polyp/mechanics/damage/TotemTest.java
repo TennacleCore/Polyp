@@ -7,6 +7,7 @@ import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.instance.Instance;
@@ -29,7 +30,7 @@ class TotemTest extends HeadlessServerTest {
         Instance inst = flatInstance(profile);
         int id = IDS.incrementAndGet();
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "Tv" + id);
-        LivingEntity attacker = new LivingEntity(net.minestom.server.entity.EntityType.ZOMBIE);
+        LivingEntity attacker = new LivingEntity(EntityType.ZOMBIE);
         attacker.setInstance(inst, new Pos(8.5, 64, 7.5)).join();
         victim.player.setItemInHand(PlayerHand.OFF, ItemStack.of(Material.TOTEM_OF_UNDYING));
         victim.player.setHealth(2f);

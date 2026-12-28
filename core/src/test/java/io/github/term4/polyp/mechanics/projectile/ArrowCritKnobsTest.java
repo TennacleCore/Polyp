@@ -1,5 +1,8 @@
 package io.github.term4.polyp.mechanics.projectile;
 
+import io.github.term4.polyp.platform.fixes.FixesConfig;
+import io.github.term4.polyp.platform.fixes.FixesSystem;
+import io.github.term4.polyp.platform.fixes.visuals.VisualsConfig;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
@@ -31,7 +34,7 @@ class ArrowCritKnobsTest extends HeadlessServerTest {
 
     @BeforeAll
     static void installFixes() {
-        io.github.term4.polyp.platform.fixes.FixesSystem.install(Polyp.getInstance());
+        FixesSystem.install(Polyp.getInstance());
     }
 
     private static ProjectileConfig with(ProjectileTypeConfig arrow) {
@@ -65,7 +68,7 @@ class ArrowCritKnobsTest extends HeadlessServerTest {
         assertFalse(flagOf(with(ProjectileTypeConfig.builder(Arrow.KEY).critParticles(false).build())));
     }
 
-    /** The per-hit roll gate, as {@link io.github.term4.polyp.mechanics.projectile.entities.arrow.ArrowEntity}
+    /** The per-hit roll gate, as {@link ArrowEntity}
      *  reads it: null = follow the arrow's own critical state, FALSE = never roll, TRUE = always. */
     private Boolean resolvedCritDamage(ProjectileTypeConfig arrow) {
         LivingEntity shooter = zombie(new Pos(0, 64, 0));
@@ -97,8 +100,8 @@ class ArrowCritKnobsTest extends HeadlessServerTest {
     private static MechanicsProfile withDeflectTrail(ProjectileConfig projectiles) {
         return MechanicsProfile.builder()
                 .set(MechanicsKeys.PROJECTILES, projectiles)
-                .set(MechanicsKeys.FIXES, io.github.term4.polyp.platform.fixes.FixesConfig.builder()
-                        .visuals(io.github.term4.polyp.platform.fixes.visuals.VisualsConfig.builder()
+                .set(MechanicsKeys.FIXES, FixesConfig.builder()
+                        .visuals(VisualsConfig.builder()
                                 .legacyArrowVisibility(io.github.term4.polyp.platform.fixes.visuals.legacy_1_8
                                         .LegacyArrowVisibilityConfig.builder().enabled(true).deflectParticles(true).build())
                                 .build())

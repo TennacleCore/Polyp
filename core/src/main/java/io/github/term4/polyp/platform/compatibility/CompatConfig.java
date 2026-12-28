@@ -9,6 +9,7 @@ import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.codegen.GenerateBuilder;
+import io.github.term4.polyp.tracking.ClientVersion;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -77,7 +78,7 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Float> attackHitboxMargin;
     // below 1.21.11 Via backs the component up into custom_data: junk NBT that breaks pick block
     public static final Lever ATTACK_RANGE_STAMP = Lever.server("attack_range",
-            s -> s.protocolAtLeast(io.github.term4.polyp.tracking.ClientVersion.ATTACK_RANGE_PROTOCOL));
+            s -> s.protocolAtLeast(ClientVersion.ATTACK_RANGE_PROTOCOL));
     public static final Effect PICK_MARGIN = Effect.of("pick_margin", s -> s.attackHitboxMargin() != null,
             Lever.NATIVE, Lever.mod(Capability.PICK_MARGIN), ATTACK_RANGE_STAMP);
     /** F-swap + offhand-slot clicks cancelled; no effect on 1.8 clients. */
@@ -122,7 +123,7 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> suppressThrowSwing;
     // below 1.21.2 there is no item_model to carry the look: it renders as paper
     public static final Lever THROW_RESKIN = Lever.server("throw_reskin",
-            s -> s.protocolAtLeast(io.github.term4.polyp.tracking.ClientVersion.ITEM_MODEL_PROTOCOL));
+            s -> s.protocolAtLeast(ClientVersion.ITEM_MODEL_PROTOCOL));
     /** A legacy_animations mod keys its animations off the real item, so it gets no reskin. */
     public static final Effect THROW_SWING_OFF = Effect.knob("throw_swing_off", CompatConfig::suppressThrowSwing,
             Lever.NATIVE, Lever.mod(Capability.THROW_SWING_OFF), Lever.mod(Capability.LEGACY_ANIMATIONS), THROW_RESKIN);
@@ -134,7 +135,7 @@ public final class CompatConfig {
     /** {@code blocks_attacks} stamped on swords in a modern client's VIEW, so a right-click hold shows the native block animation; the server's blocking system stays damage-authoritative. */
     public final @Nullable FieldValue<CompatContext, Boolean> swordBlockingPose;
     public static final Lever BLOCKS_ATTACKS_STAMP = Lever.server("blocks_attacks",
-            s -> s.protocolAtLeast(io.github.term4.polyp.tracking.ClientVersion.BLOCKS_ATTACKS_PROTOCOL));
+            s -> s.protocolAtLeast(ClientVersion.BLOCKS_ATTACKS_PROTOCOL));
     /** The stamp ahead of the mod: {@code sword_block_pose} is for the clients that cannot read it. */
     public static final Effect SWORD_BLOCK_POSE = Effect.knob("sword_block_pose", CompatConfig::swordBlockingPose,
             Lever.NATIVE, BLOCKS_ATTACKS_STAMP, Lever.mod(Capability.SWORD_BLOCK_POSE));
@@ -490,7 +491,7 @@ public final class CompatConfig {
      */
     public CompatConfig scopedTo(int protocol) {
         Builder b = null;
-        for (var entry : io.github.term4.polyp.platform.compatibility.CompatConfigBuilderBase.KNOBS.entrySet()) {
+        for (var entry : CompatConfigBuilderBase.KNOBS.entrySet()) {
             if (entry.getValue().get().apply(this) == null || CompatCatalog.applies(entry.getKey()).covers(protocol)) continue;
             if (b == null) b = toBuilder();
             entry.getValue().set().accept(b, null);

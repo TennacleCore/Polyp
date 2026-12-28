@@ -12,9 +12,11 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.Proje
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
+import io.github.term4.polyp.platform.compatibility.CompatConfig;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.tracking.motion.VelocityContext;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
 import org.junit.jupiter.api.Test;
@@ -138,11 +140,11 @@ class TargetedKnobsTest extends HeadlessServerTest {
             MechanicsProfile profile = b.build();
             var velocity = profile.get(MechanicsKeys.VELOCITY).reconstructionConfig();
             assertNotNull(velocity);
-            assertTrue(velocity.entityPush(io.github.term4.polyp.tracking.motion.VelocityContext.of(red.player)));
-            assertFalse(velocity.entityPush(io.github.term4.polyp.tracking.motion.VelocityContext.of(blue.player)));
+            assertTrue(velocity.entityPush(VelocityContext.of(red.player)));
+            assertFalse(velocity.entityPush(VelocityContext.of(blue.player)));
             var compat = profile.get(MechanicsKeys.COMPAT);
-            assertEquals(Boolean.TRUE, compat.legacyHitbox(new io.github.term4.polyp.platform.compatibility.CompatConfig.CompatContext(red.player)));
-            assertEquals(Boolean.FALSE, compat.legacyHitbox(new io.github.term4.polyp.platform.compatibility.CompatConfig.CompatContext(blue.player)));
+            assertEquals(Boolean.TRUE, compat.legacyHitbox(new CompatConfig.CompatContext(red.player)));
+            assertEquals(Boolean.FALSE, compat.legacyHitbox(new CompatConfig.CompatContext(blue.player)));
         } finally {
             red.player.remove();
             blue.player.remove();

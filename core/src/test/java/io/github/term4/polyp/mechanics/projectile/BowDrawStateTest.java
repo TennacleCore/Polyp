@@ -4,12 +4,14 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventListener;
 import net.minestom.server.event.item.PlayerCancelItemUseEvent;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.item.ItemStack;
@@ -61,8 +63,8 @@ class BowDrawStateTest extends HeadlessServerTest {
         p.setItemInMainHand(ItemStack.of(Material.BOW));
         p.getInventory().setItemStack(9, ItemStack.of(Material.ARROW, 64));
         List<Long> durations = new ArrayList<>();
-        var node = net.minestom.server.MinecraftServer.getGlobalEventHandler();
-        var listener = net.minestom.server.event.EventListener.of(PlayerCancelItemUseEvent.class,
+        var node = MinecraftServer.getGlobalEventHandler();
+        var listener = EventListener.of(PlayerCancelItemUseEvent.class,
                 e -> durations.add(e.getUseDuration()));
         node.addListener(listener);
         try {

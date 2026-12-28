@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.projectile.entities;
 
 import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.entity.Corpses;
+import java.util.Comparator;
 import java.util.List;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.Polyp;
@@ -15,6 +16,7 @@ import io.github.term4.polyp.util.Directions;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.tracking.motion.FluidFlow;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
+import net.minestom.server.entity.metadata.projectile.FireworkRocketMeta;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.BoundingBox;
@@ -52,6 +54,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Base projectile entity: 1.8-style physics, block stick, entity hits ({@code docs/projectiles-design.md}).
@@ -269,7 +272,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
 
     // a rocket's "shooter" slot is the body it rides
     private boolean ownerOnWire() {
-        return getEntityMeta() instanceof ProjectileMeta && !(getEntityMeta() instanceof net.minestom.server.entity.metadata.projectile.FireworkRocketMeta);
+        return getEntityMeta() instanceof ProjectileMeta && !(getEntityMeta() instanceof FireworkRocketMeta);
     }
 
     /** Deflects this projectile off {@code deflector} (redirect along its look + reassign ownership); default no-op. Returns whether it deflected. */
@@ -607,7 +610,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
             if (!hits.isEmpty()) hits = hits.stream().filter(h -> contacts(h.entity(), position, velocityBt)).toList();
             // one body a tick, unless piercing: then every body in the path by distance to it (26.x stepMoveAndHit)
             if (piercing()) hits = hits.stream()
-                    .sorted(java.util.Comparator.comparingDouble(h -> h.entity().getPosition().distanceSquared(position))).toList();
+                    .sorted(Comparator.comparingDouble(h -> h.entity().getPosition().distanceSquared(position))).toList();
             for (EntityCollisionResult hit : hits) {
                 var event = new ProjectileCollideWithEntityEvent(this, hit.collisionPoint().asPos(), hit.entity());
                 EventDispatcher.call(event);
@@ -858,7 +861,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         setNoGravity(false);
         // a dislodged shot leaves on a random fraction of the motion it arrived with, drawn per axis, and starts
         // its life over (1.8 EntityArrow/EntityFireball, 26.1 AbstractArrow.startFalling - identical in both)
-        var rng = java.util.concurrent.ThreadLocalRandom.current();
+        var rng = ThreadLocalRandom.current();
         setVelocityBt(new Vec(stuckVelocity.x() * rng.nextFloat() * 0.2,
                 stuckVelocity.y() * rng.nextFloat() * 0.2,
                 stuckVelocity.z() * rng.nextFloat() * 0.2));
@@ -1052,7 +1055,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         // 1.8-line sims self-predict the poof (1.8 onImpact particles are not isRemote-gated, and
         // impact_particles mods do the same) - packets would double them. Replays are unaffected:
         // recorded FX re-broadcasts reach twins, whose starved sims never collide
-        var clientInfo = io.github.term4.polyp.Polyp.getInstance().clientInfo();
+        var clientInfo = Polyp.getInstance().clientInfo();
         for (var viewer : getViewers()) {
             if (clientInfo.has(viewer, ClientFact.IMPACT_PARTICLES)) continue;
             viewer.sendPacket(packet);

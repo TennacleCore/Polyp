@@ -4,6 +4,8 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.api.event.fx.FxEvent;
+import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
+import io.github.term4.polyp.presets.mmc18.Tnt;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.testsupport.TestMods;
@@ -120,8 +122,8 @@ class FxTest extends HeadlessServerTest {
         useRegistry(Fx.vanilla18());
         FakePlayer p = FakePlayer.connect(instance, new Pos(900.5, 65, 900.5), "FxTnt");
         try {
-            var explosion = new io.github.term4.polyp.mechanics.explosion.ExplosionSystem(Polyp.getInstance(), null);
-            var tnt = io.github.term4.polyp.presets.mmc18.Tnt.spawn(explosion, instance, new Pos(902, 64, 902));
+            var explosion = new ExplosionSystem(Polyp.getInstance(), null);
+            var tnt = Tnt.spawn(explosion, instance, new Pos(902, 64, 902));
             assertEquals(1, sounds(p, SoundEvent.ENTITY_TNT_PRIMED), "ignite plays the primed sound");
             tnt.remove();
         } finally {
@@ -135,7 +137,7 @@ class FxTest extends HeadlessServerTest {
         useRegistry(Fx.vanilla18());
         FakePlayer p = FakePlayer.connect(instance, new Pos(910.5, 65, 910.5), "FxBoom");
         try {
-            var explosion = new io.github.term4.polyp.mechanics.explosion.ExplosionSystem(Polyp.getInstance(), null);
+            var explosion = new ExplosionSystem(Polyp.getInstance(), null);
             explosion.explode(instance, new Pos(915.5, 66, 915.5), 4.0f, null);
             long emitters = p.sent(ParticlePacket.class).stream().filter(e -> e.particle() == Particle.EXPLOSION_EMITTER).count();
             assertEquals(1, emitters, "TNT-power blast flashes");

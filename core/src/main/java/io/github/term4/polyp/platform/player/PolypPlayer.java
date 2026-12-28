@@ -66,6 +66,7 @@ import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.attribute.AttributeModifier;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.concurrent.ArrayBlockingQueue;
 import net.kyori.adventure.text.Component;
@@ -224,7 +225,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         inbox.drainTo(batch, ServerProperties.PLAYER_PACKET_PER_TICK.get());
         InputOrder order = inputOrder;
         var rank = order != null ? order.rank() : null;
-        if (rank != null) batch.sort(java.util.Comparator.comparingInt(rank)); // stable: arrival order within a rank
+        if (rank != null) batch.sort(Comparator.comparingInt(rank)); // stable: arrival order within a rank
         var manager = MinecraftServer.getPacketListenerManager();
         for (ClientPacket packet : batch) {
             punching = packet instanceof ClientPunchPacket;

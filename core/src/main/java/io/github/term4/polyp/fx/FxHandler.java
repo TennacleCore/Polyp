@@ -6,6 +6,7 @@ import net.minestom.server.network.packet.server.play.EntityAnimationPacket;
 import net.minestom.server.particle.Particle;
 import net.minestom.server.sound.SoundEvent;
 import org.jetbrains.annotations.NotNull;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * A pluggable audiovisual fx: given an {@link FxContext} (where + who), emits sounds / particles / entity
@@ -30,7 +31,7 @@ public interface FxHandler {
 
     /** One delivery, no handler object: what {@link FxContext#emit} runs per effect. */
     static void play(@NotNull Recipients audience, @NotNull FxEffect effect, @NotNull FxContext ctx) {
-        long seed = java.util.concurrent.ThreadLocalRandom.current().nextLong();
+        long seed = ThreadLocalRandom.current().nextLong();
         audience.each(ctx.world(), ctx.position(), ctx.source(), (player, at) -> effect.send(ctx, player, at, seed));
     }
 

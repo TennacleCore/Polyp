@@ -2,9 +2,10 @@ package io.github.term4.polyp.mechanics.attribute;
 
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.Nullable;
+import io.github.term4.polyp.mechanics.attribute.source.Source;
 
 /**
- * A gameplay attribute a {@link io.github.term4.polyp.mechanics.attribute.source.Source Source} can modify:
+ * A gameplay attribute a {@link Source Source} can modify:
  * {@link Vanilla} (Minestom-backed, client-facing, Minestom does the base+modifier math) or {@link Custom} (resolved here).
  *
  * <p>Inside this package the Minestom type is referenced fully-qualified to avoid the clash with this {@code Attribute}.

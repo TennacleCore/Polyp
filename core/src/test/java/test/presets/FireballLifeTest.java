@@ -6,6 +6,7 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.Fireball;
+import io.github.term4.polyp.presets.hypixel.Projectiles;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** How long a fireball lives around its thrower and the world's edge, per preset. */
 class FireballLifeTest extends HeadlessServerTest {
 
-    private static final ProjectileConfig HYPIXEL = io.github.term4.polyp.presets.hypixel.Projectiles.config();
+    private static final ProjectileConfig HYPIXEL = Projectiles.config();
     private static final ProjectileConfig MMC18 = io.github.term4.polyp.presets.mmc18.Projectiles.config();
     private static final ProjectileConfig MODERN = io.github.term4.polyp.presets.vanilla.Projectiles.config();
 

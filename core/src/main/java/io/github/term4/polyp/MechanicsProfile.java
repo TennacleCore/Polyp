@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 /**
  * A bundle of mechanics configs assignable to a scope (player / world / instance / global) via {@link MechanicsProfiles}.
@@ -92,7 +93,7 @@ public final class MechanicsProfile {
          * stored. The composable route for sparse overrides - a wholesale {@code set} of a hand-assembled
          * config is how base tuning gets wiped.
          */
-        public <C> Builder mutate(ConfigKey<C> key, java.util.function.UnaryOperator<@Nullable C> edit) {
+        public <C> Builder mutate(ConfigKey<C> key, UnaryOperator<@Nullable C> edit) {
             return set(key, edit.apply(get(key)));
         }
 

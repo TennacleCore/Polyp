@@ -1,5 +1,8 @@
 package io.github.term4.polyp.entity;
 
+import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.mechanics.itemdamage.ItemDamageConfig;
+import io.github.term4.polyp.mechanics.itemdamage.ItemDamageSystem;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 import io.github.term4.polyp.config.FieldFns;
@@ -16,6 +19,8 @@ import net.kyori.adventure.nbt.DoubleBinaryTag;
 import net.kyori.adventure.nbt.ListBinaryTag;
 import net.kyori.adventure.sound.Sound;
 import io.github.term4.polyp.platform.player.PolypPlayer;
+import net.minestom.server.instance.Chunk;
+import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.PhysicsResult;
@@ -54,7 +59,7 @@ public class DroppedItemEntity extends ItemEntity implements PolypEntity {
 
     // @ApiStatus.Internal override: super is exactly this field write + dispatcher().updateElement (verified
     // 2026.08.28-26.2, re-verify on bumps) - an externally ticked entity in the global dispatcher double-ticks
-    @Override protected void refreshCurrentChunk(@NotNull net.minestom.server.instance.Chunk chunk) {
+    @Override protected void refreshCurrentChunk(@NotNull Chunk chunk) {
         if (MechanicsWorld.externallyTicked(this)) {
             currentChunk = chunk;
             return;
@@ -86,10 +91,10 @@ public class DroppedItemEntity extends ItemEntity implements PolypEntity {
     private int despawnTicks = -1;
 
     private int resolveDespawnTicks() {
-        var cfg = io.github.term4.polyp.Polyp.getInstance().profiles().resolve(this, io.github.term4.polyp.MechanicsKeys.ITEM_DAMAGE);
-        int ticks = cfg == null ? VANILLA_DESPAWN_TICKS : io.github.term4.polyp.config.FieldValue.resolve(cfg.despawnTicks,
-                new io.github.term4.polyp.mechanics.itemdamage.ItemDamageConfig.ItemDamageContext(this), VANILLA_DESPAWN_TICKS);
-        return io.github.term4.polyp.util.tick.TickScaler.duration(this, ticks, io.github.term4.polyp.mechanics.itemdamage.ItemDamageSystem.KEY);
+        var cfg = Polyp.getInstance().profiles().resolve(this, MechanicsKeys.ITEM_DAMAGE);
+        int ticks = cfg == null ? VANILLA_DESPAWN_TICKS : FieldValue.resolve(cfg.despawnTicks,
+                new ItemDamageConfig.ItemDamageContext(this), VANILLA_DESPAWN_TICKS);
+        return TickScaler.duration(this, ticks, ItemDamageSystem.KEY);
     }
 
     /** The item's per-tick physics; resolved once per item from {@code MechanicsKeys.ITEM_PHYSICS}. */
@@ -105,8 +110,8 @@ public class DroppedItemEntity extends ItemEntity implements PolypEntity {
         Model MODERN = (item, world, pos, v) -> item.modernTick(world, pos, v);
 
         static void registerFactories() {
-            io.github.term4.polyp.config.FieldFns.register(Model.class, "legacy", "1.8 item physics", args -> LEGACY);
-            io.github.term4.polyp.config.FieldFns.register(Model.class, "modern", "26.1 item physics", args -> MODERN);
+            FieldFns.register(Model.class, "legacy", "1.8 item physics", args -> LEGACY);
+            FieldFns.register(Model.class, "modern", "26.1 item physics", args -> MODERN);
         }
     }
 
@@ -209,7 +214,7 @@ public class DroppedItemEntity extends ItemEntity implements PolypEntity {
         // ItemEntity's landing sync, once on first touchdown
         if (!landedLastTick && onGround) {
             synchronizePosition();
-            sendPacketToViewers(new net.minestom.server.network.packet.server.play.EntityVelocityPacket(
+            sendPacketToViewers(new EntityVelocityPacket(
                     getEntityId(), TickScaler.wireVelocity(this, getVelocity().div(TPS))));
         }
         landedLastTick = onGround;

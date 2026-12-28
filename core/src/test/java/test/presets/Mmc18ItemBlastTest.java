@@ -1,6 +1,7 @@
 package test.presets;
 
 import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
+import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.presets.mmc18.Explosion;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class Mmc18ItemBlastTest extends HeadlessServerTest {
 
     /** Blast next to a dropped stack and return the velocity it came away with. */
-    private static Vec blastVelocity(io.github.term4.polyp.mechanics.explosion.ExplosionConfig config) {
+    private static Vec blastVelocity(ExplosionConfig config) {
         // block breaking off: this measures the push, not the crater
         ExplosionSystem explosions = new ExplosionSystem(polyp,
                 config.toBuilder().blockBreaking((BlockBreaking) null).build());

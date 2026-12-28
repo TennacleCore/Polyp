@@ -73,6 +73,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
@@ -664,7 +666,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         return system;
     }
 
-    private static final java.util.Set<Key> INERT_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<Key> INERT_WARNED = ConcurrentHashMap.newKeySet();
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(DamageSystem.class);
 
     /**

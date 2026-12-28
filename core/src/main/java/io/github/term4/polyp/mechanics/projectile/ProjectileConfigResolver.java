@@ -9,6 +9,7 @@ import net.kyori.adventure.key.Key;
 import io.github.term4.polyp.item.ItemKind;
 import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
+import io.github.term4.polyp.mechanics.projectile.shootables.DrawPower;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.coordinate.Point;
@@ -90,11 +91,11 @@ public final class ProjectileConfigResolver {
                 FieldValue.resolve(tc.spawnOffsetForward, ctx, 0.0),
                 FieldValue.resolve(tc.spawnOffsetVertical, ctx, 0.0),
                 FieldValue.resolve(tc.spawnOffsetSideways, ctx, 0.0),
-                FieldValue.resolve(tc.drawPower, ctx, io.github.term4.polyp.mechanics.projectile.shootables.DrawPower.VANILLA),
+                FieldValue.resolve(tc.drawPower, ctx, DrawPower.VANILLA),
                 FieldValue.resolve(tc.speed, ctx, 1.5),
                 FieldValue.resolve(tc.launchPitchOffset, ctx, 0.0), // vanilla splash potion / XP bottle = -20
                 FieldValue.resolve(tc.spread, ctx, 0.0),
-                FieldValue.resolve(tc.spreadShape, ctx, io.github.term4.polyp.mechanics.projectile.SpreadShape.GAUSSIAN),
+                FieldValue.resolve(tc.spreadShape, ctx, SpreadShape.GAUSSIAN),
                 FieldValue.resolve(tc.spreadBias, ctx, 0.0), // MineMen arrows: the gaussian pinned to +1 (0.0075/axis)
                 FieldValue.resolve(tc.momentumHorizontal, ctx, 0.0), // vanilla 1.8 adds no shooter momentum (26.1 = 1.0)
                 FieldValue.resolve(tc.momentumVertical, ctx, 0.0),
@@ -159,7 +160,7 @@ public final class ProjectileConfigResolver {
             double spawnOffsetForward,
             double spawnOffsetVertical,
             double spawnOffsetSideways,
-            io.github.term4.polyp.mechanics.projectile.shootables.DrawPower drawPower,
+            DrawPower drawPower,
             double speed,
             double launchPitchOffset,
             double spread,

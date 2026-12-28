@@ -4,6 +4,7 @@ import io.github.term4.polyp.codegen.GenerateBuilder;
 import net.minestom.server.coordinate.Point;
 import java.util.List;
 import io.github.term4.polyp.config.Config;
+import io.github.term4.polyp.config.FieldFns;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.attribute.defense.Bypass;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfigResolver.ExplosionContext;
@@ -37,8 +38,8 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         FireScope BROKEN = (selected, broken) -> broken;
 
         static void registerFactories() {
-            io.github.term4.polyp.config.FieldFns.register(FireScope.class, "selected", "any cell the blast reached (vanilla)", args -> SELECTED);
-            io.github.term4.polyp.config.FieldFns.register(FireScope.class, "broken", "only cells a block was broken in", args -> BROKEN);
+            FieldFns.register(FireScope.class, "selected", "any cell the blast reached (vanilla)", args -> SELECTED);
+            FieldFns.register(FireScope.class, "broken", "only cells a block was broken in", args -> BROKEN);
         }
     }
 

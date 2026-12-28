@@ -14,6 +14,7 @@ import net.kyori.adventure.text.Component;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
+import net.minestom.server.entity.GameMode;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.listener.common.KeepAliveListener;
 import net.minestom.server.network.ConnectionState;
@@ -29,6 +30,7 @@ import net.minestom.server.network.packet.server.play.SetTimePacket;
 import net.minestom.server.network.packet.server.play.SoundEffectPacket;
 import net.minestom.server.network.packet.server.play.SystemChatPacket;
 import net.minestom.server.network.packet.server.play.UpdateHealthPacket;
+import net.minestom.server.network.packet.server.play.data.VecDelta;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.List;
+import java.util.Map;
 
 class PacketDelayTest extends HeadlessServerTest {
 
@@ -174,7 +178,7 @@ class PacketDelayTest extends HeadlessServerTest {
             speak(p);
             p.sent.clear();
             assertFalse(mover.player.hasPredictableViewers(), "kept off Minestom's batch");
-            mover.player.sendPacketToViewers(new EntityPositionPacket(mover.player.getEntityId(), new net.minestom.server.network.packet.server.play.data.VecDelta.Linear((short) 1, (short) 0, (short) 0), true));
+            mover.player.sendPacketToViewers(new EntityPositionPacket(mover.player.getEntityId(), new VecDelta.Linear((short) 1, (short) 0, (short) 0), true));
             assertTrue(p.sent(EntityPositionPacket.class).isEmpty());
             speak(p);
             assertEquals(1, p.sent(EntityPositionPacket.class).size());
@@ -338,7 +342,7 @@ class PacketDelayTest extends HeadlessServerTest {
         FakePlayer p = join(PacketDelay.NEXT_PACKET.timeout(LONG), "PdDirect");
         try {
             health(p, 20f);
-            p.player.sendPackets(new SetTimePacket(1, java.util.Map.of()));
+            p.player.sendPackets(new SetTimePacket(1, Map.of()));
             assertEquals(1, healths(p), "what waited went first");
             assertTrue(p.sent.getLast() instanceof SetTimePacket);
         } finally {
@@ -356,8 +360,8 @@ class PacketDelayTest extends HeadlessServerTest {
             viewer.sent.clear();
             // Player.setSkin's tail, without its blocking teleport
             viewer.player.sendPacket(new PlayerInfoUpdatePacket(PlayerInfoUpdatePacket.Action.ADD_PLAYER,
-                    new PlayerInfoUpdatePacket.Entry(other.player.getUuid(), "PdSkinO", java.util.List.of(), true, 0,
-                            net.minestom.server.entity.GameMode.SURVIVAL, null, null, 0, true)));
+                    new PlayerInfoUpdatePacket.Entry(other.player.getUuid(), "PdSkinO", List.of(), true, 0,
+                            GameMode.SURVIVAL, null, null, 0, true)));
             ((PolypPlayer) other.player).showPlayer(viewer.player.getPlayerConnection());
             assertFalse(viewer.sent(PlayerInfoUpdatePacket.class).isEmpty());
             assertTrue(SendablePacket.extractServerPacket(ConnectionState.PLAY, viewer.sent.getFirst()) instanceof PlayerInfoUpdatePacket,

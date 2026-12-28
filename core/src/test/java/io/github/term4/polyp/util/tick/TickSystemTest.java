@@ -5,6 +5,7 @@ import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.world.MechanicsWorld;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
@@ -93,7 +94,7 @@ class TickSystemTest extends HeadlessServerTest {
         Entity boundOnly = new Entity(EntityType.ARMOR_STAND); // world-bound but server-ticked (plain-shard case)
         try {
             MechanicsWorld a = MechanicsWorld.of(instance);
-            MechanicsWorld b = MechanicsWorld.of(net.minestom.server.MinecraftServer.getInstanceManager().createInstanceContainer());
+            MechanicsWorld b = MechanicsWorld.of(MinecraftServer.getInstanceManager().createInstanceContainer());
             MechanicsWorld.resolver(new MechanicsWorld.Resolver() {
                 @Override public MechanicsWorld resolve(Entity e) { return e.getTag(MechanicsWorld.ENTITY_TAG); }
                 @Override public boolean externallyTicked(Entity e) { return e == external; }

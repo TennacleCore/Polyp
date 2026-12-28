@@ -1,10 +1,12 @@
 package io.github.term4.polyp.platform.fixes.visuals;
 
+import io.github.term4.polyp.platform.fixes.FixesConfig;
 import io.github.term4.polyp.platform.fixes.visuals.legacy_1_8.LegacyArrowVisibilityConfig;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
 
 /**
- * The {@code visuals} member of {@link io.github.term4.polyp.platform.fixes.FixesConfig}: fixes for how a
+ * The {@code visuals} member of {@link FixesConfig}: fixes for how a
  * client renders something, not gameplay.
  */
 public final class VisualsConfig {
@@ -23,7 +25,7 @@ public final class VisualsConfig {
         return new Builder().legacyArrowVisibility(lav).build();
     }
 
-    public static final java.util.List<String> VISUALS = java.util.List.of("legacyArrowVisibility");
+    public static final List<String> VISUALS = List.of("legacyArrowVisibility");
 
     public @Nullable Object entry(String name) {
         if (name.equals("legacyArrowVisibility")) return legacyArrowVisibility;

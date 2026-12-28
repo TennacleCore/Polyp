@@ -4,10 +4,11 @@ import net.kyori.adventure.key.Key;
 
 import java.util.HashSet;
 import java.util.Set;
+import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 
 /**
  * A hit's mitigation-bypass spec: which defense stages (or specific attribute/effect/enchant keys within them) the
- * {@link io.github.term4.polyp.mechanics.attribute.AttributeSystem#mitigate pipeline} skips. Two layers
+ * {@link AttributeSystem#mitigate pipeline} skips. Two layers
  * that {@link #merge merge}: broad stage flags from the damage TYPE (void skips everything, fall skips armor), and
  * targeted keys from the attacking ITEM (a "god killer" ignoring only {@code minecraft:resistance}).
  * Deliberately not "true damage" - that reads as armor-only.

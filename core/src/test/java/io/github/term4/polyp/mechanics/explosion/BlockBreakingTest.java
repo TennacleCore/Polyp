@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.explosion;
 
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.presets.hypixel.Explosion;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.BlockVec;
@@ -10,8 +11,10 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.tag.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,7 +98,7 @@ class BlockBreakingTest extends HeadlessServerTest {
         Instance shielded = world();
         fill(shielded, Block.GLASS);
         plateUnder(shielded, Block.DIRT);
-        detonate(new ExplosionSystem(polyp, io.github.term4.polyp.presets.hypixel.Explosion.config()), shielded, 4.0f);
+        detonate(new ExplosionSystem(polyp, Explosion.config()), shielded, 4.0f);
         assertEquals(25, remaining(shielded, Block.GLASS), "glass is blast-proof on Hypixel");
         assertEquals(25, remainingUnder(shielded, Block.DIRT), "and shadows the dirt behind it");
 
@@ -199,13 +202,13 @@ class BlockBreakingTest extends HeadlessServerTest {
         for (Block glass : Set.of(Block.GLASS, Block.WHITE_STAINED_GLASS, Block.TINTED_GLASS)) {
             Instance inst = world();
             fill(inst, glass);
-            detonate(new ExplosionSystem(polyp, io.github.term4.polyp.presets.hypixel.Explosion.config()), inst, 4.0f);
+            detonate(new ExplosionSystem(polyp, Explosion.config()), inst, 4.0f);
             assertEquals(25, remaining(inst, glass), glass.key() + " must be blast-proof");
         }
         for (Block pane : Set.of(Block.GLASS_PANE, Block.RED_STAINED_GLASS_PANE)) {
             Instance inst = world();
             fill(inst, pane);
-            detonate(new ExplosionSystem(polyp, io.github.term4.polyp.presets.hypixel.Explosion.config()), inst, 4.0f);
+            detonate(new ExplosionSystem(polyp, Explosion.config()), inst, 4.0f);
             assertEquals(0, remaining(inst, pane), pane.key() + " is ordinary - panes are not blast-proof");
         }
     }
@@ -262,7 +265,7 @@ class BlockBreakingTest extends HeadlessServerTest {
      *  full data, not just the type. All 25 dirt would break without the rule (pinned above). */
     @Test
     void breakRulesSeeBlockTags() {
-        var placed = net.minestom.server.tag.Tag.Boolean("test:player-placed");
+        var placed = Tag.Boolean("test:player-placed");
         Instance inst = world();
         for (int dx = -2; dx <= 2; dx++)
             for (int dz = -2; dz <= 2; dz++)
@@ -286,8 +289,8 @@ class BlockBreakingTest extends HeadlessServerTest {
      *  {@code BlockBreaking} - and its vetoes still hold (player-placed blast-proof glass survives). */
     @Test
     void configLevelBreakRuleNarrowsWithoutTouchingThePreset() {
-        var placed = net.minestom.server.tag.Tag.Boolean("test:player-placed");
-        ExplosionConfig cfg = io.github.term4.polyp.presets.hypixel.Explosion.config().toBuilder()
+        var placed = Tag.Boolean("test:player-placed");
+        ExplosionConfig cfg = Explosion.config().toBuilder()
                 .breakRule((block, pos, ctx) -> Boolean.TRUE.equals(block.getTag(placed)))
                 .build();
         Instance inst = world();
@@ -381,8 +384,8 @@ class BlockBreakingTest extends HeadlessServerTest {
         var ctx = ExplosionConfigResolver.ExplosionContext.of(instance, CENTER, null, services);
         assertNotNull(Vanilla18.explosion().blockBreaking, "vanilla18 itself declares one");
         record Preset(String name, ExplosionConfig config) {}
-        for (Preset preset : java.util.List.of(
-                new Preset("hypixel", io.github.term4.polyp.presets.hypixel.Explosion.config()),
+        for (Preset preset : List.of(
+                new Preset("hypixel", Explosion.config()),
                 new Preset("mmc18", io.github.term4.polyp.presets.mmc18.Explosion.config()),
                 new Preset("mmc18 fireball-fight", io.github.term4.polyp.presets.mmc18.Explosion.fireballFight()))) {
             BlockBreaking b = FieldValue.resolve(preset.config().blockBreaking, ctx);
@@ -390,7 +393,7 @@ class BlockBreakingTest extends HeadlessServerTest {
             assertEquals(BlockBreaking.Model.RAY_1_8, b.model(), preset.name() + " keeps the 1.8 ray for a sourceless blast");
         }
         // both keep the raw 1.8 table (mmc18's scaling lives in the charge, not the resistance) and neither drops
-        BlockBreaking hy = FieldValue.resolve(io.github.term4.polyp.presets.hypixel.Explosion.config().blockBreaking, ctx);
+        BlockBreaking hy = FieldValue.resolve(Explosion.config().blockBreaking, ctx);
         BlockBreaking polyp = FieldValue.resolve(io.github.term4.polyp.presets.mmc18.Explosion.config().blockBreaking, ctx);
         assertEquals(0.5, hy.resistance(Block.PISTON, ctx), 1e-9);
         assertEquals(BlockBreaking.Interaction.DESTROY_NO_DROPS, hy.interaction());
@@ -411,9 +414,9 @@ class BlockBreakingTest extends HeadlessServerTest {
     @Test
     void presetsMakeIncendiarySourceDependent() {
         // mmc18 is deliberately NOT here - its fireballs never ignite (a CONSTANT false, not source-dependent)
-        for (ExplosionConfig cfg : java.util.List.of(Vanilla18.explosion(),
+        for (ExplosionConfig cfg : List.of(Vanilla18.explosion(),
                 io.github.term4.polyp.presets.vanilla.Explosion.config(),
-                io.github.term4.polyp.presets.hypixel.Explosion.config())) {
+                Explosion.config())) {
             assertNotNull(cfg.fire, "the preset sets fire at all");
             assertNull(cfg.fire.constantOrNull(), "and makes it depend on the source, not a hardcoded flag");
             var tntCtx = ExplosionConfigResolver.ExplosionContext.of(instance, CENTER, null, services);

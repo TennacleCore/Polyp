@@ -1,6 +1,12 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
+import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
+import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
+import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
+import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -11,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.function.BiConsumer;
 
 /**
  * Minestom answers an overlap of the two boxes with a hit from any side; neither vanilla does. 1.8 takes only a
@@ -42,20 +49,20 @@ class ProjectileContactTest extends HeadlessServerTest {
     /** And the rule is actually applied to the sweep: a flight past an overlapping target must not end on it. */
     @Test
     void aFlightPastAnOverlapCarriesOn() {
-        io.github.term4.polyp.mechanics.projectile.ProjectileConfig cfg =
-                io.github.term4.polyp.mechanics.projectile.ProjectileConfig.builder()
-                        .typeConfigs(io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig
-                                .builder(io.github.term4.polyp.mechanics.projectile.types.Arrow.KEY)
+        ProjectileConfig cfg =
+                ProjectileConfig.builder()
+                        .typeConfigs(ProjectileTypeConfig
+                                .builder(Arrow.KEY)
                                 .speed(0.6).gravity(0.0).boundingBox(0.25, 0.25, 0.25).entityHitGrow(0.3)
                                 .entityHitGrowRamp(false).build())
-                        .build().fromBase(io.github.term4.polyp.presets.vanilla18.Vanilla18.projectiles());
+                        .build().fromBase(Vanilla18.projectiles());
         LivingEntity shooter = zombie(new Pos(710.5, 65, 710.5, 0f, 0f));
         LivingEntity beside = null;
         try {
-            var snap = io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot
-                    .of(shooter, io.github.term4.polyp.mechanics.projectile.types.Arrow.INSTANCE).withConfig(cfg);
-            var shot = new io.github.term4.polyp.mechanics.projectile.ProjectileSystem(
-                    io.github.term4.polyp.Polyp.getInstance(), cfg).launch(snap);
+            var snap = ProjectileSnapshot
+                    .of(shooter, Arrow.INSTANCE).withConfig(cfg);
+            var shot = new ProjectileSystem(
+                    Polyp.getInstance(), cfg).launch(snap);
             org.junit.jupiter.api.Assertions.assertNotNull(shot);
             awaitSpawn(shot);
             for (int tick = 1; tick <= 4; tick++) shot.tick(tick * 50L);
@@ -104,7 +111,7 @@ class ProjectileContactTest extends HeadlessServerTest {
         }
     }
 
-    private static void run(boolean ramp, java.util.function.BiConsumer<ProjectileEntity, LivingEntity> body) {
+    private static void run(boolean ramp, BiConsumer<ProjectileEntity, LivingEntity> body) {
         LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
         target.setInstance(instance, new Pos(700.0, 64, 700.0)).join();
         ProjectileEntity shot = new ProjectileEntity(null, EntityType.SNOWBALL) {}; // geometry only: no type behavior involved

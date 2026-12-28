@@ -15,6 +15,8 @@ import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.PotionContents;
+import net.minestom.server.network.packet.server.play.WorldEventPacket;
+import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.potion.PotionType;
 import net.minestom.server.potion.TimedPotion;
@@ -131,8 +133,8 @@ class SplashPotionTest extends HeadlessServerTest {
         modernViewer.sent.clear();
         potion.onImpact(null);
 
-        var legacyEvent = legacyViewer.sent(net.minestom.server.network.packet.server.play.WorldEventPacket.class).getFirst();
-        var modernEvent = modernViewer.sent(net.minestom.server.network.packet.server.play.WorldEventPacket.class).getFirst();
+        var legacyEvent = legacyViewer.sent(WorldEventPacket.class).getFirst();
+        var modernEvent = modernViewer.sent(WorldEventPacket.class).getFirst();
         assertEquals(16386, legacyEvent.data(), "legacy viewer gets the raw 1.8 splash swiftness value");
         assertEquals(8171462, modernEvent.data(), "modern viewer gets the 1.8-palette speed color (vanilla18 sets legacyPotionColors)");
         legacyViewer.player.remove();
@@ -146,7 +148,7 @@ class SplashPotionTest extends HeadlessServerTest {
         LivingEntity target = zombie(at.add(1, 0, 0));
         // strong swiftness (amp 1, 1800t) first, then a plain splash (amp 0, scaled 3600t): must NOT downgrade
         VanillaPotions.addEffect(target,
-                new net.minestom.server.potion.Potion(PotionEffect.SPEED, (byte) 1, 1800));
+                new Potion(PotionEffect.SPEED, (byte) 1, 1800));
         SplashPotionEntity potion = potionAt(at, PotionType.SWIFTNESS);
         potion.onImpact(target);
         var kept = effect(target, PotionEffect.SPEED).orElseThrow().potion();
@@ -154,7 +156,7 @@ class SplashPotionTest extends HeadlessServerTest {
         assertEquals(1800, kept.duration());
         // same amplifier, longer duration: extends
         VanillaPotions.addEffect(target,
-                new net.minestom.server.potion.Potion(PotionEffect.SPEED, (byte) 1, 6000));
+                new Potion(PotionEffect.SPEED, (byte) 1, 6000));
         assertEquals(6000, effect(target, PotionEffect.SPEED).orElseThrow().potion().duration());
         target.remove();
         potion.remove();
@@ -185,7 +187,7 @@ class SplashPotionTest extends HeadlessServerTest {
         modernViewer.sent.clear();
         potion.onImpact(null);
 
-        var event = modernViewer.sent(net.minestom.server.network.packet.server.play.WorldEventPacket.class).getFirst();
+        var event = modernViewer.sent(WorldEventPacket.class).getFirst();
         assertEquals(2007, event.effectId(), "instant potion splash is 2007 in the 26.1 model");
         modernViewer.player.remove();
         potion.remove();

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.attribute.catalog.enchant;
 
+import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.ProtectionEnchant;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -66,7 +67,7 @@ class FireAspectTest extends HeadlessServerTest {
         assertEquals(0, victim.getFireTicks(), "the opener carries no fire");
         var outcome = services.damage().apply(MeleeDamage.INSTANCE.snapshot(
                 attacker, victim, false, fireAspectSword(2), services));
-        assertEquals(io.github.term4.polyp.mechanics.damage.DamageSystem.DamageOutcome.OVERDAMAGE, outcome,
+        assertEquals(DamageSystem.DamageOutcome.OVERDAMAGE, outcome,
                 "the stronger hit inside the window must land as overdamage");
         assertEquals(2 * 4 * 20, victim.getFireTicks(), "and it ignites like any landed hit");
     }

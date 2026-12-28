@@ -7,13 +7,14 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 
 /**
  * Which metadata entries are suppressed to the player they belong to (the self-echo "meta fix"): modern clients
  * predict state (sneak, sprint, pose, item use) locally, and the server echoing it back causes a one-tick stutter.
  * Viewers always get the full packet.
  *
- * @see io.github.term4.polyp.platform.player.PolypPlayer
+ * @see PolypPlayer
  */
 public final class SelfMetaFilter {
 

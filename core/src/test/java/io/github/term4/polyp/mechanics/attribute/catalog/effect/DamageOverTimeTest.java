@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.attribute.catalog.effect;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,7 @@ class DamageOverTimeTest extends HeadlessServerTest {
     @Test
     void armorDoesNotHelp() {
         LivingEntity e = zombie(new Pos(0, 64, 84));
-        e.getAttribute(net.minestom.server.entity.attribute.Attribute.ARMOR).setBaseValue(20);
+        e.getAttribute(Attribute.ARMOR).setBaseValue(20);
         e.setHealth(10f);
         tickWith(e, PotionEffect.WITHER);
         assertEquals(9f, e.getHealth(), 1e-4);

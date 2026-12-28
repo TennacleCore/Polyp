@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.shootables.Bow;
@@ -70,7 +71,7 @@ public final class Projectiles {
         return ProjectileTypeConfig.builder(Pearl.KEY)
                 .selfHit(ProjectileTypeConfig.HitResponse.PASS_THROUGH)
                 // 1.8 bills the arrival as plain fall damage and throws the rider off first; 26.1 does neither
-                .teleportDamageType(io.github.term4.polyp.mechanics.damage.types.fall.FallDamage.INSTANCE)
+                .teleportDamageType(FallDamage.INSTANCE)
                 .teleportDismounts(true)
                 // EntityEnderPearl.t_: a dead thrower kills it before its next move, and a respawn is a new
                 // player in 1.8, so any death since the throw does

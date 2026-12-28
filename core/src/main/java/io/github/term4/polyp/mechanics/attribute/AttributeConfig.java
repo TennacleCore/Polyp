@@ -13,6 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -97,7 +98,7 @@ public final class AttributeConfig extends Config<AttributeContext, AttributeCon
     private List<Source> mergedSources(AttributeConfig base) {
         if (sources.isEmpty()) return base.sources;
         if (base.sources.isEmpty()) return sources;
-        java.util.LinkedHashMap<net.kyori.adventure.key.Key, Source> merged = new java.util.LinkedHashMap<>();
+        LinkedHashMap<Key, Source> merged = new LinkedHashMap<>();
         for (Source s : base.sources) merged.put(s.key(), s);
         for (Source s : sources) merged.put(s.key(), s);
         return List.copyOf(merged.values());

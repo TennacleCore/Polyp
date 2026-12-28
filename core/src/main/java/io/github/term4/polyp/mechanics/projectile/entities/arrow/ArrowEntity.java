@@ -14,6 +14,7 @@ import io.github.term4.polyp.mechanics.projectile.entities.ManagedProjectile;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.util.tick.TickScaler;
+import net.kyori.adventure.key.Key;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Entity;
@@ -32,7 +33,9 @@ import net.minestom.server.potion.Potion;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -69,7 +72,7 @@ public class ArrowEntity extends ManagedProjectile {
     private ItemStack pickupItem = ItemStack.of(Material.ARROW);
     /** Bodies past the first it may go through; 0 = none. Cleared when it sticks. */
     private int pierceLevel;
-    private final java.util.Set<Integer> pierced = new java.util.HashSet<>();
+    private final Set<Integer> pierced = new HashSet<>();
 
     /** Whether a kept shot (Infinity, creative) still lands a collectable arrow. */
     public boolean infinityPickup() { return infinityPickup; }
@@ -167,14 +170,14 @@ public class ArrowEntity extends ManagedProjectile {
 
     public void setShakeTicks(int ticks) { this.shakeTicks = ticks; }
 
-    protected net.kyori.adventure.key.Key hitSound() { return Fx.ARROW_HIT; }
+    protected Key hitSound() { return Fx.ARROW_HIT; }
 
-    private net.kyori.adventure.key.Key groundSound = Fx.ARROW_HIT;
+    private Key groundSound = Fx.ARROW_HIT;
 
     /** A crossbow's arrows land with its own sound. */
-    public void setGroundSound(net.kyori.adventure.key.Key fx) { this.groundSound = fx; }
+    public void setGroundSound(Key fx) { this.groundSound = fx; }
 
-    protected net.kyori.adventure.key.Key groundSound() { return groundSound; }
+    protected Key groundSound() { return groundSound; }
 
     @Override
     protected void onImpact(@Nullable Entity hitEntity) {

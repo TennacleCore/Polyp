@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.blocking;
 
+import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.mechanics.blocking.BlockingConfigResolver.BlockingContext;
 import net.minestom.server.item.Material;
@@ -10,7 +11,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Immutable blocking config, assignable per scope via the {@link io.github.term4.polyp.MechanicsProfile}
+ * Immutable blocking config, assignable per scope via the {@link MechanicsProfile}
  * {@code blocking} member. A {@code Material} blocks iff it has an entry in {@link #materials} - that map is both "which
  * items block" and their per-item config; {@link #defaults} supplies shared knobs every entry inherits. An empty config
  * disables blocking.

@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.itemdamage;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.presets.mmc18.Explosion;
 import io.github.term4.polyp.presets.vanilla18.Items;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -56,7 +57,7 @@ class ItemDamageTest extends HeadlessServerTest {
     void pricedBlastsStackToTheCapturedCount() {
         ItemDamageSystem items = polyp.module(ItemDamageSystem.class);
         Instance inst = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.ITEM_DAMAGE, io.github.term4.polyp.presets.vanilla18.Items.damage()).build());
+                .set(MechanicsKeys.ITEM_DAMAGE, Items.damage()).build());
         ItemEntity item = drop(inst, Material.DIAMOND, new Pos(24.5, 66, 24.5));
         assertFalse(items.hurt(item, ItemDamageSystem.EXPLOSION, 2f), "survives the first fireball");
         assertFalse(items.hurt(item, ItemDamageSystem.EXPLOSION, 2f), "and the second");
@@ -131,8 +132,8 @@ class ItemDamageTest extends HeadlessServerTest {
     void explosionSystemDestroysGroundLoot() {
         ExplosionSystem explosions = explosions();
         Instance inst = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.ITEM_DAMAGE, io.github.term4.polyp.presets.vanilla18.Items.damage())
-                .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.mmc18.Explosion.config())
+                .set(MechanicsKeys.ITEM_DAMAGE, Items.damage())
+                .set(MechanicsKeys.EXPLOSION, Explosion.config())
                 .build());
         ItemEntity item = drop(inst, Material.DIAMOND, new Pos(50.5, 66, 50.5));
         // the explosion config resolves off the SOURCE's scope chain, so a sourceless blast would miss
@@ -162,11 +163,11 @@ class ItemDamageTest extends HeadlessServerTest {
         ExplosionSystem explosions = explosions();
         MechanicsProfile duels = MechanicsProfile.builder()
                 .set(MechanicsKeys.ITEM_DAMAGE, Items.damage())
-                .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.mmc18.Explosion.config())
+                .set(MechanicsKeys.EXPLOSION, Explosion.config())
                 .build();
         MechanicsProfile rush = MechanicsProfile.builder()
                 .set(MechanicsKeys.ITEM_DAMAGE, Items.damage())
-                .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.mmc18.Explosion.config()
+                .set(MechanicsKeys.EXPLOSION, Explosion.config()
                         .toBuilder().itemDamage(ctx -> 5.0).build())
                 .build();
 
@@ -231,7 +232,7 @@ class ItemDamageTest extends HeadlessServerTest {
         ExplosionSystem explosions = explosions();
         Instance inst = flatInstance(MechanicsProfile.builder()
                 .set(MechanicsKeys.ITEM_DAMAGE, Items.damage())
-                .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.mmc18.Explosion.config()
+                .set(MechanicsKeys.EXPLOSION, Explosion.config()
                         .toBuilder().clear("itemDamage").build())
                 .build());
         ItemEntity loot = drop(inst, Material.DIAMOND, new Pos(80.5, 66, 80.5));
@@ -253,8 +254,8 @@ class ItemDamageTest extends HeadlessServerTest {
     void sourcelessBlastStillUsesTheWorldsPreset() {
         ExplosionSystem explosions = explosions();
         Instance inst = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.ITEM_DAMAGE, io.github.term4.polyp.presets.vanilla18.Items.damage())
-                .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.mmc18.Explosion.config())
+                .set(MechanicsKeys.ITEM_DAMAGE, Items.damage())
+                .set(MechanicsKeys.EXPLOSION, Explosion.config())
                 .build());
         ItemEntity item = drop(inst, Material.DIAMOND, new Pos(60.5, 66, 60.5));
         try {
@@ -272,8 +273,8 @@ class ItemDamageTest extends HeadlessServerTest {
     void fireballScalePowerPricesTwoWithoutASourceEntity() {
         ExplosionSystem explosions = explosions();
         Instance inst = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.ITEM_DAMAGE, io.github.term4.polyp.presets.vanilla18.Items.damage())
-                .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.mmc18.Explosion.config())
+                .set(MechanicsKeys.ITEM_DAMAGE, Items.damage())
+                .set(MechanicsKeys.EXPLOSION, Explosion.config())
                 .build());
         ItemEntity item = drop(inst, Material.DIAMOND, new Pos(64.5, 66, 64.5));
         try {

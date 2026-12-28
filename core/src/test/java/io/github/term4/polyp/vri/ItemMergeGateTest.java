@@ -7,6 +7,7 @@ import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.ItemEntity;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.utils.time.TimeUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -27,8 +28,8 @@ class ItemMergeGateTest extends HeadlessServerTest {
         Pos pos = new Pos(14.5, 66, 14.5);
         var a = new DroppedItemEntity(ItemStack.of(Material.STONE, 4), DroppedItemEntity.Model.LEGACY);
         var b = new DroppedItemEntity(ItemStack.of(Material.STONE, 4), DroppedItemEntity.Model.LEGACY);
-        a.setPickupDelay(40, net.minestom.server.utils.time.TimeUnit.SERVER_TICK);
-        b.setPickupDelay(40, net.minestom.server.utils.time.TimeUnit.SERVER_TICK);
+        a.setPickupDelay(40, TimeUnit.SERVER_TICK);
+        b.setPickupDelay(40, TimeUnit.SERVER_TICK);
         a.setInstance(instance, pos).join();
         b.setInstance(instance, pos).join();
         try {

@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.projectile;
 
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Flame;
+import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
@@ -83,7 +84,7 @@ class FlameArrowTest extends HeadlessServerTest {
         victim.setHealth(20f);
         // open the invul window with a melee hit; the attacker stands BESIDE the lane or the arrow hits them first
         LivingEntity attacker = zombie(new Pos(162.0, 65, 165.5));
-        services.damage().apply(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.INSTANCE
+        services.damage().apply(MeleeDamage.INSTANCE
                 .snapshot(attacker, victim, false, ItemStack.of(Material.DIAMOND_SWORD), services));
         victim.setFireTicks(0); // isolate the arrow's ignite
 

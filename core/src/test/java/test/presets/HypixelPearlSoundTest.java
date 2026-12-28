@@ -1,6 +1,7 @@
 package test.presets;
 
 import io.github.term4.polyp.MechanicsKeys;
+import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.presets.hypixel.Hypixel;
@@ -9,6 +10,7 @@ import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.network.ConnectionState;
+import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.play.SoundEffectPacket;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,7 @@ class HypixelPearlSoundTest extends HeadlessServerTest {
     }
 
     /** Fires PEARL_TELEPORT under {@code profile} at {@code landing} and returns the far player's sound, if any. */
-    private static SoundEffectPacket farSound(io.github.term4.polyp.MechanicsProfile profile, Pos landing,
+    private static SoundEffectPacket farSound(MechanicsProfile profile, Pos landing,
                                               FakePlayer thrower, FakePlayer far) {
         polyp.profiles().setGlobal(profile);
         thrower.sent.clear();
@@ -37,7 +39,7 @@ class HypixelPearlSoundTest extends HeadlessServerTest {
         Fx.play(polyp.services(), Fx.PEARL_TELEPORT,
                 FxContext.at(MechanicsWorld.of(thrower.player), landing, thrower.player));
         // Hypixel's packets wait for the client to speak
-        far.player.addPacketToQueue(new net.minestom.server.network.packet.client.play.ClientPunchPacket());
+        far.player.addPacketToQueue(new ClientPunchPacket());
         return soundFor(far);
     }
 

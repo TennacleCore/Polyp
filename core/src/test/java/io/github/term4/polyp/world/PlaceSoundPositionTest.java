@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -92,7 +94,7 @@ class PlaceSoundPositionTest extends HeadlessServerTest {
     @Test
     void refusedPlacementsSoundTheirOwnKey() {
         AtomicReference<Point> placed = new AtomicReference<>();
-        java.util.List<Block> refused = new java.util.ArrayList<>();
+        List<Block> refused = new ArrayList<>();
         AtomicReference<Point> refusedAt = new AtomicReference<>();
         Polyp.getInstance().profiles().setGlobal(MechanicsProfile.builder()
                 .set(MechanicsKeys.FX, FxRegistry.empty()
@@ -108,7 +110,7 @@ class PlaceSoundPositionTest extends HeadlessServerTest {
                     BlockFace.TOP, new Pos(-6, 64, 10).asBlockVec(), new Pos(0.5, 1, 0.5), PlayerHand.MAIN));
             MinecraftServer.getSchedulerManager().processTickEnd();
             assertNull(placed.get(), "nothing landed, so no placement");
-            assertEquals(java.util.List.of(Block.RED_BED), refused, "the refusal names what was proposed");
+            assertEquals(List.of(Block.RED_BED), refused, "the refusal names what was proposed");
             assertEquals(-5.5, refusedAt.get().x(), 1e-9);
 
             var guarded = new PlayerBlockPlaceEvent(placer.player, instance, Block.STONE,
@@ -117,7 +119,7 @@ class PlaceSoundPositionTest extends HeadlessServerTest {
             guarded.setCancelled(true); // a guard that runs after the emitter's node
             MinecraftServer.getSchedulerManager().processTickEnd();
             assertNull(placed.get(), "a refused placement is no placement");
-            assertEquals(java.util.List.of(Block.RED_BED, Block.STONE), refused);
+            assertEquals(List.of(Block.RED_BED, Block.STONE), refused);
         } finally {
             placer.player.remove();
         }
@@ -127,7 +129,7 @@ class PlaceSoundPositionTest extends HeadlessServerTest {
     @Test
     void refusedDigsSoundTheirOwnKey() {
         AtomicReference<Point> broken = new AtomicReference<>();
-        java.util.List<Block> refused = new java.util.ArrayList<>();
+        List<Block> refused = new ArrayList<>();
         AtomicReference<Point> refusedAt = new AtomicReference<>();
         Polyp.getInstance().profiles().setGlobal(MechanicsProfile.builder()
                 .set(MechanicsKeys.FX, FxRegistry.empty()
@@ -144,7 +146,7 @@ class PlaceSoundPositionTest extends HeadlessServerTest {
             guarded.setCancelled(true); // a guard that runs after the emitter's node
             MinecraftServer.getSchedulerManager().processTickEnd();
             assertNull(broken.get(), "a refused dig is no break");
-            assertEquals(java.util.List.of(Block.STONE), refused, "the refusal names what was dug");
+            assertEquals(List.of(Block.STONE), refused, "the refusal names what was dug");
             assertEquals(-3.5, refusedAt.get().x(), 1e-9);
             assertEquals(40.5, refusedAt.get().y(), 1e-9);
         } finally {

@@ -35,7 +35,7 @@ public final class LegacyUseOnBlockFix {
             // a drawing 1.8 client never re-sends C08: a repeat press means ITS draw restarted and the release was
             // lost - restart, never span (vanilla's reference no-op would bank the lost gap). A recount spans, as in 1.8
             if (p.getItemUseHand() != null && !(p instanceof PolypPlayer op && op.inventorySync().useCut())) {
-                p.refreshActiveHand(false, p.getItemUseHand() == net.minestom.server.entity.PlayerHand.OFF, false);
+                p.refreshActiveHand(false, p.getItemUseHand() == PlayerHand.OFF, false);
                 p.clearItemUse();
             }
             // the 1.8 client follows a refused block click with its own use_item (a rod, a bow at a plain block);

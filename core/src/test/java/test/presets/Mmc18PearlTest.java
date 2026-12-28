@@ -6,6 +6,7 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
+import io.github.term4.polyp.mechanics.projectile.types.Fireball;
 import io.github.term4.polyp.mechanics.projectile.types.Pearl;
 import io.github.term4.polyp.presets.mmc18.Projectiles;
 import io.github.term4.polyp.testsupport.FakePlayer;
@@ -313,7 +314,7 @@ class Mmc18PearlTest extends HeadlessServerTest {
             awaitSpawn(pearl);
             for (int tick = 1; tick <= 3; tick++) pearl.tick(tick * 50L);
             ProjectileEntity fireball = system.launch(ProjectileSnapshot.of(shooter.player,
-                    io.github.term4.polyp.mechanics.projectile.types.Fireball.INSTANCE).withConfig(config));
+                    Fireball.INSTANCE).withConfig(config));
             assertNotNull(fireball);
             awaitSpawn(fireball);
             Pos fbAtCatch = null;

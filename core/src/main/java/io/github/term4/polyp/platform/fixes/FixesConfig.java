@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.fixes;
 
+import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.platform.fixes.visuals.VisualsConfig;
 import org.jetbrains.annotations.Nullable;
 
@@ -10,7 +11,7 @@ import java.util.Map;
 /**
  * Top-level config for the lib's client/protocol behavior <b>fixes</b> - both cross-version compatibility (the 1.8
  * arrow-visibility fix) and single-version client smoothing (the self-meta echo fix). Assigned per scope via the
- * {@link io.github.term4.polyp.MechanicsProfile} {@code fixes} member.
+ * {@link MechanicsProfile} {@code fixes} member.
  *
  * <p>The toggles are held by name, from {@link FixCatalog}, so the merge, the per-client scoping and the by-name
  * accessors have no per-toggle code at all: a new fix is a catalog entry, one accessor and one builder setter.

@@ -19,6 +19,9 @@ import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.util.tick.TickScalingConfig;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.network.ConnectionState;
+import net.minestom.server.network.packet.server.SendablePacket;
+import net.minestom.server.network.packet.server.play.EntityPositionSyncPacket;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -394,8 +397,8 @@ class FishingBobberTest extends HeadlessServerTest {
 
     private static long bobberTeleports(FakePlayer viewer, FishingBobberEntity bobber) {
         return viewer.sent.stream()
-                .map(sp -> net.minestom.server.network.packet.server.SendablePacket
-                        .extractServerPacket(net.minestom.server.network.ConnectionState.PLAY, sp))
+                .map(sp -> SendablePacket
+                        .extractServerPacket(ConnectionState.PLAY, sp))
                 .filter(pk -> pk instanceof EntityTeleportPacket tp && tp.entityId() == bobber.getEntityId())
                 .count();
     }
@@ -721,9 +724,9 @@ class FishingBobberTest extends HeadlessServerTest {
     }
     private static long countSyncs(FakePlayer viewer, int id) {
         return viewer.sent.stream()
-                .map(pk -> net.minestom.server.network.packet.server.SendablePacket
-                        .extractServerPacket(net.minestom.server.network.ConnectionState.PLAY, pk))
-                .filter(pk -> pk instanceof net.minestom.server.network.packet.server.play.EntityPositionSyncPacket sp
+                .map(pk -> SendablePacket
+                        .extractServerPacket(ConnectionState.PLAY, pk))
+                .filter(pk -> pk instanceof EntityPositionSyncPacket sp
                         && sp.entityId() == id)
                 .count();
     }

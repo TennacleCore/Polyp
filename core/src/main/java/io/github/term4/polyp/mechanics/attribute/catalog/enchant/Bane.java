@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.attribute.catalog.enchant;
 
 import io.github.term4.polyp.mechanics.attribute.Attribute;
 import io.github.term4.polyp.mechanics.attribute.AttributeConfigResolver.AttributeContext;
+import io.github.term4.polyp.mechanics.attribute.catalog.effect.Slowness;
 import io.github.term4.polyp.mechanics.attribute.source.ItemSource;
 import io.github.term4.polyp.mechanics.attribute.source.Source;
 import io.github.term4.polyp.mechanics.attribute.combat.CombatFacts;
@@ -20,7 +21,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Bane of Arthropods - {@code 2.5 × level} melee bonus vs arthropods (like {@link Smite}, gated on the combat
  * {@link CombatFacts#TARGET target}), plus {@code 20 + rand(10×level)} ticks of Slowness IV as an {@link OnHit} effect.
- * The slowness needs {@link io.github.term4.polyp.mechanics.attribute.catalog.effect.Slowness} registered to
+ * The slowness needs {@link Slowness} registered to
  * move the victim.
  */
 public final class Bane {

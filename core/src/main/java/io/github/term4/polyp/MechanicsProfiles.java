@@ -1,6 +1,8 @@
 package io.github.term4.polyp;
 
 import io.github.term4.polyp.world.MechanicsWorld;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
@@ -74,7 +76,7 @@ public final class MechanicsProfiles {
     }
     public @Nullable MechanicsProfile player(Player player) { return player.getTag(PROFILE); }
 
-    private final java.util.Map<ConfigKey<?>, Consumer<Object>> validators = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<ConfigKey<?>, Consumer<Object>> validators = new ConcurrentHashMap<>();
 
     /**
      * A system's own check on a value written into any scope. It runs on the WRITE, never on a resolve, so it

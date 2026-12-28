@@ -4,6 +4,7 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.entity.PrimedTnt;
 import io.github.term4.polyp.item.ItemKind;
+import io.github.term4.polyp.presets.hypixel.Tnt;
 import io.github.term4.polyp.presets.vanilla18.Explosion;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
@@ -42,7 +43,7 @@ class TntPlaceIgniteTest extends HeadlessServerTest {
     void anOptedInScopePrimesInsteadOfPlacing() {
         FakePlayer placer = FakePlayer.connect(instance, new Pos(60.5, 65, 20.5), "TntPlacer");
         polyp.profiles().setPlayer(placer.player, MechanicsProfile.builder()
-                .set(MechanicsKeys.TNT, io.github.term4.polyp.presets.hypixel.Tnt.config()).build());
+                .set(MechanicsKeys.TNT, Tnt.config()).build());
         try {
             var event = place(placer, new BlockVec(62, 65, 20));
             assertTrue(event.isCancelled(), "the block never exists");
@@ -57,14 +58,14 @@ class TntPlaceIgniteTest extends HeadlessServerTest {
         FakePlayer placer = FakePlayer.connect(instance, new Pos(80.5, 65, 20.5), "TntKind");
         polyp.profiles().setPlayer(placer.player, MechanicsProfile.builder()
                 .set(MechanicsKeys.TNT, io.github.term4.polyp.presets.vanilla18.Tnt.config().toBuilder()
-                        .kind(io.github.term4.polyp.presets.hypixel.Tnt.KIND, io.github.term4.polyp.presets.hypixel.Tnt.kind())
+                        .kind(Tnt.KIND, Tnt.kind())
                         .build())
                 .build());
         try {
             placer.player.setItemInMainHand(ItemStack.of(Material.TNT, 2));
             assertFalse(place(placer, new BlockVec(82, 65, 20)).isCancelled(), "a plain TNT is a block in a vanilla scope");
             placer.player.setItemInMainHand(ItemKind.stamp(ItemStack.of(Material.TNT, 2),
-                    io.github.term4.polyp.presets.hypixel.Tnt.KIND));
+                    Tnt.KIND));
             assertTrue(place(placer, new BlockVec(84, 65, 20)).isCancelled(), "the stamped one lights as Hypixel's");
         } finally {
             polyp.profiles().setPlayer(placer.player, null);

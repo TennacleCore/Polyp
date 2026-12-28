@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.damage;
 
+import io.github.term4.polyp.api.event.damage.DamageEvent;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.config.FieldValue;
@@ -49,7 +50,7 @@ public final class DamageConfig extends Config<DamageContext, DamageConfig> {
     public final Map<Key, DamageTypeConfig> typeConfigs;
 
     /**
-     * Pluggable transforms applied in order after the {@link io.github.term4.polyp.api.event.damage.DamageEvent}
+     * Pluggable transforms applied in order after the {@link DamageEvent}
      * fires; each self-gates and may adjust the amount.
      * TODO(stages): per-stage strategy plan like knockback - let users replace a built-in formula, not just append.
      */

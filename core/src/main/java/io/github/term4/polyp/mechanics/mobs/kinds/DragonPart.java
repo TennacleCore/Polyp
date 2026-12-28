@@ -4,6 +4,7 @@ import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
+import java.util.Random;
 
 /** 1.8 EntityDragonPart: a hit box the dragon carries, with the wire id the clients give it. */
 public final class DragonPart {
@@ -59,7 +60,7 @@ public final class DragonPart {
                     && at.z() + other.maxZ() > minZ && at.z() + other.minZ() < maxZ;
         }
 
-        public Vec random(java.util.Random random) {
+        public Vec random(Random random) {
             return new Vec(minX + (maxX - minX) * random.nextFloat(), minY + (maxY - minY) * random.nextFloat(),
                     minZ + (maxZ - minZ) * random.nextFloat());
         }

@@ -11,17 +11,25 @@ import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
+import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.ItemEntity;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventListener;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.item.ItemDropEvent;
 import net.minestom.server.event.item.PickupItemEvent;
 import net.minestom.server.event.player.PlayerBlockBreakEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
+import net.minestom.server.inventory.Inventory;
+import net.minestom.server.inventory.InventoryType;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.network.ConnectionState;
+import net.minestom.server.network.packet.server.SendablePacket;
+import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
+import net.minestom.server.network.packet.server.play.WorldEventPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -63,13 +71,13 @@ class VriFeaturesTest extends HeadlessServerTest {
     @Test
     void tossingOffKeepsIt() {
         try {
-            polyp.profiles().setPlayer(miner.player, io.github.term4.polyp.MechanicsProfile.builder()
-                    .set(io.github.term4.polyp.MechanicsKeys.VRI, VriConfig.builder().itemDrop(false).build()).build());
-            assertFalse(miner.player.dropItem(net.minestom.server.item.ItemStack.of(Material.STONE)), "stays in hand");
+            polyp.profiles().setPlayer(miner.player, MechanicsProfile.builder()
+                    .set(MechanicsKeys.VRI, VriConfig.builder().itemDrop(false).build()).build());
+            assertFalse(miner.player.dropItem(ItemStack.of(Material.STONE)), "stays in hand");
         } finally {
             polyp.profiles().setPlayer(miner.player, null);
         }
-        assertTrue(miner.player.dropItem(net.minestom.server.item.ItemStack.of(Material.STONE)));
+        assertTrue(miner.player.dropItem(ItemStack.of(Material.STONE)));
         tickEnd();
         dropOf(Material.STONE).remove();
     }
@@ -112,7 +120,7 @@ class VriFeaturesTest extends HeadlessServerTest {
             EventDispatcher.call(pickup);
             assertTrue(pickup.isCancelled(), "dead players collide with nothing (1.8 EntityPlayer.onUpdate)");
 
-            ghost.player.setGameMode(net.minestom.server.entity.GameMode.SPECTATOR);
+            ghost.player.setGameMode(GameMode.SPECTATOR);
             var spectate = new PickupItemEvent(ghost.player, item);
             EventDispatcher.call(spectate);
             assertTrue(spectate.isCancelled(), "spectators collide with nothing");
@@ -223,7 +231,7 @@ class VriFeaturesTest extends HeadlessServerTest {
 
     @Test
     void containerCloseDropsCursorNatively() {
-        var chest = new net.minestom.server.inventory.Inventory(net.minestom.server.inventory.InventoryType.CHEST_3_ROW, "Chest");
+        var chest = new Inventory(InventoryType.CHEST_3_ROW, "Chest");
         miner.player.openInventory(chest);
         miner.player.getInventory().setCursorItem(ItemStack.of(Material.IRON_INGOT, 4));
         miner.player.closeInventory();
@@ -236,7 +244,7 @@ class VriFeaturesTest extends HeadlessServerTest {
 
     @Test
     void guiCancelledCloseDropRestoresCursor() {
-        var listener = net.minestom.server.event.EventListener.of(ItemDropEvent.class, e -> {
+        var listener = EventListener.of(ItemDropEvent.class, e -> {
             if (e.getItemStack().material() == Material.EMERALD) e.setCancelled(true);
         });
         MinecraftServer.getGlobalEventHandler().addListener(listener);
@@ -263,11 +271,11 @@ class VriFeaturesTest extends HeadlessServerTest {
                 ItemSpawnEvent.Cause.BLOCK_DROP, miner.player);
         assertNotNull(drop);
         var spawn = miner.sent.subList(before, miner.sent.size()).stream()
-                .map(sp -> net.minestom.server.network.packet.server.SendablePacket
-                        .extractServerPacket(net.minestom.server.network.ConnectionState.PLAY, sp))
-                .filter(pk -> pk instanceof net.minestom.server.network.packet.server.play.SpawnEntityPacket se
+                .map(sp -> SendablePacket
+                        .extractServerPacket(ConnectionState.PLAY, sp))
+                .filter(pk -> pk instanceof SpawnEntityPacket se
                         && se.entityId() == drop.getEntityId())
-                .map(pk -> (net.minestom.server.network.packet.server.play.SpawnEntityPacket) pk)
+                .map(pk -> (SpawnEntityPacket) pk)
                 .findFirst().orElseThrow();
         assertEquals(1, spawn.data(), "vanilla 1.8 item spawn data (ViaRewind passthrough branch)");
         assertEquals(0.2, spawn.velocity().y(), 1e-9, "launch velocity rides the spawn packet");
@@ -284,10 +292,10 @@ class VriFeaturesTest extends HeadlessServerTest {
             watcher.sent.clear();
             miner.sent.clear();
             assertTrue(instance.breakBlock(miner.player, new BlockVec(3, 65, 3), BlockFace.TOP));
-            var received = watcher.sent(net.minestom.server.network.packet.server.play.WorldEventPacket.class);
+            var received = watcher.sent(WorldEventPacket.class);
             assertFalse(received.isEmpty(), "cross-chunk viewer gets the native 2001");
             assertEquals(2001, received.getFirst().effectId());
-            assertTrue(miner.sent(net.minestom.server.network.packet.server.play.WorldEventPacket.class).isEmpty(),
+            assertTrue(miner.sent(WorldEventPacket.class).isEmpty(),
                     "the breaker predicts its own");
         } finally {
             watcher.player.remove();
@@ -297,7 +305,7 @@ class VriFeaturesTest extends HeadlessServerTest {
     @Test
     void itemSpawnEventFiresAndCancels() {
         var seen = new AtomicReference<ItemSpawnEvent>();
-        var listener = net.minestom.server.event.EventListener.of(ItemSpawnEvent.class, e -> {
+        var listener = EventListener.of(ItemSpawnEvent.class, e -> {
             if (e.item().getItemStack().material() != Material.FEATHER) return;
             seen.set(e);
             e.setCancelled(true);

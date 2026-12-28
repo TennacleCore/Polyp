@@ -31,6 +31,7 @@ import net.minestom.server.network.player.GameProfile;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
@@ -66,7 +67,7 @@ class ProtocolModTest extends HeadlessServerTest {
         return bytes(buf -> {
             buf.write(NetworkBuffer.STRING, version);
             buf.write(NetworkBuffer.VAR_INT, ProtocolMod.PROTOCOL);
-            buf.write(NetworkBuffer.STRING.list(), java.util.Arrays.stream(offers).map(Capability::id).toList());
+            buf.write(NetworkBuffer.STRING.list(), Arrays.stream(offers).map(Capability::id).toList());
             buf.write(NetworkBuffer.VAR_INT, 1);
             buf.write(NetworkBuffer.STRING, "animatium");
             buf.write(NetworkBuffer.STRING, "4.5");
@@ -76,7 +77,7 @@ class ProtocolModTest extends HeadlessServerTest {
     private static byte[] ack(int seq, Capability... applied) {
         return bytes(buf -> {
             buf.write(NetworkBuffer.VAR_INT, seq);
-            buf.write(NetworkBuffer.STRING.list(), java.util.Arrays.stream(applied).map(Capability::id).toList());
+            buf.write(NetworkBuffer.STRING.list(), Arrays.stream(applied).map(Capability::id).toList());
         });
     }
 
@@ -230,7 +231,7 @@ class ProtocolModTest extends HeadlessServerTest {
     }
 
     private static byte[] refusal(byte[] message) {
-        byte[] out = java.util.Arrays.copyOf(message, message.length + 1);
+        byte[] out = Arrays.copyOf(message, message.length + 1);
         out[message.length] = 1;
         return out;
     }

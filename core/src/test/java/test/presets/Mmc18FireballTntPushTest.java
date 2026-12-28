@@ -3,6 +3,7 @@ package test.presets;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
+import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.BlockVec;
@@ -29,7 +30,7 @@ class Mmc18FireballTntPushTest extends HeadlessServerTest {
 
     @Test
     void fireballStyleBlastPushesTntPureRadialAtFullScale() {
-        ExplosionSystem explosions = new ExplosionSystem(polyp, Explosion.fireballFight().toBuilder().blockBreaking((io.github.term4.polyp.mechanics.explosion.BlockBreaking) null).build()); // push test on the shared instance: no terrain edits // the toBuilder-round-tripped config
+        ExplosionSystem explosions = new ExplosionSystem(polyp, Explosion.fireballFight().toBuilder().blockBreaking((BlockBreaking) null).build()); // push test on the shared instance: no terrain edits // the toBuilder-round-tripped config
         PrimedTnt victim = Tnt.spawn(explosions, instance, new BlockVec(8, 64, 8)); // mid-chunk: the -x sail must clear the x=0 unloaded-chunk wall
         victim.setVelocity(new Vec(0, 0.2, 0).mul(20));
         for (int i = 0; i < 25; i++) victim.tick(0);

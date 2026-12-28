@@ -43,6 +43,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -317,7 +318,7 @@ public final class ContainerSystem extends ScopedSystem<ContainersConfig> {
             case Click.Left(int slot) -> new Incoming(cursor, slot);
             case Click.Right(int slot) -> new Incoming(cursor, slot);
             // the window's own slots number first
-            case Click.Drag drag -> new Incoming(cursor, drag.slots().isEmpty() ? 0 : java.util.Collections.min(drag.slots()));
+            case Click.Drag drag -> new Incoming(cursor, drag.slots().isEmpty() ? 0 : Collections.min(drag.slots()));
             case Click.HotbarSwap(int hotbar, int slot) -> new Incoming(inv.getItemStack(hotbar), slot);
             case Click.OffhandSwap(int slot) -> new Incoming(p.getItemInOffHand(), slot);
             default -> null;

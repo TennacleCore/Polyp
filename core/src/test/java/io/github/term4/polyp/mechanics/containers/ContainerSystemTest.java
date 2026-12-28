@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.containers;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.api.event.container.ContainerInsertEvent;
+import io.github.term4.polyp.api.event.container.ContainerOpenEvent;
 import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.presets.vanilla18.Containers;
@@ -19,6 +20,7 @@ import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventListener;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.inventory.InventoryPreClickEvent;
 import net.minestom.server.event.player.PlayerBlockBreakEvent;
@@ -39,6 +41,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -222,7 +225,7 @@ class ContainerSystemTest extends HeadlessServerTest {
     void breakingScattersAndForgets() {
         BlockVec pos = new BlockVec(30, Y, Z);
         FakePlayer p = FakePlayer.connect(instance, new Pos(30.5, Y, Z + 2.5), "ChestBreaker");
-        List<Entity> spawned = new java.util.concurrent.CopyOnWriteArrayList<>();
+        List<Entity> spawned = new CopyOnWriteArrayList<>();
         EventNode<Event> count = EventNode.all("count-drops");
         count.addListener(ItemSpawnEvent.class, e -> spawned.add(e.item()));
         MinecraftServer.getGlobalEventHandler().addChild(count);
@@ -320,7 +323,7 @@ class ContainerSystemTest extends HeadlessServerTest {
     void anOpeningCanBeRefused() {
         BlockVec pos = new BlockVec(44, Y, Z);
         FakePlayer p = FakePlayer.connect(instance, new Pos(44.5, Y, Z + 2.5), "ChestRefused");
-        var refuse = net.minestom.server.event.EventListener.of(io.github.term4.polyp.api.event.container.ContainerOpenEvent.class,
+        var refuse = EventListener.of(ContainerOpenEvent.class,
                 e -> { if (e.getPlayer() == p.player) e.setCancelled(true); });
         MinecraftServer.getGlobalEventHandler().addListener(refuse);
         try {
@@ -338,7 +341,7 @@ class ContainerSystemTest extends HeadlessServerTest {
     void anItemCanBeRefused() {
         BlockVec pos = new BlockVec(70, Y, Z);
         FakePlayer p = FakePlayer.connect(instance, new Pos(70.5, Y, Z + 2.5), "ChestGuard");
-        var refuse = net.minestom.server.event.EventListener.of(ContainerInsertEvent.class, e -> {
+        var refuse = EventListener.of(ContainerInsertEvent.class, e -> {
             if (e.getPlayer() == p.player && e.item().material() == Material.SHEARS) e.setCancelled(true);
         });
         MinecraftServer.getGlobalEventHandler().addListener(refuse);

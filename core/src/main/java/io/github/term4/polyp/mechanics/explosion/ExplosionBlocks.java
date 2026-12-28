@@ -20,11 +20,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -43,7 +45,7 @@ final class ExplosionBlocks {
     private record Lattice(double[][] dirs, int[] heading, int headings) {}
 
     /** Per lattice edge (16 -> 1352 rays, 8 -> 296). */
-    private static final java.util.concurrent.ConcurrentHashMap<Integer, Lattice> LATTICES = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Lattice> LATTICES = new ConcurrentHashMap<>();
     /** Per-step intensity loss, independent of what the ray passes through. */
     private static final float STEP_DECAY = 0.22500001F;
     /** Furthest a ray travels per unit of launch intensity (pure decay, nothing in the way), in blocks. */
@@ -133,7 +135,7 @@ final class ExplosionBlocks {
         // rollPerHeading: the vertical fan of rays sharing a horizontal heading rolls once - a coherent rim wiggle
         // instead of per-ray salt-and-pepper (MineMen fireball)
         float[] headingRoll = table == null && cfg.rollPerHeading() ? new float[lat.headings()] : null;
-        if (headingRoll != null) java.util.Arrays.fill(headingRoll, Float.NaN);
+        if (headingRoll != null) Arrays.fill(headingRoll, Float.NaN);
         for (int i = 0; i < lat.dirs().length; i++) {
             double[] dir = lat.dirs()[i];
             double dx = dir[0], dy = dir[1], dz = dir[2];

@@ -1,5 +1,10 @@
 package io.github.term4.polyp.presets;
 
+import io.github.term4.polyp.MechanicsKeys;
+import io.github.term4.polyp.mechanics.attack.AttackConfig;
+import io.github.term4.polyp.mechanics.projectile.types.Pearl;
+import io.github.term4.polyp.platform.player.PacketDelay;
+import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +49,7 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
     }
 
     private static Boolean motYPerPacket(Preset preset) {
-        var rule = preset.profile().get(io.github.term4.polyp.MechanicsKeys.VELOCITY);
+        var rule = preset.profile().get(MechanicsKeys.VELOCITY);
         assertNotNull(rule, preset + " sets a velocity rule");
         var config = rule.reconstructionConfig();
         assertNotNull(config, preset + " reconstructs velocity");
@@ -54,15 +59,15 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
     /** The reach gate is the server's own, not a player's: each network sets how far past vanilla it accepts. */
     @Test
     void eachPresetKeepsItsOwnReachGate() {
-        assertEquals(io.github.term4.polyp.mechanics.attack.AttackConfig.VANILLA_REACH_PADDING, padding(Preset.VANILLA18));
-        assertEquals(io.github.term4.polyp.mechanics.attack.AttackConfig.VANILLA_REACH_PADDING, padding(Preset.HYPIXEL),
+        assertEquals(AttackConfig.VANILLA_REACH_PADDING, padding(Preset.VANILLA18));
+        assertEquals(AttackConfig.VANILLA_REACH_PADDING, padding(Preset.HYPIXEL),
                 "hypixel refuses what 1.8 refuses");
-        assertEquals(io.github.term4.polyp.mechanics.attack.AttackConfig.MINEMEN_REACH_PADDING, padding(Preset.MMC18));
-        assertEquals(io.github.term4.polyp.mechanics.attack.AttackConfig.SCRIMS_REACH_PADDING, padding(Preset.SCRIMS18));
+        assertEquals(AttackConfig.MINEMEN_REACH_PADDING, padding(Preset.MMC18));
+        assertEquals(AttackConfig.SCRIMS_REACH_PADDING, padding(Preset.SCRIMS18));
     }
 
     private static double padding(Preset preset) {
-        var attack = preset.profile().get(io.github.term4.polyp.MechanicsKeys.ATTACK);
+        var attack = preset.profile().get(MechanicsKeys.ATTACK);
         assertNotNull(attack, preset + " sets an attack config");
         Double value = attack.reachPadding.constantOrNull();
         assertNotNull(value, preset + " pins its padding");
@@ -84,7 +89,7 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
     }
 
     private static Boolean hidesSprintReset(Preset preset) {
-        var attack = preset.profile().get(io.github.term4.polyp.MechanicsKeys.ATTACK);
+        var attack = preset.profile().get(MechanicsKeys.ATTACK);
         if (attack == null) return Boolean.FALSE; // no attack config: the resolver's default, which is vanilla
         return attack.suppressSprintResetEcho.constantOrNull();
     }
@@ -98,15 +103,15 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
     }
 
     private static Boolean bucketAimSync(Preset preset) {
-        var fluids = preset.profile().get(io.github.term4.polyp.MechanicsKeys.FLUIDS);
+        var fluids = preset.profile().get(MechanicsKeys.FLUIDS);
         return fluids == null || fluids.bucketAimSync == null ? null : fluids.bucketAimSync.constantOrNull();
     }
 
     @Test
     void every18PearlDiesWithItsThrower() {
         for (Preset preset : new Preset[]{Preset.VANILLA18, Preset.HYPIXEL, Preset.HYPIXEL_BEDWARS, Preset.MMC18, Preset.SCRIMS18}) {
-            var pearl = preset.profile().get(io.github.term4.polyp.MechanicsKeys.PROJECTILES)
-                    .typeConfig(io.github.term4.polyp.mechanics.projectile.types.Pearl.KEY);
+            var pearl = preset.profile().get(MechanicsKeys.PROJECTILES)
+                    .typeConfig(Pearl.KEY);
             assertEquals(0, pearl.shooterDeathDespawnTicks.constantOrNull(), preset + "'s pearl");
         }
     }
@@ -114,7 +119,7 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
     @Test
     void onlyHypixelDelaysTheStream() {
         for (Preset preset : new Preset[]{Preset.HYPIXEL, Preset.HYPIXEL_BEDWARS}) {
-            assertEquals(io.github.term4.polyp.platform.player.PacketDelay.NAGLE, delays(preset), preset + " holds everything");
+            assertEquals(PacketDelay.NAGLE, delays(preset), preset + " holds everything");
         }
         for (Preset preset : new Preset[]{Preset.VANILLA18, Preset.MMC18, Preset.SCRIMS18}) {
             assertEquals(null, delays(preset), preset + " sends at once");
@@ -122,28 +127,28 @@ class PresetCompatTest extends HeadlessServerTest { // profile() boots Fx, which
         for (Preset preset : Preset.values()) assertEquals(null, holds(preset), preset + " holds no hit on its own");
     }
 
-    private static io.github.term4.polyp.platform.player.PacketDelay delays(Preset preset) {
-        var player = preset.profile().get(io.github.term4.polyp.MechanicsKeys.PLAYER);
+    private static PacketDelay delays(Preset preset) {
+        var player = preset.profile().get(MechanicsKeys.PLAYER);
         return player == null || player.packetDelay == null ? null : player.packetDelay.constantOrNull();
     }
 
-    private static io.github.term4.polyp.platform.player.PacketDelay holds(Preset preset) {
-        var hold = preset.profile().get(io.github.term4.polyp.MechanicsKeys.DAMAGE).hitHold;
+    private static PacketDelay holds(Preset preset) {
+        var hold = preset.profile().get(MechanicsKeys.DAMAGE).hitHold;
         return hold == null ? null : hold.constantOrNull();
     }
 
     @Test
     void theTrackerGatesHoldButOnMineMen() {
-        var legacy = io.github.term4.polyp.platform.player.PlayerConfig.PositionRelay.LEGACY;
+        var legacy = PlayerConfig.PositionRelay.LEGACY;
         assertEquals(legacy, relay(Preset.VANILLA18));
         for (Preset preset : new Preset[]{Preset.HYPIXEL, Preset.HYPIXEL_BEDWARS, Preset.SCRIMS18}) {
             assertEquals(legacy.withGroundSync(false), relay(preset), preset + "'s relay: jumps and landings relative");
         }
-        assertEquals(io.github.term4.polyp.platform.player.PlayerConfig.PositionRelay.EVERY_MOVE, relay(Preset.MMC18));
+        assertEquals(PlayerConfig.PositionRelay.EVERY_MOVE, relay(Preset.MMC18));
     }
 
-    private static io.github.term4.polyp.platform.player.PlayerConfig.PositionRelay relay(Preset preset) {
-        return preset.profile().get(io.github.term4.polyp.MechanicsKeys.PLAYER).positionRelay.constantOrNull();
+    private static PlayerConfig.PositionRelay relay(Preset preset) {
+        return preset.profile().get(MechanicsKeys.PLAYER).positionRelay.constantOrNull();
     }
 
     /** Every preset hands back a complete layer - callers set it, they never assemble one. */

@@ -8,6 +8,7 @@ import net.minestom.server.network.packet.server.ServerPacket;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -42,7 +43,7 @@ public record PacketDelay(@NotNull Rule rule, @NotNull KeySet packets, int timeo
         protected Key computeValue(Class<?> type) {
             String name = type.getSimpleName();
             if (name.endsWith("Packet")) name = name.substring(0, name.length() - "Packet".length());
-            return Key.key(name.replaceAll("(?<=[a-z0-9])(?=[A-Z])", "_").toLowerCase(java.util.Locale.ROOT));
+            return Key.key(name.replaceAll("(?<=[a-z0-9])(?=[A-Z])", "_").toLowerCase(Locale.ROOT));
         }
     };
 

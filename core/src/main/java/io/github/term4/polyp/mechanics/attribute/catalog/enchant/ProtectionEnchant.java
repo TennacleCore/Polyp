@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.attribute.catalog.enchant;
 
 import io.github.term4.polyp.mechanics.attribute.defense.ProtectionCategory;
+import io.github.term4.polyp.mechanics.attribute.defense.ProtectionConfig;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.Nullable;
 
@@ -9,7 +10,7 @@ import java.util.Set;
 /**
  * The five vanilla armor protection enchants - the EPF contributors. Each carries its key, the
  * {@link ProtectionCategory category} that gates it ({@code null} = general "all"), and the per-version per-piece term.
- * Definitions only; the aggregation lives in {@link io.github.term4.polyp.mechanics.attribute.defense.ProtectionConfig}.
+ * Definitions only; the aggregation lives in {@link ProtectionConfig}.
  */
 public enum ProtectionEnchant {
     PROTECTION(Key.key("minecraft:protection"), null, 0.75F, 1),

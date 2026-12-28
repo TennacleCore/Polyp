@@ -5,6 +5,7 @@ import io.github.term4.polyp.Services;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.item.Enchants;
+import io.github.term4.polyp.mechanics.attack.AttackSteps;
 import io.github.term4.polyp.mechanics.attribute.Attribute;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.mechanics.attribute.combat.CombatFacts;
@@ -151,7 +152,7 @@ final class Spears {
         KnockbackConfig fixed = Knockback.sweep(scoped);
         kb.apply(new KnockbackSnapshot(target, true, attacker, null, null,
                 result == DamageOutcome.FRESH_DAMAGE ? fixed : Knockback.secondPushOnly(fixed), 1));
-        double level = io.github.term4.polyp.mechanics.attack.AttackSteps.knockbackLevel(attacker, item);
+        double level = AttackSteps.knockbackLevel(attacker, item);
         if (level > 0) kb.apply(new KnockbackSnapshot(target, true, attacker, null, null, Knockback.secondPushOnly(scoped), level));
         MotionTracker.scaleHorizontalResidual(attacker, 0.6);
         attacker.setSprinting(false);

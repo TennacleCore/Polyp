@@ -274,7 +274,7 @@ class MobsTest extends HeadlessServerTest {
 
     @Test
     void aSwingBehindGlassNeedsSightOnlyModern() {
-        assertTrue(swingThroughPane(io.github.term4.polyp.presets.vanilla18.Mobs.config()), "1.8 swings through the pane");
+        assertTrue(swingThroughPane(Mobs.config()), "1.8 swings through the pane");
         assertFalse(swingThroughPane(io.github.term4.polyp.presets.vanilla.Mobs.config()), "26.1 wants an eye line");
     }
 

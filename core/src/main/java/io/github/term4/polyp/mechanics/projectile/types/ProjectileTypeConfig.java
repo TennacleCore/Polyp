@@ -8,11 +8,21 @@ import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ProjectileContext;
+import io.github.term4.polyp.mechanics.projectile.SpreadShape;
+import io.github.term4.polyp.mechanics.projectile.cloud.CloudConfig;
+import io.github.term4.polyp.mechanics.projectile.shootables.DrawPower;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.collision.BoundingBox;
+import net.minestom.server.coordinate.Vec;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.potion.CustomPotionEffect;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.function.DoubleUnaryOperator;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
 
 /**
  * Per-type projectile config, keyed by {@link #key()}: every value is a {@link FieldValue} resolved against a
@@ -104,9 +114,9 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     /** Wear on the launching item per projectile; {@code keepsLastPoint}: never breaks it, and refuses one about to (the trident). */
     public record LauncherWear(int amount, boolean keepsLastPoint) {}
 
-    public record Rocket(java.util.function.ToIntFunction<net.minestom.server.item.ItemStack> fuse, double radius,
-                         java.util.function.ToDoubleFunction<net.minestom.server.item.ItemStack> damage,
-                         java.util.function.DoubleUnaryOperator falloff, boolean lineOfSight) {}
+    public record Rocket(ToIntFunction<ItemStack> fuse, double radius,
+                         ToDoubleFunction<ItemStack> damage,
+                         DoubleUnaryOperator falloff, boolean lineOfSight) {}
 
     public record Deflect(double multiplier, double turn, double minJitter, double maxJitter) {
         /** Plain reverse + damp with no extra turn: {@code motion *= multiplier} (negative reverses). */
@@ -145,7 +155,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Double> launchPitchOffset;
     /** Scale of {@code spreadShape} on each axis of the normalized launch direction. */
     public final @Nullable FieldValue<ProjectileContext, Double> spread;
-    public final @Nullable FieldValue<ProjectileContext, io.github.term4.polyp.mechanics.projectile.SpreadShape> spreadShape;
+    public final @Nullable FieldValue<ProjectileContext, SpreadShape> spreadShape;
     /** Constant added to EVERY launch-direction axis pre-scale - the vanilla spread term with the gaussian pinned
      *  to {@code +1} (MineMen arrows: {@code 0.0075}, deterministic). {@code 0} = off. */
     public final @Nullable FieldValue<ProjectileContext, Double> spreadBias;
@@ -210,7 +220,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     /** Fall damage dealt to a player shooter when the ender pearl lands (vanilla {@code 5}); {@code 0} = none. Ender-pearl only. */
     public final @Nullable FieldValue<ProjectileContext, Double> teleportDamage;
     /** The damage type that cost is billed as: 1.8 bills fall, 26.1 its own {@code ender_pearl}. Default 26.1. */
-    public final @Nullable FieldValue<ProjectileContext, io.github.term4.polyp.mechanics.damage.types.DamageType> teleportDamageType;
+    public final @Nullable FieldValue<ProjectileContext, DamageType> teleportDamageType;
     /** Whether the teleport ejects a riding thrower first (1.8 {@code mountEntity(null)}); 26.1 does not. Default {@code false}. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> teleportDismounts;
     /** Pluggable {@link ProjectileBehavior} layered over the built-in effects (no subclassing); on fireball/pearl it
@@ -249,9 +259,9 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Boolean> removeOnBlockHit;
     /** Whether a damaging arrow adds the cosmetic stuck-in-body count (vanilla {@code true}); arrow-only. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> stuckInBody;
-    /** Bow draw curve for this type ({@link io.github.term4.polyp.mechanics.projectile.shootables.DrawPower});
+    /** Bow draw curve for this type ({@link DrawPower});
      *  default vanilla. Resolved per shot, so a scope can drop the charge-up without a different bow. */
-    public final @Nullable FieldValue<ProjectileContext, io.github.term4.polyp.mechanics.projectile.shootables.DrawPower> drawPower;
+    public final @Nullable FieldValue<ProjectileContext, DrawPower> drawPower;
     /** Whether a critical arrow rolls its bonus damage; {@code null} = follow the arrow (vanilla). Arrow-only,
      *  and deliberately independent of {@link #critParticles}: hypixel/scrims bridge drop the roll. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> critDamage;
@@ -270,13 +280,13 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     /** Pickup geometry (collectable projectiles only, e.g. arrows); default {@link PickupBox#VANILLA}. */
     public final @Nullable FieldValue<ProjectileContext, PickupBox> pickupBox;
     /** Effects a living body takes from a landed hit, besides the item's own (a spectral arrow's Glowing); unscaled. */
-    public final @Nullable FieldValue<ProjectileContext, java.util.List<net.minestom.server.potion.CustomPotionEffect>> hitEffects;
+    public final @Nullable FieldValue<ProjectileContext, List<CustomPotionEffect>> hitEffects;
     /** Per-axis motion scale after a landed hit when the projectile isn't removed (a trident's recoil). */
-    public final @Nullable FieldValue<ProjectileContext, net.minestom.server.coordinate.Vec> hitRecoil;
+    public final @Nullable FieldValue<ProjectileContext, Vec> hitRecoil;
     public final @Nullable FieldValue<ProjectileContext, Rocket> rocket;
     public final @Nullable FieldValue<ProjectileContext, LauncherWear> launcherWear;
     /** The cloud a lingering potion leaves. */
-    public final @Nullable FieldValue<ProjectileContext, io.github.term4.polyp.mechanics.projectile.cloud.CloudConfig> cloud;
+    public final @Nullable FieldValue<ProjectileContext, CloudConfig> cloud;
     /** Return to the shooter after a hit; {@code null} = stays (trident only). */
     public final @Nullable FieldValue<ProjectileContext, Homing> homing;
 

@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.projectile.entities;
 import io.github.term4.polyp.api.event.projectile.PearlTeleportEvent;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
+import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import io.github.term4.polyp.Services;
@@ -36,7 +37,7 @@ public class PearlEntity extends ManagedProjectile {
 
     /** Vanilla 5. */
     private final float teleportDamage;
-    private final io.github.term4.polyp.mechanics.damage.types.DamageType teleportDamageType;
+    private final DamageType teleportDamageType;
     private final boolean teleportDismounts;
     private boolean crossInstanceTeleport = false;
 

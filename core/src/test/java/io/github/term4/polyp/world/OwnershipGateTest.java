@@ -1,7 +1,10 @@
 package io.github.term4.polyp.world;
 
+import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
+import io.github.term4.polyp.presets.mmc18.Tnt;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.entity.DroppedItemEntity;
+import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.item.ItemStack;
@@ -42,9 +45,9 @@ class OwnershipGateTest extends HeadlessServerTest {
     /** PrimedTnt was the missing case: without a tick guard a foreign clock advances its fuse and detonates early. */
     @Test
     void staleDriverNeverAdvancesTntFuse() {
-        var tnt = io.github.term4.polyp.presets.mmc18.Tnt.spawn(
-                polyp.module(io.github.term4.polyp.mechanics.explosion.ExplosionSystem.class),
-                instance, new net.minestom.server.coordinate.BlockVec(4, 70, 4));
+        var tnt = Tnt.spawn(
+                polyp.module(ExplosionSystem.class),
+                instance, new BlockVec(4, 70, 4));
         try {
             MechanicsWorld.resolver(new MechanicsWorld.Resolver() {
                 @Override public MechanicsWorld resolve(Entity e) { return e.getTag(MechanicsWorld.ENTITY_TAG); }
@@ -67,9 +70,9 @@ class OwnershipGateTest extends HeadlessServerTest {
     @Test
     void selfDrivenEntitiesAreExternallyTickable() {
         assertTrue(new DroppedItemEntity(ItemStack.of(Material.STONE), DroppedItemEntity.Model.LEGACY) instanceof ExternallyTickable);
-        var tnt = io.github.term4.polyp.presets.mmc18.Tnt.spawn(
-                polyp.module(io.github.term4.polyp.mechanics.explosion.ExplosionSystem.class),
-                instance, new net.minestom.server.coordinate.BlockVec(6, 70, 6));
+        var tnt = Tnt.spawn(
+                polyp.module(ExplosionSystem.class),
+                instance, new BlockVec(6, 70, 6));
         try {
             assertTrue(tnt instanceof ExternallyTickable, "PrimedTnt is now covered");
         } finally {

@@ -12,6 +12,7 @@ import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamageConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import net.minestom.server.entity.Player;
 import net.minestom.server.network.packet.server.play.ExplosionPacket;
+import io.github.term4.polyp.presets.hypixel.Explosion;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -317,7 +318,7 @@ class HitHoldTest extends HeadlessServerTest {
     void theBlastGoesFirst() {
         Instance inst = flatInstance(MechanicsProfile.builder()
                 .set(MechanicsKeys.DAMAGE, DamageConfig.builder(Vanilla18.damage()).hitHold(PacketDelay.NEXT_PACKET).build())
-                .set(MechanicsKeys.EXPLOSION, io.github.term4.polyp.presets.hypixel.Explosion.config())
+                .set(MechanicsKeys.EXPLOSION, Explosion.config())
                 .build());
         FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "HvBlast");
         try {

@@ -14,6 +14,7 @@ import io.github.term4.polyp.Polyp;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.BlockVec;
 import io.github.term4.polyp.tracking.ClientFact;
+import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.tracking.ClientVersion;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.instance.block.Block;
@@ -343,10 +344,10 @@ public final class CompatState {
 
     /** Where the push of an explosion goes as floats; null for the vanilla packet. */
     public @Nullable String explosionPushChannel() { return pushChannel; }
-    /** 1.8 and older, as {@link io.github.term4.polyp.tracking.ClientInfoTracker#isLegacy} answers it. */
+    /** 1.8 and older, as {@link ClientInfoTracker#isLegacy} answers it. */
     public boolean legacyClient() { return legacyClient; }
 
-    /** As {@link io.github.term4.polyp.tracking.ClientInfoTracker#has} answers it. */
+    /** As {@link ClientInfoTracker#has} answers it. */
     public boolean does(@NotNull ClientFact fact) { return fact.holds(protocol, mods); }
 
     public void recordInterceptedPose(@NotNull EntityPose pose) { this.interceptedPose = pose; }

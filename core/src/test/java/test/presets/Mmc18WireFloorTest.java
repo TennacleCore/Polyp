@@ -3,6 +3,7 @@ package test.presets;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
@@ -83,7 +84,7 @@ class Mmc18WireFloorTest extends HeadlessServerTest {
 
     @Test
     void theFloorIsAuthoredOnceOnTheProfile() {
-        assertEquals(0.05, io.github.term4.polyp.config.FieldValue.resolve(Mmc18.profile().get(MechanicsKeys.VELOCITY).reconstructionConfig().wireFloorY, null), 1e-9);
+        assertEquals(0.05, FieldValue.resolve(Mmc18.profile().get(MechanicsKeys.VELOCITY).reconstructionConfig().wireFloorY, null), 1e-9);
         assertNull(Vanilla18.profile().get(MechanicsKeys.VELOCITY).reconstructionConfig().wireFloorY);
     }
 }

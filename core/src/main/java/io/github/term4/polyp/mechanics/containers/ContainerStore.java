@@ -9,6 +9,7 @@ import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,7 @@ final class ContainerStore {
         }
         ItemStack[] slots = holdings.computeIfAbsent(key, k -> new ItemStack[size]);
         if (slots.length < size) { // a restore may hand back fewer slots than the block declares
-            slots = java.util.Arrays.copyOf(slots, size);
+            slots = Arrays.copyOf(slots, size);
             holdings.put(key, slots);
         }
         slots[slot] = stack;

@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.projectile.entities;
 
 import java.util.List;
 
+import net.minestom.server.entity.Player;
 import net.minestom.server.potion.Potion;
 
 import net.minestom.server.potion.CustomPotionEffect;
@@ -102,7 +103,7 @@ public class ManagedProjectile extends ProjectileEntity {
             ProjectileTypeConfig.HitResponse blocked = result == DamageSystem.DamageOutcome.IMMUNE ? ir.immune() : ir.invulWindow();
             // an arrow that visibly bounces off a player desyncs a 1.8 shooter's client, which hides or bounces it
             // itself: passing through instead costs the bounce sound and the crit-trail marker off a teammate
-            if (blocked == ProjectileTypeConfig.HitResponse.DEFLECT && target instanceof net.minestom.server.entity.Player
+            if (blocked == ProjectileTypeConfig.HitResponse.DEFLECT && target instanceof Player
                     && !bouncesOffPlayers(hit)) {
                 blocked = ProjectileTypeConfig.HitResponse.PASS_THROUGH;
             }
@@ -145,8 +146,8 @@ public class ManagedProjectile extends ProjectileEntity {
 
     // a 1.8 shooter: the client hides/bounces an arrow off a player it can't damage, so the server never deflects
     private boolean arrowVisibility() {
-        var info = io.github.term4.polyp.Polyp.getInstance().clientInfo();
-        return info != null && shooter instanceof net.minestom.server.entity.Player p && info.isLegacy(p);
+        var info = Polyp.getInstance().clientInfo();
+        return info != null && shooter instanceof Player p && info.isLegacy(p);
     }
 
     private void bounce(ResolvedHit hit, @Nullable Entity hitEntity) {

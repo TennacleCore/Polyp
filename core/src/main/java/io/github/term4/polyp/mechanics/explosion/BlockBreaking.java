@@ -9,6 +9,7 @@ import net.minestom.server.item.Material;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -101,7 +102,7 @@ public final class BlockBreaking {
     }
 
     static @NotNull List<ItemStack> decayed(@NotNull List<ItemStack> vanilla, float power, @NotNull ThreadLocalRandom rnd) {
-        List<ItemStack> out = new java.util.ArrayList<>(vanilla.size());
+        List<ItemStack> out = new ArrayList<>(vanilla.size());
         for (ItemStack stack : vanilla) {
             int kept = survivors(stack.amount(), power, rnd);
             if (kept > 0) out.add(stack.withAmount(kept));

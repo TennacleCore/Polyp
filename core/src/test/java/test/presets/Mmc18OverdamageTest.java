@@ -1,5 +1,6 @@
 package test.presets;
 
+import io.github.term4.polyp.api.event.damage.DamageAppliedEvent;
 import io.github.term4.polyp.api.event.damage.FatalDamageEvent;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Sharpness;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
@@ -11,16 +12,21 @@ import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.attribute.Attribute;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.potion.Potion;
+import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.tag.Tag;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -32,10 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class Mmc18OverdamageTest extends HeadlessServerTest {
 
     private static final AtomicInteger fatal = new AtomicInteger();
-    private static final java.util.concurrent.atomic.AtomicReference<Float> dealt = new java.util.concurrent.atomic.AtomicReference<>(0f);
+    private static final AtomicReference<Float> dealt = new AtomicReference<>(0f);
     // a global listener that cancels fatal hits outlives this class on the shared server: scope it to our victims
     private static final Tag<Boolean> MINE = Tag.Transient("test:mmc18-overdamage-victim");
-    private static final EventNode<net.minestom.server.event.Event> node = EventNode.all("mmc18-overdamage");
+    private static final EventNode<Event> node = EventNode.all("mmc18-overdamage");
 
     @BeforeAll
     static void countFatal() {
@@ -44,7 +50,7 @@ class Mmc18OverdamageTest extends HeadlessServerTest {
             fatal.incrementAndGet();
             e.setCancelled(true);
         });
-        node.addListener(io.github.term4.polyp.api.event.damage.DamageAppliedEvent.class, e -> {
+        node.addListener(DamageAppliedEvent.class, e -> {
             if (Boolean.TRUE.equals(e.target().getTag(MINE))) dealt.set(e.dealt());
         });
         MinecraftServer.getGlobalEventHandler().addChild(node);
@@ -70,7 +76,7 @@ class Mmc18OverdamageTest extends HeadlessServerTest {
     }
 
     /** {@code between} runs on the attacker after the opening hit: a potion landing or wearing off inside the window. */
-    private static Object[] openThen(ItemStack second, boolean critical, java.util.function.Consumer<LivingEntity> between) {
+    private static Object[] openThen(ItemStack second, boolean critical, Consumer<LivingEntity> between) {
         Instance inst = flatInstance(Preset.MMC18.profile());
         LivingEntity attacker = mob(inst, 100.5);
         LivingEntity victim = mob(inst, 102.5);
@@ -108,8 +114,8 @@ class Mmc18OverdamageTest extends HeadlessServerTest {
     /** Strength landed inside the window: the crit lands exactly the strengthened swing's excess, never the roll's. */
     @Test
     void strengthGainedLandsItsShare() {
-        java.util.function.Consumer<LivingEntity> strength = a -> a.addEffect(new net.minestom.server.potion.Potion(
-                net.minestom.server.potion.PotionEffect.STRENGTH, 0, 200, (byte) 0));
+        Consumer<LivingEntity> strength = a -> a.addEffect(new Potion(
+                PotionEffect.STRENGTH, 0, 200, (byte) 0));
         Object[] plain = openThen(ItemStack.of(Material.WOODEN_SWORD), false, strength);
         Object[] crit = openThen(ItemStack.of(Material.WOODEN_SWORD), true, strength);
         assertEquals(DamageSystem.DamageOutcome.OVERDAMAGE, plain[0], "Strength alone exceeds the opening hit");
@@ -119,8 +125,8 @@ class Mmc18OverdamageTest extends HeadlessServerTest {
     /** Weakness landed inside the window: the crit alone would exceed the opening hit, un-critted it does not. */
     @Test
     void weakenedCritLandsNothing() {
-        Object[] crit = openThen(ItemStack.of(Material.WOODEN_SWORD), true, a -> a.addEffect(new net.minestom.server.potion.Potion(
-                net.minestom.server.potion.PotionEffect.WEAKNESS, 0, 200, (byte) 0)));
+        Object[] crit = openThen(ItemStack.of(Material.WOODEN_SWORD), true, a -> a.addEffect(new Potion(
+                PotionEffect.WEAKNESS, 0, 200, (byte) 0)));
         assertEquals(DamageSystem.DamageOutcome.BLOCKED, crit[0], "un-critted, the weakened swing is under the opening hit");
         assertEquals(0, crit[1]);
     }

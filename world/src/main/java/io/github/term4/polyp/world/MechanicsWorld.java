@@ -28,8 +28,14 @@ import net.kyori.adventure.sound.Sound;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -301,7 +307,7 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
     default boolean destroyed() { return false; }
 
     /** Worlds layered directly on this one. */
-    default @NotNull Collection<? extends MechanicsWorld> children() { return java.util.List.of(); }
+    default @NotNull Collection<? extends MechanicsWorld> children() { return List.of(); }
 
     /** The top of this world's layered family: itself when it has no parent. */
     default @NotNull MechanicsWorld root() {
@@ -311,7 +317,7 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
     }
 
     /** Every member, without materialising a collection - the send path's iteration. */
-    default void forEachMember(@NotNull java.util.function.Consumer<Player> action) {
+    default void forEachMember(@NotNull Consumer<Player> action) {
         for (Player p : players()) action.accept(p);
     }
 
@@ -320,7 +326,7 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
      * spectator watching a generator is not standing next to it. Indexed where the world can be (an instance
      * asks its entity tracker); the default walks the members with a distance check.
      */
-    default void forEachMemberWithin(@NotNull Point point, double range, @NotNull java.util.function.Consumer<Player> action) {
+    default void forEachMemberWithin(@NotNull Point point, double range, @NotNull Consumer<Player> action) {
         double rangeSq = range * range;
         for (Player p : players()) {
             if (p.getPosition().distanceSquared(point) <= rangeSq) action.accept(p);
@@ -328,7 +334,7 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
     }
 
     /** Every watcher, without materialising a collection. Implementations that snapshot in {@link #watchers()} override. */
-    default void forEachWatcher(@NotNull java.util.function.Consumer<Player> action) {
+    default void forEachWatcher(@NotNull Consumer<Player> action) {
         for (Player p : watchers()) action.accept(p);
     }
 
@@ -336,13 +342,13 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
      * Visits this world's whole layered family, root first then depth-first, without building the list
      * {@link #family()} does - the per-send walk. Identity-visited like family(): a malformed link neither loops nor repeats.
      */
-    default void forEachInFamily(@NotNull java.util.function.Consumer<MechanicsWorld> action) {
-        java.util.Set<MechanicsWorld> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    default void forEachInFamily(@NotNull Consumer<MechanicsWorld> action) {
+        Set<MechanicsWorld> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         visitTree(root(), action, seen);
     }
 
-    private static void visitTree(MechanicsWorld world, java.util.function.Consumer<MechanicsWorld> action,
-                                  java.util.Set<MechanicsWorld> seen) {
+    private static void visitTree(MechanicsWorld world, Consumer<MechanicsWorld> action,
+                                  Set<MechanicsWorld> seen) {
         if (!seen.add(world)) return;
         action.accept(world);
         for (MechanicsWorld child : world.children()) visitTree(child, action, seen);
@@ -351,10 +357,10 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
     /** This world plus every ancestor and descendant - the whole layered family, roots first. */
     default @NotNull Collection<MechanicsWorld> family() {
         MechanicsWorld root = root();
-        java.util.List<MechanicsWorld> out = new java.util.ArrayList<>();
+        List<MechanicsWorld> out = new ArrayList<>();
         // worlds are compared by IDENTITY here (TickContext.owns does too); the set also stops a malformed link looping
-        java.util.Set<MechanicsWorld> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        java.util.ArrayDeque<MechanicsWorld> queue = new java.util.ArrayDeque<>(java.util.List.of(root));
+        Set<MechanicsWorld> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        ArrayDeque<MechanicsWorld> queue = new ArrayDeque<>(List.of(root));
         while (!queue.isEmpty()) {
             MechanicsWorld world = queue.poll();
             if (!seen.add(world)) continue;

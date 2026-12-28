@@ -18,6 +18,7 @@ import io.github.term4.polyp.tracking.motion.MotionTracker;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -77,7 +78,7 @@ public final class AttackSteps {
     /** {@code getKnockback} before the sprint: the attacker's {@code attack_knockback} plus the weapon's Knockback level. */
     public static double knockbackLevel(@Nullable Entity attacker, @Nullable ItemStack item) {
         double attribute = attacker instanceof LivingEntity living
-                ? living.getAttributeValue(net.minestom.server.entity.attribute.Attribute.ATTACK_KNOCKBACK) : 0.0;
+                ? living.getAttributeValue(Attribute.ATTACK_KNOCKBACK) : 0.0;
         return attribute + Enchants.level(item, Knockback.KEY);
     }
 

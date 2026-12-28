@@ -21,6 +21,7 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.EnchantmentList;
 import net.minestom.server.item.enchant.Enchantment;
+import net.minestom.server.registry.RegistryKey;
 import org.junit.jupiter.api.Test;
 
 import java.util.Comparator;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CrossbowTest extends HeadlessServerTest {
 
-    private static ItemStack crossbow(Map<net.minestom.server.registry.RegistryKey<Enchantment>, Integer> enchants) {
+    private static ItemStack crossbow(Map<RegistryKey<Enchantment>, Integer> enchants) {
         return ItemStack.of(Material.CROSSBOW).with(DataComponents.ENCHANTMENTS, new EnchantmentList(enchants));
     }
 

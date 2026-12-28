@@ -17,6 +17,7 @@ import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.instance.InstanceContainer;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.component.DataComponents;
@@ -141,7 +142,7 @@ public abstract class HeadlessServerTest {
     /** A {@link #zombie} with a PLAYER's attack base (1.0, not the mob's 3.0): weapon numbers as a player lands them. */
     protected static LivingEntity wielder(Pos pos) {
         LivingEntity e = zombie(pos);
-        e.getAttribute(net.minestom.server.entity.attribute.Attribute.ATTACK_DAMAGE).setBaseValue(1.0);
+        e.getAttribute(Attribute.ATTACK_DAMAGE).setBaseValue(1.0);
         return e;
     }
 

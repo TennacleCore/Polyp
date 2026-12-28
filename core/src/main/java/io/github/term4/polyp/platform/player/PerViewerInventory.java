@@ -1,17 +1,19 @@
 package io.github.term4.polyp.platform.player;
 
+import net.minestom.server.Viewable;
 import net.minestom.server.entity.Player;
 import net.minestom.server.inventory.PlayerInventory;
 import java.util.List;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.network.packet.server.SendablePacket;
 import org.jetbrains.annotations.NotNull;
+import io.github.term4.polyp.platform.inventory.InventorySync;
 
 /**
  * The player's own inventory. Slot and cursor changes go to the owner's
- * {@link io.github.term4.polyp.platform.inventory.InventorySync}, which sends only what the client does not already
+ * {@link InventorySync}, which sends only what the client does not already
  * show. Anything still sent from here reaches {@link PolypPlayer#sendPacket} bare: the
- * {@link net.minestom.server.Viewable#sendPacketToViewers} default wraps it in a shared {@code CachedPacket} the
+ * {@link Viewable#sendPacketToViewers} default wraps it in a shared {@code CachedPacket} the
  * per-client item rewrite can't unwrap.
  */
 public final class PerViewerInventory extends PlayerInventory {

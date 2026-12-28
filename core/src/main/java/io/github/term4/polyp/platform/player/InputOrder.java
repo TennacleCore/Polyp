@@ -1,6 +1,7 @@
 package io.github.term4.polyp.platform.player;
 
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.config.FieldFns;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
@@ -58,8 +59,8 @@ public record InputOrder(@NotNull Drain drain, @Nullable ToIntFunction<ClientPac
     }
 
     public static void registerFactories() {
-        io.github.term4.polyp.config.FieldFns.register(InputOrder.class, "vanilla", "arrival order, top of the tick", args -> VANILLA);
-        io.github.term4.polyp.config.FieldFns.register(InputOrder.class, "minestom", "arrival order, in the player's update", args -> MINESTOM);
+        FieldFns.register(InputOrder.class, "vanilla", "arrival order, top of the tick", args -> VANILLA);
+        FieldFns.register(InputOrder.class, "minestom", "arrival order, in the player's update", args -> MINESTOM);
     }
 
     /** Called by {@code Polyp.init()} when installPlayerProvider is on. */

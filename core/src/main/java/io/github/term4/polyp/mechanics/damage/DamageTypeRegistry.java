@@ -10,16 +10,19 @@ import io.github.term4.polyp.mechanics.damage.types.breathing.DrowningDamage;
 import io.github.term4.polyp.mechanics.damage.types.breathing.SuffocationDamage;
 import io.github.term4.polyp.mechanics.damage.types.cactus.CactusDamage;
 import io.github.term4.polyp.mechanics.damage.types.explosion.ExplosionDamage;
+import io.github.term4.polyp.mechanics.damage.types.explosion.FireworksDamage;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.damage.types.generic.GenericDamage;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
 import io.github.term4.polyp.mechanics.damage.types.mob.MobDamage;
 import io.github.term4.polyp.mechanics.damage.types.projectile.FireballDamage;
 import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
+import io.github.term4.polyp.mechanics.damage.types.projectile.TridentDamage;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -88,8 +91,8 @@ public final class DamageTypeRegistry {
     }
 
     /** Every key whose producer is running. */
-    public java.util.List<Key> enabledKeys() {
-        return entries.entrySet().stream().filter(e -> e.getValue().enabled).map(java.util.Map.Entry::getKey).toList();
+    public List<Key> enabledKeys() {
+        return entries.entrySet().stream().filter(e -> e.getValue().enabled).map(Map.Entry::getKey).toList();
     }
 
     public boolean contains(Key key) {
@@ -107,8 +110,8 @@ public final class DamageTypeRegistry {
         register(GenericDamage.INSTANCE);
         register(ProjectileDamage.INSTANCE);
         register(FireballDamage.INSTANCE);
-        register(io.github.term4.polyp.mechanics.damage.types.projectile.TridentDamage.INSTANCE);
-        register(io.github.term4.polyp.mechanics.damage.types.explosion.FireworksDamage.INSTANCE);
+        register(TridentDamage.INSTANCE);
+        register(FireworksDamage.INSTANCE);
         register(FallDamage.INSTANCE);
         register(MobDamage.INSTANCE);
         register(InFireDamage.INSTANCE);

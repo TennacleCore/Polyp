@@ -2,6 +2,7 @@ package io.github.term4.polyp.tracking.motion;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.Services;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.util.tick.TickScaler;
 import net.minestom.server.collision.Aerodynamics;
@@ -35,7 +36,7 @@ public interface VelocityRule {
     VelocityRule DEFAULT = new Simulated(VelocityConfig.defaults());
 
     /** The entity's server-tracked motion (b/t) through its scope's rule. */
-    static Vec tracked(Entity entity, io.github.term4.polyp.Services services) {
+    static Vec tracked(Entity entity, Services services) {
         VelocityRule rule = services.profiles().resolve(entity, MechanicsKeys.VELOCITY);
         return (rule != null ? rule : DEFAULT).estimate(VelocityContext.of(entity, services.sprintTracker()));
     }

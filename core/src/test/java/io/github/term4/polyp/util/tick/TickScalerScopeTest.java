@@ -2,7 +2,12 @@ package io.github.term4.polyp.util.tick;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.config.PathEdits;
+import io.github.term4.polyp.mechanics.damage.DamageSystem;
+import io.github.term4.polyp.platform.player.PlayerConfig;
+import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.network.packet.server.play.SetTickStatePacket;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.coordinate.Pos;
@@ -92,7 +97,7 @@ class TickScalerScopeTest extends HeadlessServerTest {
     void simulatedPinsBothBaselines() {
         TickScalingConfig half = TickScalingConfig.simulated(SERVER_TPS / 2);
         assertEquals(SERVER_TPS / 2, half.clientTps());
-        assertEquals(SERVER_TPS / 2, half.referenceTps(io.github.term4.polyp.mechanics.damage.DamageSystem.KEY));
+        assertEquals(SERVER_TPS / 2, half.referenceTps(DamageSystem.KEY));
         // a 60-tick cooldown takes twice the server ticks at half rate
         assertEquals(120, TickScaler.scaleDuration(60, SERVER_TPS, SERVER_TPS / 2));
     }
@@ -111,7 +116,7 @@ class TickScalerScopeTest extends HeadlessServerTest {
     @Test
     void perKeyScopeSetKeepsTheScopesOtherMembers() {
         InstanceContainer world = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.PLAYER, io.github.term4.polyp.platform.player.PlayerConfig.builder().build())
+                .set(MechanicsKeys.PLAYER, PlayerConfig.builder().build())
                 .build());
         polyp.profiles().setInstance(world, MechanicsKeys.TICK_SCALING, TickScalingConfig.simulated(SERVER_TPS / 2));
 
@@ -155,7 +160,7 @@ class TickScalerScopeTest extends HeadlessServerTest {
                 .build());
         Entity e = spawned(stretchedDurationsOnly);
         assertEquals(4, TickScaler.clientTicks(e, 4), "prediction is untouched, so the resync cadence is too");
-        assertEquals(8, TickScaler.duration(e, 4, io.github.term4.polyp.mechanics.damage.DamageSystem.KEY),
+        assertEquals(8, TickScaler.duration(e, 4, DamageSystem.KEY),
                 "durations still stretch on their own baseline");
 
         // and under real dilation the cadence stretches with the client's slower integration
@@ -231,11 +236,11 @@ class TickScalerScopeTest extends HeadlessServerTest {
     /** A seat's tick scaling is a targeted MEMBER of the world profile: that player runs dilated, the world stays native. */
     @Test
     void aTargetedSeatRunsDilatedAlone() {
-        io.github.term4.polyp.testsupport.FakePlayer slow = io.github.term4.polyp.testsupport.FakePlayer.connect(instance, new Pos(0.5, 65, 0.5), "TickSlow");
-        io.github.term4.polyp.testsupport.FakePlayer plain = io.github.term4.polyp.testsupport.FakePlayer.connect(instance, new Pos(2.5, 65, 0.5), "TickPlain");
+        FakePlayer slow = FakePlayer.connect(instance, new Pos(0.5, 65, 0.5), "TickSlow");
+        FakePlayer plain = FakePlayer.connect(instance, new Pos(2.5, 65, 0.5), "TickPlain");
         try {
             MechanicsProfile.Builder b = MechanicsProfile.builder();
-            io.github.term4.polyp.config.PathEdits.apply(b, null, "tick-scaling/clientTps", String.valueOf(SERVER_TPS / 2),
+            PathEdits.apply(b, null, "tick-scaling/clientTps", String.valueOf(SERVER_TPS / 2),
                     p -> p == slow.player);
             InstanceContainer world = flatInstance(b.build());
             slow.player.setInstance(world, new Pos(0.5, 65, 0.5)).join();
@@ -247,9 +252,9 @@ class TickScalerScopeTest extends HeadlessServerTest {
             assertEquals(SERVER_TPS / 2, polyp.profiles().resolve(slow.player, MechanicsKeys.TICK_SCALING).clientTps());
             assertNull(polyp.profiles().resolve(plain.player, MechanicsKeys.TICK_SCALING));
             // the client of the dilated seat is told its rate; a native one hears nothing
-            assertFalse(slow.sent(net.minestom.server.network.packet.server.play.SetTickStatePacket.class).isEmpty(),
+            assertFalse(slow.sent(SetTickStatePacket.class).isEmpty(),
                     "the targeted client's own sim follows");
-            assertTrue(plain.sent(net.minestom.server.network.packet.server.play.SetTickStatePacket.class).isEmpty());
+            assertTrue(plain.sent(SetTickStatePacket.class).isEmpty());
         } finally {
             slow.player.remove();
             plain.player.remove();
@@ -259,7 +264,7 @@ class TickScalerScopeTest extends HeadlessServerTest {
     /** The later target wins, so a seat's entry filed after its team's is the one its player reads. */
     @Test
     void theLaterTargetWins() {
-        io.github.term4.polyp.testsupport.FakePlayer seat = io.github.term4.polyp.testsupport.FakePlayer.connect(instance, new Pos(0.5, 65, 0.5), "TickSeat");
+        FakePlayer seat = FakePlayer.connect(instance, new Pos(0.5, 65, 0.5), "TickSeat");
         try {
             MechanicsProfile profile = MechanicsProfile.builder()
                     .target(MechanicsKeys.TICK_SCALING, p -> true, TickScalingConfig.simulated(10))

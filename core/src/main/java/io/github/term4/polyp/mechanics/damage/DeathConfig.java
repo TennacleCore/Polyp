@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.damage;
 
+import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.mechanics.containers.Spill;
 import net.minestom.server.entity.Entity;
@@ -14,7 +15,7 @@ import java.util.function.Function;
 
 /**
  * Config for the death/respawn cleanup and what the inventory does at death. Assigned per scope via the
- * {@link io.github.term4.polyp.MechanicsProfile} {@code DEATH} member and resolved per-victim by
+ * {@link MechanicsProfile} {@code DEATH} member and resolved per-victim by
  * {@code DamageSystem} on the death path. An unset knob reads as its vanilla default (on / 20-tick animation / drop).
  */
 @GenerateBuilder

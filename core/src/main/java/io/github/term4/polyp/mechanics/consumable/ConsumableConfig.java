@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.consumable;
 
+import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.mechanics.consumable.ConsumableConfigResolver.ConsumableContext;
 import net.kyori.adventure.key.Key;
@@ -16,7 +17,7 @@ import java.util.function.Function;
 /**
  * Immutable consumable config: the {@link #types} identities, a generic {@link #defaults} base, and per-consumable
  * {@link ConsumableTypeConfig} overrides keyed by type key. Assigned per scope via the
- * {@link io.github.term4.polyp.MechanicsProfile} {@code consumables} member. Resolution layers per-type
+ * {@link MechanicsProfile} {@code consumables} member. Resolution layers per-type
  * override -&gt; {@link #defaults} -&gt; the registered type's {@code defaultConfig()} -&gt; hard fallbacks.
  */
 public final class ConsumableConfig extends Config<ConsumableContext, ConsumableConfig> {

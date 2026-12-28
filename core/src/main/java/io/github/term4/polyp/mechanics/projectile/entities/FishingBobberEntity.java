@@ -1,5 +1,7 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import io.github.term4.polyp.Services;
@@ -342,13 +344,13 @@ public class FishingBobberEntity extends ManagedProjectile {
             }
             if (waterDense && (waterSyncedAt == null || pos.distanceSquared(waterSyncedAt) > 1.0e-8)) {
                 waterSyncedAt = pos;
-                var clientInfo = io.github.term4.polyp.Polyp.getInstance().clientInfo();
+                var clientInfo = Polyp.getInstance().clientInfo();
                 var sync = new EntityPositionSyncPacket(getEntityId(), new PositionPath.Linear(pos), pos.yaw(), pos.pitch(), pos.yaw(), isOnGround());
                 for (Player viewer : getViewers()) {
                     if (hookWater && clientInfo != null && clientInfo.has(viewer, ClientFact.LEGACY_HOOK) == !modernOrder) {
                         continue; // their client predicts this physics
                     }
-                    if (viewer instanceof io.github.term4.polyp.platform.player.PolypPlayer op
+                    if (viewer instanceof PolypPlayer op
                             && !op.compat().hookPredictionEscort()) continue;
                     viewer.sendPacket(sync);
                     viewer.sendPacket(new EntityVelocityPacket(getEntityId(), wireVelocityFor(viewer))); // per-viewer: 1.8 gets the un-dilated step

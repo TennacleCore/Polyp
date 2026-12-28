@@ -1,5 +1,23 @@
 package io.github.term4.polyp.config;
 
+import io.github.term4.polyp.api.event.attack.AttackEvent;
+import io.github.term4.polyp.entity.DroppedItemEntity;
+import io.github.term4.polyp.fx.FxAudiences;
+import io.github.term4.polyp.fx.FxEffect;
+import io.github.term4.polyp.mechanics.containers.ContainerFill;
+import io.github.term4.polyp.mechanics.containers.ContainerKey;
+import io.github.term4.polyp.mechanics.explosion.DamageModel;
+import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
+import io.github.term4.polyp.mechanics.explosion.ExplosionExposure;
+import io.github.term4.polyp.mechanics.explosion.PushReduction;
+import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
+import io.github.term4.polyp.mechanics.projectile.shootables.DrawPower;
+import io.github.term4.polyp.platform.player.InputOrder;
+import io.github.term4.polyp.platform.player.PacketDelay;
+import io.github.term4.polyp.tracking.motion.GroundCheck;
+import io.github.term4.polyp.tracking.motion.VelocityRule;
+
+
 
 /**
  * The shipped behavior vocabularies, registered exactly once and BEFORE any {@link FieldFns} read - so a
@@ -19,28 +37,28 @@ public final class Vocabulary {
             if (installed || installing) return;
             installing = true;
             try {
-            io.github.term4.polyp.mechanics.explosion.DamageModel.registerFactories();
+            DamageModel.registerFactories();
             KeySet.registerFactories();
-            io.github.term4.polyp.mechanics.projectile.shootables.DrawPower.registerFactories();
-            io.github.term4.polyp.fx.FxAudiences.registerFactories();
-            io.github.term4.polyp.fx.FxEffect.registerFactories();
-            io.github.term4.polyp.mechanics.knockback.KnockbackConfig.DirectionMode.registerFactories();
-            io.github.term4.polyp.mechanics.knockback.KnockbackConfig.FrictionMode.registerFactories();
-            io.github.term4.polyp.mechanics.knockback.KnockbackConfig.Resistance.registerFactories();
-            io.github.term4.polyp.mechanics.explosion.ExplosionConfig.FireScope.registerFactories();
-            io.github.term4.polyp.mechanics.explosion.ExplosionExposure.Rays.registerFactories();
-            io.github.term4.polyp.mechanics.explosion.ExplosionExposure.Grid.registerFactories();
-            io.github.term4.polyp.mechanics.explosion.PushReduction.registerFactories();
-            io.github.term4.polyp.platform.player.InputOrder.registerFactories();
-            io.github.term4.polyp.platform.player.PacketDelay.registerFactories();
-            io.github.term4.polyp.tracking.motion.GroundCheck.registerFactories();
-            io.github.term4.polyp.api.event.attack.AttackEvent.CriticalRule.registerFactories();
-            io.github.term4.polyp.entity.DroppedItemEntity.Model.registerFactories();
-            io.github.term4.polyp.mechanics.containers.ContainerKey.registerFactories();
-            io.github.term4.polyp.mechanics.containers.ContainerFill.registerFactories();
-            FieldFns.register(io.github.term4.polyp.tracking.motion.VelocityRule.class, "simulated",
+            DrawPower.registerFactories();
+            FxAudiences.registerFactories();
+            FxEffect.registerFactories();
+            KnockbackConfig.DirectionMode.registerFactories();
+            KnockbackConfig.FrictionMode.registerFactories();
+            KnockbackConfig.Resistance.registerFactories();
+            ExplosionConfig.FireScope.registerFactories();
+            ExplosionExposure.Rays.registerFactories();
+            ExplosionExposure.Grid.registerFactories();
+            PushReduction.registerFactories();
+            InputOrder.registerFactories();
+            PacketDelay.registerFactories();
+            GroundCheck.registerFactories();
+            AttackEvent.CriticalRule.registerFactories();
+            DroppedItemEntity.Model.registerFactories();
+            ContainerKey.registerFactories();
+            ContainerFill.registerFactories();
+            FieldFns.register(VelocityRule.class, "simulated",
                     "the server-tracked arc with its default knobs; velocity/<knob> edits them",
-                    args -> io.github.term4.polyp.tracking.motion.VelocityRule.simulated());
+                    args -> VelocityRule.simulated());
                 installed = true;
             } finally {
                 installing = false; // a throw must not wedge every later ensure()

@@ -1,5 +1,7 @@
 package io.github.term4.polyp;
 
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.compatibility.SpectatorHud;
 import io.github.term4.polyp.platform.compatibility.SpectatorMode;
 import io.github.term4.polyp.mechanics.attack.FakeHits;
 import io.github.term4.polyp.platform.SharedTeam;
@@ -21,6 +23,7 @@ import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.platform.player.PlayerConfigApplier;
 import io.github.term4.polyp.platform.player.TickPing;
 import io.github.term4.polyp.platform.player.InputOrder;
+import io.github.term4.polyp.tracking.AttackStrengthTracker;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.tracking.ClientProfile;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
@@ -45,6 +48,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 
@@ -215,28 +219,28 @@ public final class Polyp {
 
         if (installSprintTracker) mountTracker(sprintTracker = new SprintTracker());
         if (installMotionTracker) mountTracker(motionTracker = new MotionTracker(profiles));
-        if (installAttackStrengthTracker) mountTracker(new io.github.term4.polyp.tracking.AttackStrengthTracker());
+        if (installAttackStrengthTracker) mountTracker(new AttackStrengthTracker());
         // the client-info hub also routes mod handshakes
         if (viaConnectionDetails || installPlayerProvider) mountTracker(clientInfo);
         if (installPlayerProvider) {
-            clientMods.demand(p -> p instanceof PolypPlayer op ? op.compat().wantedCapabilities() : java.util.Set.of());
-            clientMods.order(p -> p instanceof PolypPlayer op ? op.compat().modOrder() : java.util.Map.of());
-            clientMods.values(p -> p instanceof PolypPlayer op ? op.compat().modValues() : java.util.Map.of());
-            clientMods.choices(p -> p instanceof PolypPlayer op ? op.compat().modChoices() : java.util.Map.of());
+            clientMods.demand(p -> p instanceof PolypPlayer op ? op.compat().wantedCapabilities() : Set.of());
+            clientMods.order(p -> p instanceof PolypPlayer op ? op.compat().modOrder() : Map.of());
+            clientMods.values(p -> p instanceof PolypPlayer op ? op.compat().modValues() : Map.of());
+            clientMods.choices(p -> p instanceof PolypPlayer op ? op.compat().modChoices() : Map.of());
             clientMods.required((p, c) -> p instanceof PolypPlayer op && op.compat().requires(c));
             clientMods.debug(p -> p instanceof PolypPlayer op && op.compat().modDebug());
             clientMods.context(p -> p instanceof PolypPlayer op ? op.compat().modContext() : null);
-            clientMods.demand(p -> io.github.term4.polyp.platform.compatibility.SpectatorHud.wanted(p)
-                    ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.HUD_BARS_OFF) : java.util.Set.of());
+            clientMods.demand(p -> SpectatorHud.wanted(p)
+                    ? Set.of(Capability.HUD_BARS_OFF) : Set.of());
             clientMods.demand(p -> services().projectiles() != null && services().projectiles().legacyHook(p)
-                    ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.LEGACY_HOOK_PHYSICS) : java.util.Set.of());
+                    ? Set.of(Capability.LEGACY_HOOK_PHYSICS) : Set.of());
             clientMods.demand(p -> p instanceof PolypPlayer op && !op.inventorySync().armorSwap()
-                    ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.ARMOR_SWAP_OFF) : java.util.Set.of());
+                    ? Set.of(Capability.ARMOR_SWAP_OFF) : Set.of());
             clientMods.demand(p -> services().fluids() != null && p.getInstance() != null && !services().fluids().waterlogging(p)
-                    ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.WATERLOGGING_OFF) : java.util.Set.of());
+                    ? Set.of(Capability.WATERLOGGING_OFF) : Set.of());
             // custom BLOCK_PLACE handlers must reach the placer by ClientFact.SERVER_PLACE_SOUND too
             clientMods.demand(p -> installWorldSounds && WorldSounds.placeSounds(this, p)
-                    ? java.util.Set.of(io.github.term4.polyp.platform.clientmods.Capability.SERVER_PLACE_SOUND) : java.util.Set.of());
+                    ? Set.of(Capability.SERVER_PLACE_SOUND) : Set.of());
             clientModAdapters.forEach(clientMods::register);
             if (installViaBridge) ViaBridgeRpc.install(this);
             LegacyVelocityBridge.install(this); // mod shorts need no proxy; the 1.8 route checks the bridge

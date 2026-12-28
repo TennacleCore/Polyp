@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.damage.types.fall;
 
 import io.github.term4.polyp.api.event.damage.types.FallDistanceResetEvent;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.tick.TickContext;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Polyp;
@@ -213,7 +214,7 @@ public final class FallDamage extends DamageType {
     }
 
     /** Slime bounce negates fall damage unless the entity is sneaking - the damage half of the 1.8 {@code BlockSlime} bounce
-     *  ({@link io.github.term4.polyp.tracking.motion.MotionTracker} does the velocity half); the block is under the landing feet. */
+     *  ({@link MotionTracker} does the velocity half); the block is under the landing feet. */
     private static boolean bounceNegatesFall(LivingEntity living, Point pos) {
         if (living instanceof Player p && p.isSneaking()) return false;
         if (living.getInstance() == null) return false;

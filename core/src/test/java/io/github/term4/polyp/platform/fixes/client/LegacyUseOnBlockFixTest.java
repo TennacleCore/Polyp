@@ -12,10 +12,15 @@ import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventNode;
+import net.minestom.server.event.player.PlayerPacketEvent;
+import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.event.player.PlayerUseItemOnBlockEvent;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.listener.UseItemListener;
+import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 1.8's C08 at a block must fall back to USE the item (a bow draw aimed at the bridge floor); a modern
@@ -49,8 +55,8 @@ class LegacyUseOnBlockFixTest extends HeadlessServerTest {
         polyp.clientInfo().setConnectionDetails(p, "{\"version\": 47}");
         p.setItemInMainHand(ItemStack.of(Material.FISHING_ROD));
         int[] uses = {0};
-        var node = net.minestom.server.event.EventNode.all("count-uses");
-        node.addListener(net.minestom.server.event.player.PlayerUseItemEvent.class, e -> {
+        var node = EventNode.all("count-uses");
+        node.addListener(PlayerUseItemEvent.class, e -> {
             if (e.getPlayer() == p) uses[0]++;
         });
         MinecraftServer.getGlobalEventHandler().addChild(node);
@@ -58,9 +64,9 @@ class LegacyUseOnBlockFixTest extends HeadlessServerTest {
             EventDispatcher.call(new PlayerUseItemOnBlockEvent(p, PlayerHand.MAIN, p.getItemInMainHand(),
                     new Vec(8, 40, 8), Vec.ZERO, BlockFace.TOP));
             // the 1.8 client's own fallback, as the packet path delivers it
-            var packet = new net.minestom.server.network.packet.client.play.ClientUseItemPacket(PlayerHand.MAIN, 0, 0f, 0f);
-            EventDispatcher.call(new net.minestom.server.event.player.PlayerPacketEvent(p, packet));
-            net.minestom.server.listener.UseItemListener.useItemListener(packet, p);
+            var packet = new ClientUseItemPacket(PlayerHand.MAIN, 0, 0f, 0f);
+            EventDispatcher.call(new PlayerPacketEvent(p, packet));
+            UseItemListener.useItemListener(packet, p);
             MinecraftServer.getSchedulerManager().processTickEnd();
             assertEquals(1, uses[0], "one click, one use: the fallback is not synthesized on top of the client's");
         } finally {
@@ -78,7 +84,7 @@ class LegacyUseOnBlockFixTest extends HeadlessServerTest {
             useOnBlock(p);
             assertNotNull(p.getItemUseHand(), "the 1.8 fallback must start the bow draw");
             assertEquals(PlayerHand.MAIN, p.getItemUseHand());
-            for (int i = 0; i < 20; i++) p.tick(java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+            for (int i = 0; i < 20; i++) p.tick(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
             // a repeat C08 can only mean the client's draw RESTARTED (a drawing 1.8 client never re-sends):
             // the old span must never bank into the new draw
             useOnBlock(p);
@@ -101,7 +107,7 @@ class LegacyUseOnBlockFixTest extends HeadlessServerTest {
         try {
             useOnBlock(p);
             assertEquals(PlayerHand.MAIN, p.getItemUseHand());
-            for (int i = 0; i < 10; i++) p.tick(java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+            for (int i = 0; i < 10; i++) p.tick(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
             sync.broadcast();
             p.setItemInMainHand(ItemStack.of(Material.BREAD, 4));
             sync.broadcast();

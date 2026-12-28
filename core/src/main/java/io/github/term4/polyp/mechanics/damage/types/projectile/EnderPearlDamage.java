@@ -1,8 +1,10 @@
 package io.github.term4.polyp.mechanics.damage.types.projectile;
 
+import io.github.term4.polyp.mechanics.attribute.defense.ProtectionCategory;
 import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
 import net.kyori.adventure.key.Key;
+import java.util.Set;
 
 /**
  * The cost a pearl charges its thrower on arrival. 1.8 bills it as plain fall damage
@@ -21,7 +23,7 @@ public final class EnderPearlDamage extends DamageType {
 
     /** Vanilla bills it under the fall message and the Feather Falling category, as 1.8's fall source did. */
     @Override
-    public java.util.Set<io.github.term4.polyp.mechanics.attribute.defense.ProtectionCategory> protectionCategories() {
-        return java.util.Set.of(io.github.term4.polyp.mechanics.attribute.defense.ProtectionCategory.FALL);
+    public Set<ProtectionCategory> protectionCategories() {
+        return Set.of(ProtectionCategory.FALL);
     }
 }

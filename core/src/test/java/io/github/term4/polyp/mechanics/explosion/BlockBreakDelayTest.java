@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.explosion;
 
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.presets.mmc18.Explosion;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
@@ -25,7 +26,7 @@ class BlockBreakDelayTest extends HeadlessServerTest {
 
     @Test
     void minemenClearsATickLate() {
-        var mmc = io.github.term4.polyp.presets.mmc18.Explosion.config();
+        var mmc = Explosion.config();
         assertEquals(Block.OAK_PLANKS, padAfterBlast(mmc, false), "the pad still stands when the push goes out");
         assertEquals(Block.AIR, padAfterBlast(mmc, true), "and goes on the next tick");
     }

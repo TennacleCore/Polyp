@@ -7,6 +7,7 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.FireballEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.Fireball;
+import io.github.term4.polyp.presets.mmc18.Projectiles;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
@@ -35,7 +36,7 @@ class FireballSelfHitTest extends HeadlessServerTest {
     void ownFireballPassesThroughTheShooter() {
         record Preset(String name, ProjectileConfig config) {}
         var presets = new Preset[]{
-                new Preset("mmc18", io.github.term4.polyp.presets.mmc18.Projectiles.config()),
+                new Preset("mmc18", Projectiles.config()),
                 new Preset("hypixel", io.github.term4.polyp.presets.hypixel.Projectiles.config())};
         double x = 600.5;
         for (Preset preset : presets) {
@@ -64,7 +65,7 @@ class FireballSelfHitTest extends HeadlessServerTest {
         FakePlayer shooter = FakePlayer.connect(instance, from, "FbOwnerA");
         FakePlayer deflector = FakePlayer.connect(instance, new Pos(645.5, 100, 20.5, 180f, 0f), "FbOwnerB"); // faces -z
         try {
-            FireballEntity fb = (FireballEntity) launch(shooter, io.github.term4.polyp.presets.mmc18.Projectiles.config());
+            FireballEntity fb = (FireballEntity) launch(shooter, Projectiles.config());
             for (int tick = 1; tick <= 5; tick++) fb.tick(tick * 50L);
             assertFalse(fb.deflectBy(shooter.player), "the owner can never deflect its own fireball");
             assertTrue(fb.deflectBy(deflector.player), "someone else can");

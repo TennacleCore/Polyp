@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.blocking.catalog;
 
+import io.github.term4.polyp.mechanics.blocking.BlockingConfig;
 import io.github.term4.polyp.mechanics.blocking.BlockingSystem;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.item.ItemStack;
@@ -11,7 +12,7 @@ import java.util.List;
 /**
  * Helpers for blockable vanilla items + the sword material set. An item blocks only if it carries the
  * {@code blocks_attacks} component (stamped by {@link #withBlocking}) AND its material is configured blockable in the
- * scope {@link io.github.term4.polyp.mechanics.blocking.BlockingConfig} (see {@code Vanilla18.blocking()}).
+ * scope {@link BlockingConfig} (see {@code Vanilla18.blocking()}).
  */
 public final class VanillaBlocking {
 

@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import io.github.term4.polyp.fx.FxHandler;
+import io.github.term4.polyp.mechanics.explosion.DamageModel;
 
 /** The registry is global: a duplicate is an error, a removal is explicit, and reading it never finds it empty. */
 class FieldFnsTest {
@@ -29,7 +31,7 @@ class FieldFnsTest {
     @Test
     void vocabularyOnFirstTouch() {
         // no PathEdits access first: the bootstrap seam, not class-load luck, fills the registry
-        assertTrue(FieldFns.names(io.github.term4.polyp.mechanics.explosion.DamageModel.class).contains("curve"));
-        assertTrue(FieldFns.supports(io.github.term4.polyp.fx.FxHandler.class));
+        assertTrue(FieldFns.names(DamageModel.class).contains("curve"));
+        assertTrue(FieldFns.supports(FxHandler.class));
     }
 }

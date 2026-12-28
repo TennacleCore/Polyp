@@ -5,10 +5,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -137,7 +140,7 @@ public final class FieldFns {
         MutationEntry<T> entry = (MutationEntry<T>) named.get(call.name());
         if (entry == null) {
             throw new IllegalArgumentException("no " + type.getSimpleName() + " mutation named '" + call.name()
-                    + "' (known: " + new java.util.TreeSet<>(named.keySet()) + "): " + where);
+                    + "' (known: " + new TreeSet<>(named.keySet()) + "): " + where);
         }
         return entry.mutation().apply(inherited, new Args(entry.signature(), call.args(), where));
     }
@@ -199,12 +202,12 @@ public final class FieldFns {
         Map<String, Entry<?>> named = BY_TYPE.get(type);
         List<String> out = new ArrayList<>();
         if (named != null) {
-            named.values().stream().sorted(java.util.Comparator.comparing(Entry::name))
+            named.values().stream().sorted(Comparator.comparing(Entry::name))
                     .map(e -> e.signature() + " - " + e.doc()).forEach(out::add);
         }
         Map<String, MutationEntry<?>> mutations = MUTATIONS.get(type);
         if (mutations != null) {
-            mutations.values().stream().sorted(java.util.Comparator.comparing(MutationEntry::name))
+            mutations.values().stream().sorted(Comparator.comparing(MutationEntry::name))
                     .map(e -> e.signature() + " - " + e.doc() + " (edits the inherited value)").forEach(out::add);
         }
         FallbackEntry<?> fallback = FALLBACKS.get(type);
@@ -245,7 +248,7 @@ public final class FieldFns {
             Object built = fallback != null ? fallback.fallback().create(name, new Args(name + "(...)", raw, where)) : null;
             if (built != null) return (T) built;
             throw new IllegalArgumentException("no " + type.getSimpleName() + " named '" + name + "' (known: "
-                    + new java.util.TreeSet<>(named.keySet()) + "): " + where);
+                    + new TreeSet<>(named.keySet()) + "): " + where);
         }
         // a signature with no parens takes nothing: silently ignoring "curve(9)" hides a real mistake
         if (!entry.signature().contains("(") && !raw.isEmpty()) {
@@ -325,7 +328,7 @@ public final class FieldFns {
 
         public <E extends Enum<E>> @NotNull E enumOf(int i, @NotNull Class<E> type) {
             return parsed(i, v -> Enum.valueOf(type, v.toUpperCase(Locale.ROOT).replace('-', '_')),
-                    "one of " + java.util.Arrays.toString(type.getEnumConstants()));
+                    "one of " + Arrays.toString(type.getEnumConstants()));
         }
 
         /** A nested factory call as an argument: {@code to(at-listener(watchers), sound(...))}. */

@@ -12,6 +12,7 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.util.tick.TickContext;
 import io.github.term4.polyp.util.tick.TickPhase;
 import io.github.term4.polyp.util.tick.TickSystem;
+import net.kyori.adventure.key.Key;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
@@ -90,7 +91,7 @@ public final class Crossbow implements Shootable {
         if (now >= 1f && load(p, hand, crossbow, system)) playStage(system, p, Fx.CROSSBOW_LOADED, sounds.end());
     }
 
-    private static void playStage(ProjectileSystem system, Player p, net.kyori.adventure.key.Key fx, @Nullable SoundEvent sound) {
+    private static void playStage(ProjectileSystem system, Player p, Key fx, @Nullable SoundEvent sound) {
         if (sound != null) Fx.play(system.services(), fx, FxContext.of(p).withDetail(sound));
     }
 

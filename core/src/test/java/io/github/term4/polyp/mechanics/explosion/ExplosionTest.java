@@ -50,7 +50,7 @@ class ExplosionTest extends HeadlessServerTest {
         try {
             // zombies stand in for players; explosion push is Players-only by default, so opt them in as KB targets
             // block breaking off: this measures damage/KB, and the harness instance is shared with other suites
-            var config = Explosion.config().toBuilder().knockbackTargets(e -> true).blockBreaking((io.github.term4.polyp.mechanics.explosion.BlockBreaking) null).build();
+            var config = Explosion.config().toBuilder().knockbackTargets(e -> true).blockBreaking((BlockBreaking) null).build();
             new ExplosionSystem(polyp, config).explode(instance, center, 4.0f);
         } finally {
             MinecraftServer.getGlobalEventHandler().removeChild(node);

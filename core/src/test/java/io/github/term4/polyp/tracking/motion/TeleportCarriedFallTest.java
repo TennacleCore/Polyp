@@ -5,6 +5,7 @@ import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.presets.mmc18.Damage;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
@@ -82,7 +83,7 @@ class TeleportCarriedFallTest extends HeadlessServerTest {
         var inst = flatInstance(MechanicsProfile.builder()
                 .set(MechanicsKeys.VELOCITY, VelocityRule.simulated(
                         VelocityConfig.builder().motYOnMovePacket(true).build()))
-                .set(MechanicsKeys.DAMAGE, io.github.term4.polyp.presets.mmc18.Damage.config())
+                .set(MechanicsKeys.DAMAGE, Damage.config())
                 .build());
         Player p = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "PearlMot").player;
         move(p, 64.0, true);

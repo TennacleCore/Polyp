@@ -1,8 +1,17 @@
 package io.github.term4.polyp.config;
 
 import net.kyori.adventure.key.Key;
+import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.EntityType;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.entity.DroppedItemEntity;
+import io.github.term4.polyp.item.ItemStat;
+import io.github.term4.polyp.mechanics.blocking.BlockingConfig;
+import io.github.term4.polyp.mechanics.blocking.BlockingTypeConfigBuilderBase;
+import io.github.term4.polyp.mechanics.cooldown.CooldownConfig;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamageConfig;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
@@ -10,13 +19,23 @@ import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxHandler;
 import io.github.term4.polyp.fx.FxRegistry;
 import io.github.term4.polyp.mechanics.consumable.ConsumableBehavior;
+import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
+import io.github.term4.polyp.mechanics.durability.DurabilityConfig;
 import io.github.term4.polyp.mechanics.explosion.DamageModel;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
+import io.github.term4.polyp.mechanics.hunger.HungerConfig;
+import io.github.term4.polyp.platform.fixes.FixToggleConfig;
+import io.github.term4.polyp.platform.fixes.FixesConfig;
 import io.github.term4.polyp.presets.hypixel.Hypixel;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
+import io.github.term4.polyp.presets.vanilla18.Consumables;
+import io.github.term4.polyp.presets.vanilla18.Items;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
+import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.util.tick.TickScalingConfig;
+import io.github.term4.polyp.vri.VriConfig;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,17 +45,20 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Path writes layer over the inherited config - they can flip one knob and can never wipe base tuning.
  * Server-backed because the fx cases touch {@code Fx}'s keys and the sound registry; the path layer itself
  * needs no server.
  */
-class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest {
+class PathEditsTest extends HeadlessServerTest {
 
     /** A stand-in target: the shipped models never look at it. */
-    private static net.minestom.server.entity.Entity dummy() {
-        return new net.minestom.server.entity.Entity(net.minestom.server.entity.EntityType.ZOMBIE);
+    private static Entity dummy() {
+        return new Entity(EntityType.ZOMBIE);
     }
 
     private static MechanicsProfile base() {
@@ -151,14 +173,14 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
     /** Effects and audiences are independent, so every pairing works without being registered as a pairing. */
     @Test
     void everyAudienceComposesWithEveryEffect() {
-        for (String audience : java.util.List.of(
+        for (String audience : List.of(
                 // primitives
                 "members", "watchers", "block-viewers", "instance", "server", "viewers", "source", "both()",
                 // compositions - none of these is a registered case
                 "except(instance, watchers)", "both(members, viewers)", "both(members, viewers, source)", "only(instance, members)",
                 "tree(members)", "at-listener(tree(watchers))", "within(20, except(watchers, source))",
                 "at-listener(server)", "at-listener(watchers)", "predicted-for(viewers)", "predicted-for(block-viewers)")) {
-            for (String effect : java.util.List.of("sound(entity.player.teleport, player, 1, 1)",
+            for (String effect : List.of("sound(entity.player.teleport, player, 1, 1)",
                     "particle(crit, 8, 0.5, 0)", "animation(SWING_MAIN_ARM)")) {
                 String spec = "to(" + audience + ", " + effect + ")";
                 MechanicsProfile.Builder b = MechanicsProfile.builder();
@@ -187,8 +209,8 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
     @Test
     void hungerAndVriArePathAddressable() {
         MechanicsProfile base = MechanicsProfile.builder()
-                .set(MechanicsKeys.VRI, io.github.term4.polyp.vri.VriConfig.all())
-                .set(MechanicsKeys.HUNGER, io.github.term4.polyp.mechanics.hunger.HungerConfig.builder()
+                .set(MechanicsKeys.VRI, VriConfig.all())
+                .set(MechanicsKeys.HUNGER, HungerConfig.builder()
                         .enabled(true).naturalRegen(true).regenInterval(80).build())
                 .build();
 
@@ -216,15 +238,15 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
         PathEdits.apply(b, base(), "damage/enabledTypes", "only(minecraft:player_attack, minecraft:thrown)");
         var types = b.build().get(MechanicsKeys.DAMAGE).enabledTypes.constantOrNull();
         assertNotNull(types);
-        assertTrue(types.admits(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.KEY));
-        assertTrue(types.admits(io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage.KEY));
-        assertFalse(types.admits(net.kyori.adventure.key.Key.key("minecraft:fall")));
+        assertTrue(types.admits(MeleeDamage.KEY));
+        assertTrue(types.admits(ProjectileDamage.KEY));
+        assertFalse(types.admits(Key.key("minecraft:fall")));
 
         MechanicsProfile.Builder allBut = MechanicsProfile.builder();
         PathEdits.apply(allBut, base(), "damage/enabledTypes", "except(minecraft:fall)");
         var kept = allBut.build().get(MechanicsKeys.DAMAGE).enabledTypes.constantOrNull();
-        assertFalse(kept.admits(net.kyori.adventure.key.Key.key("minecraft:fall")));
-        assertTrue(kept.admits(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.KEY));
+        assertFalse(kept.admits(Key.key("minecraft:fall")));
+        assertTrue(kept.admits(MeleeDamage.KEY));
     }
 
     /** A mutation edits what the base admits instead of restating it - the shape every list-like knob can take. */
@@ -235,15 +257,15 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
         PathEdits.apply(b, base(), "damage/enabledTypes", "without(minecraft:fall)");
         var narrowed = b.build().get(MechanicsKeys.DAMAGE).enabledTypes.constantOrNull();
         assertNotNull(narrowed);
-        assertTrue(narrowed.admits(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.KEY), "the rest of the selection stands");
-        assertFalse(narrowed.admits(net.kyori.adventure.key.Key.key("minecraft:fall")));
-        assertFalse(narrowed.admits(io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage.KEY), "never selected, still not");
+        assertTrue(narrowed.admits(MeleeDamage.KEY), "the rest of the selection stands");
+        assertFalse(narrowed.admits(Key.key("minecraft:fall")));
+        assertFalse(narrowed.admits(ProjectileDamage.KEY), "never selected, still not");
 
         PathEdits.apply(b, base(), "damage/enabledTypes", "with(minecraft:thrown)");
         var widened = b.build().get(MechanicsKeys.DAMAGE).enabledTypes.constantOrNull();
-        assertTrue(widened.admits(io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage.KEY));
-        assertTrue(widened.admits(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.KEY));
-        assertFalse(widened.admits(net.kyori.adventure.key.Key.key("minecraft:fall")), "the earlier edit holds");
+        assertTrue(widened.admits(ProjectileDamage.KEY));
+        assertTrue(widened.admits(MeleeDamage.KEY));
+        assertFalse(widened.admits(Key.key("minecraft:fall")), "the earlier edit holds");
     }
 
     /** Over a base that says nothing the inherited set is everything, so a mutation reads like except()/only(). */
@@ -264,8 +286,8 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
         PathEdits.apply(b, MechanicsProfile.builder().build(), "damage/enabledTypes", "without(minecraft:fall)");
         var types = b.build().get(MechanicsKeys.DAMAGE).enabledTypes.constantOrNull();
         assertNotNull(types);
-        assertTrue(types.admits(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.KEY));
-        assertFalse(types.admits(net.kyori.adventure.key.Key.key("minecraft:fall")));
+        assertTrue(types.admits(MeleeDamage.KEY));
+        assertFalse(types.admits(Key.key("minecraft:fall")));
         // the vocabulary names the edit forms beside the factories, marked as edits
         assertTrue(FieldFns.vocabulary(KeySet.class).stream().anyMatch(line -> line.startsWith("without(key...)") && line.contains("inherited")));
         // a mutation is not a value on its own
@@ -283,12 +305,12 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
         try {
             MechanicsProfile.Builder b = MechanicsProfile.builder();
             PathEdits.apply(b, MechanicsProfile.builder()
-                            .set(MechanicsKeys.CONSUMABLES, io.github.term4.polyp.presets.vanilla18.Consumables.config())
+                            .set(MechanicsKeys.CONSUMABLES, Consumables.config())
                             .build(),
                     "consumables/minecraft:golden_apple/behavior", "test-apple");
 
             var apple = b.build().get(MechanicsKeys.CONSUMABLES)
-                    .typeConfig(net.kyori.adventure.key.Key.key("minecraft:golden_apple"));
+                    .typeConfig(Key.key("minecraft:golden_apple"));
             assertNotNull(apple);
             assertEquals(custom, apple.behavior.constantOrNull(), "the named behavior, not a rebuilt one");
             assertNotNull(apple.canConsume, "the preset's 1.8 edibility gate rides along");
@@ -313,15 +335,15 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
     @Test
     void everyRemainingMemberIsAddressable() {
         MechanicsProfile base = MechanicsProfile.builder()
-                .set(MechanicsKeys.DURABILITY, io.github.term4.polyp.mechanics.durability.DurabilityConfig.builder().enabled(true).build())
-                .set(MechanicsKeys.COOLDOWNS, io.github.term4.polyp.mechanics.cooldown.CooldownConfig.builder()
-                        .cooldown(net.minestom.server.item.Material.CHORUS_FRUIT, 20).build())
-                .set(MechanicsKeys.TICK_SCALING, io.github.term4.polyp.util.tick.TickScalingConfig.builder().clientTps(20).build())
-                .set(MechanicsKeys.ITEMS, io.github.term4.polyp.presets.vanilla18.Items.registry())
-                .set(MechanicsKeys.FIXES, io.github.term4.polyp.platform.fixes.FixesConfig.builder()
-                        .legacyConsume(io.github.term4.polyp.platform.fixes.FixToggleConfig.of(false)).build())
-                .set(MechanicsKeys.BLOCKING, io.github.term4.polyp.mechanics.blocking.BlockingConfig.builder()
-                        .materials(net.minestom.server.item.Material.IRON_SWORD).build())
+                .set(MechanicsKeys.DURABILITY, DurabilityConfig.builder().enabled(true).build())
+                .set(MechanicsKeys.COOLDOWNS, CooldownConfig.builder()
+                        .cooldown(Material.CHORUS_FRUIT, 20).build())
+                .set(MechanicsKeys.TICK_SCALING, TickScalingConfig.builder().clientTps(20).build())
+                .set(MechanicsKeys.ITEMS, Items.registry())
+                .set(MechanicsKeys.FIXES, FixesConfig.builder()
+                        .legacyConsume(FixToggleConfig.of(false)).build())
+                .set(MechanicsKeys.BLOCKING, BlockingConfig.builder()
+                        .materials(Material.IRON_SWORD).build())
                 .build();
         MechanicsProfile.Builder b = MechanicsProfile.builder();
         PathEdits.apply(b, base, "durability/enabled", "false");
@@ -332,7 +354,7 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
         PathEdits.apply(b, base, "visuals/legacyArrowVisibility/deflectParticles", "true");
         PathEdits.apply(b, base, "item-physics", "modern");
         PathEdits.apply(b, base, "velocity", "simulated");
-        String blockingKnob = io.github.term4.polyp.mechanics.blocking.BlockingTypeConfigBuilderBase.KNOBS.values().stream()
+        String blockingKnob = BlockingTypeConfigBuilderBase.KNOBS.values().stream()
                 .filter(k -> k.valueType() == Boolean.class).map(ConfigKnob::name).findFirst().orElseThrow();
         PathEdits.apply(b, base, "blocking/minecraft:iron_sword/" + blockingKnob, "true");
         PathEdits.apply(b, base, "blocking/" + blockingKnob, "false"); // the family's defaults entry
@@ -340,24 +362,24 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
 
         assertEquals(Boolean.FALSE, out.get(MechanicsKeys.DURABILITY).enabled.constantOrNull());
         var cooldowns = out.get(MechanicsKeys.COOLDOWNS);
-        assertEquals(15, cooldowns.ticks(net.minestom.server.item.Material.ENDER_PEARL));
-        assertEquals(20, cooldowns.ticks(net.minestom.server.item.Material.CHORUS_FRUIT), "the inherited entry survives");
+        assertEquals(15, cooldowns.ticks(Material.ENDER_PEARL));
+        assertEquals(20, cooldowns.ticks(Material.CHORUS_FRUIT), "the inherited entry survives");
         var scaling = out.get(MechanicsKeys.TICK_SCALING);
         assertEquals(40, scaling.referenceTps());
         assertEquals(20, scaling.clientTps(), "the other knob survives");
         var items = out.get(MechanicsKeys.ITEMS);
         // the path sets the item's modifier; a read adds a player's base
-        assertEquals(10.0, items.value(net.minestom.server.item.ItemStack.of(net.minestom.server.item.Material.IRON_SWORD), null,
-                io.github.term4.polyp.item.ItemStat.ATTACK_DAMAGE, -1));
-        assertTrue(items.value(net.minestom.server.item.ItemStack.of(net.minestom.server.item.Material.DIAMOND_SWORD), null,
-                io.github.term4.polyp.item.ItemStat.ATTACK_DAMAGE, -1) > 0, "the rest of the registry survives");
+        assertEquals(10.0, items.value(ItemStack.of(Material.IRON_SWORD), null,
+                ItemStat.ATTACK_DAMAGE, -1));
+        assertTrue(items.value(ItemStack.of(Material.DIAMOND_SWORD), null,
+                ItemStat.ATTACK_DAMAGE, -1) > 0, "the rest of the registry survives");
         var fixes = out.get(MechanicsKeys.FIXES);
         assertTrue(fixes.legacyConsume().enabled(null));
         assertTrue(fixes.visuals().legacyArrowVisibility().deflectParticles(null));
-        assertEquals(io.github.term4.polyp.entity.DroppedItemEntity.Model.MODERN, out.get(MechanicsKeys.ITEM_PHYSICS));
+        assertEquals(DroppedItemEntity.Model.MODERN, out.get(MechanicsKeys.ITEM_PHYSICS));
         assertNotNull(out.get(MechanicsKeys.VELOCITY).reconstructionConfig(), "a simulated rule, knobs addressable");
         var blocking = out.get(MechanicsKeys.BLOCKING);
-        assertNotNull(blocking.typeConfig(net.minestom.server.item.Material.IRON_SWORD));
+        assertNotNull(blocking.typeConfig(Material.IRON_SWORD));
         assertNotNull(blocking.defaults(), "blocking/<knob> edited the defaults entry");
     }
 
@@ -379,8 +401,8 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
                 .getMessage().contains("takes no arguments"));
     }
 
-    private static java.util.Map<String, PathEdits.Step> browse(MechanicsProfile profile, String path) {
-        java.util.Map<String, PathEdits.Step> byName = new java.util.LinkedHashMap<>();
+    private static Map<String, PathEdits.Step> browse(MechanicsProfile profile, String path) {
+        Map<String, PathEdits.Step> byName = new LinkedHashMap<>();
         for (PathEdits.Step step : PathEdits.browse(path, profile::get)) byName.put(step.name(), step);
         return byName;
     }
@@ -388,7 +410,7 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
     @Test
     void browsingWalksTheTree() {
         MechanicsProfile base = base();
-        assertTrue(browse(base, "").keySet().containsAll(java.util.List.of("attack", "projectiles", "velocity")));
+        assertTrue(browse(base, "").keySet().containsAll(List.of("attack", "projectiles", "velocity")));
         assertTrue(browse(base, "").get("projectiles").more());
 
         var member = browse(base, "projectiles");
@@ -398,7 +420,7 @@ class PathEditsTest extends io.github.term4.polyp.testsupport.HeadlessServerTest
 
         var entry = browse(base, "projectiles/minecraft:arrow");
         assertNotNull(entry.get("damage").value());
-        assertEquals(java.util.List.of("damage"), browse(base, "projectiles/minecraft:arrow/damage").keySet().stream().toList());
+        assertEquals(List.of("damage"), browse(base, "projectiles/minecraft:arrow/damage").keySet().stream().toList());
     }
 
     @Test

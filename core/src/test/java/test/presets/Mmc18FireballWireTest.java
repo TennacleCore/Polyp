@@ -7,6 +7,7 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.Fireball;
 import io.github.term4.polyp.mechanics.projectile.types.Pearl;
+import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.presets.mmc18.Projectiles;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -84,7 +85,7 @@ class Mmc18FireballWireTest extends HeadlessServerTest {
 
     // a shooter facing +z, its projectile spawning 0.05 short of a stone cell
     private static ProjectileEntity pointBlank(ProjectileSystem system, ProjectileConfig config,
-                                               io.github.term4.polyp.mechanics.projectile.types.ProjectileType type, int y) {
+                                               ProjectileType type, int y) {
         LivingEntity shooter = looseZombie();
         var snap = ProjectileSnapshot.of(shooter, type).withConfig(config);
         double forward = system.resolveFlight(snap).spawnOffsetForward();

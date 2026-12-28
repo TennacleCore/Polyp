@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 /**
  * <em>Who</em> perceives something that happens at a point in a world, and from where. A world-level concept
@@ -150,7 +151,7 @@ public interface Recipients {
     }
 
     /** {@code base} narrowed by an arbitrary test - the seam a caller uses without growing this vocabulary. */
-    static @NotNull Recipients filter(@NotNull java.util.function.Predicate<Player> keep, @NotNull Recipients base) {
+    static @NotNull Recipients filter(@NotNull Predicate<Player> keep, @NotNull Recipients base) {
         return (world, at, source, to) -> base.each(world, at, source, (p, point) -> {
             if (keep.test(p)) to.accept(p, point);
         });

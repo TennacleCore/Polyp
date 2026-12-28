@@ -2,6 +2,7 @@ package io.github.term4.polyp.mechanics.attack;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.api.event.damage.DamageAppliedEvent;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
@@ -298,7 +299,7 @@ class FakeHitsTest extends HeadlessServerTest {
     @Test
     void fakeCritSparkleIncludesTheAttacker() {
         Instance inst = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.ATTACK, Vanilla18.attack().toBuilder().criticalRule(io.github.term4.polyp.api.event.attack.AttackEvent.CriticalRule.always()).build())
+                .set(MechanicsKeys.ATTACK, Vanilla18.attack().toBuilder().criticalRule(AttackEvent.CriticalRule.always()).build())
                 .set(MechanicsKeys.FX, Fx.vanilla18())
                 .build());
         FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "CritFake");

@@ -9,6 +9,7 @@ import io.github.term4.polyp.item.ItemStat;
 import io.github.term4.polyp.mechanics.damage.DamageConfigResolver.DamageContext;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,7 +45,7 @@ public final class MeleeDamageConfig extends DamageTypeConfig {
         LivingEntity holder = ctx.snap().source() instanceof LivingEntity le ? le : null;
         if ((item == null || item.isAir()) && holder != null) item = holder.getItemInMainHand();
         ItemRegistry items = ctx.services() != null ? ctx.services().profiles().resolve(holder, MechanicsKeys.ITEMS) : null;
-        var base = holder != null ? holder.getAttribute(net.minestom.server.entity.attribute.Attribute.ATTACK_DAMAGE) : null;
+        var base = holder != null ? holder.getAttribute(Attribute.ATTACK_DAMAGE) : null;
         double fist = base != null ? base.getBaseValue() : FIST_DAMAGE;
         return items != null ? items.value(item, holder, ItemStat.ATTACK_DAMAGE, fist) : fist;
     }

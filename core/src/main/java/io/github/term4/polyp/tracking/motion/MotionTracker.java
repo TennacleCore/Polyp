@@ -301,7 +301,7 @@ public final class MotionTracker implements Tracker {
     /**
      * Vanilla jump takeoff motY. Both 1.8 ({@code bF()}) and 26 ({@code getJumpPower}) add Jump Boost as a separate
      * float term off the live effect, never an attribute, so it lives here like Levitation.
-     * {@code jumpBoostAmplifier} is {@link net.minestom.server.entity.Entity#getEffectLevel} ({@code -1} = no effect).
+     * {@code jumpBoostAmplifier} is {@link Entity#getEffectLevel} ({@code -1} = no effect).
      */
     static double jumpSeed(double base, int jumpBoostAmplifier) {
         if (jumpBoostAmplifier < 0) return base;

@@ -11,7 +11,9 @@ import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.util.tick.TickScalingConfig;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.network.packet.server.play.EntityTeleportPacket;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -74,11 +76,11 @@ class PerViewerVelocityTest extends HeadlessServerTest {
     }
 
     private static int teleports(FakePlayer fp, ProjectileEntity e) {
-        return fp.sent(net.minestom.server.network.packet.server.play.EntityTeleportPacket.class).stream()
+        return fp.sent(EntityTeleportPacket.class).stream()
                 .filter(p -> p.entityId() == e.getEntityId()).mapToInt(p -> 1).sum();
     }
 
-    private static double hMag(net.minestom.server.coordinate.Vec v) {
+    private static double hMag(Vec v) {
         return Math.hypot(v.x(), v.z());
     }
 

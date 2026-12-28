@@ -34,6 +34,7 @@ import net.minestom.server.event.EventNode;
 import net.minestom.server.event.ListenerHandle;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 
 /**
@@ -105,7 +106,7 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
         }
     }
 
-    private static final java.util.concurrent.atomic.AtomicBoolean KINETIC_HOOK = new java.util.concurrent.atomic.AtomicBoolean();
+    private static final AtomicBoolean KINETIC_HOOK = new AtomicBoolean();
 
     /** The attacker's ruleset when its scope turns {@code weaponUses} on. */
     private AttackEvent.@Nullable AttackRule spearRule(Player player) {

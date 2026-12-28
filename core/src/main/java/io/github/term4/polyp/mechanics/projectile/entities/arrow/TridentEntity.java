@@ -24,6 +24,7 @@ import net.minestom.server.entity.metadata.projectile.AbstractArrowMeta;
 import net.minestom.server.entity.metadata.projectile.ThrownTridentMeta;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.component.EnchantmentList;
+import net.minestom.server.property.ServerProperties;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +35,7 @@ public class TridentEntity extends ArrowEntity {
 
     // ThrownTrident.tick: grounded this long counts as struck, so a stuck trident starts home
     private static final int GROUNDED_STRIKE = 4;
-    private static final double TPS = net.minestom.server.property.ServerProperties.SERVER_TICKS_PER_SECOND.get();
+    private static final double TPS = ServerProperties.SERVER_TICKS_PER_SECOND.get();
 
     private final ProjectileTypeConfig.@Nullable Homing homing;
     private final Vec recoil;

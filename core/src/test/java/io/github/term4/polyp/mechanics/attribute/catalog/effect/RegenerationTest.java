@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.attribute.catalog.effect;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ class RegenerationTest extends HeadlessServerTest {
         Regeneration.INSTANCE.behavior().onTick(e, 1);
         assertEquals(6f, e.getHealth(), 1e-4);
 
-        float max = (float) e.getAttributeValue(net.minestom.server.entity.attribute.Attribute.MAX_HEALTH);
+        float max = (float) e.getAttributeValue(Attribute.MAX_HEALTH);
         e.setHealth(max);
         Regeneration.INSTANCE.behavior().onTick(e, 1);
         assertEquals(max, e.getHealth(), 1e-4);

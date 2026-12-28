@@ -18,9 +18,11 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.entity.metadata.other.ArmorStandMeta;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.sound.SoundEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -91,7 +93,7 @@ public final class MaceSmash {
             if (!WorldPolicy.canAffect(attacker, nearby)) continue;
             Vec direction = Vec.fromPoint(nearby.getPosition().sub(victim.getPosition()));
             double power = (RADIUS - direction.length()) * POWER * (fall > HEAVY_FALL ? 2 : 1)
-                    * (1.0 - living.getAttributeValue(net.minestom.server.entity.attribute.Attribute.KNOCKBACK_RESISTANCE));
+                    * (1.0 - living.getAttributeValue(Attribute.KNOCKBACK_RESISTANCE));
             if (power <= 0.0) continue;
             Vec flat = direction.normalize().mul(power);
             // Entity.push adds, and y is the flat 0.7 whatever the power
@@ -115,6 +117,6 @@ public final class MaceSmash {
     }
 
     private static Vec perSecond(Vec perTick) {
-        return perTick.mul(net.minestom.server.property.ServerProperties.SERVER_TICKS_PER_SECOND.get());
+        return perTick.mul(ServerProperties.SERVER_TICKS_PER_SECOND.get());
     }
 }

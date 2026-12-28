@@ -1,6 +1,8 @@
 package io.github.term4.polyp.mechanics.knockback;
 
 import io.github.term4.polyp.codegen.GenerateBuilder;
+import io.github.term4.polyp.config.FieldFns;
+import io.github.term4.polyp.tracking.motion.LegacyVelocity;
 import io.github.term4.polyp.util.Directions;
 import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.config.FieldValue;
@@ -83,9 +85,9 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         };
 
         static void registerFactories() {
-            io.github.term4.polyp.config.FieldFns.register(DirectionMode.class, "scalar",
+            FieldFns.register(DirectionMode.class, "scalar",
                     "blend the unit directions, keep the configured strength", args -> SCALAR);
-            io.github.term4.polyp.config.FieldFns.register(DirectionMode.class, "vector-addition",
+            FieldFns.register(DirectionMode.class, "vector-addition",
                     "weighted vector sum; its length is the strength (vanilla 1.8)", args -> VECTOR_ADDITION);
         }
     }
@@ -103,8 +105,8 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         FrictionMode FACTOR = value -> value;
 
         static void registerFactories() {
-            io.github.term4.polyp.config.FieldFns.register(FrictionMode.class, "divisor", "mot / value (vanilla)", args -> DIVISOR);
-            io.github.term4.polyp.config.FieldFns.register(FrictionMode.class, "factor", "mot * value", args -> FACTOR);
+            FieldFns.register(FrictionMode.class, "divisor", "mot / value (vanilla)", args -> DIVISOR);
+            FieldFns.register(FrictionMode.class, "factor", "mot * value", args -> FACTOR);
         }
     }
 
@@ -198,8 +200,8 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
      */
     public final FieldValue<KnockbackContext, Boolean> quantizeVelocity;
     /**
-     * Per-axis cap (b/t) for the quantized 1.8 wire velocity (see {@link io.github.term4.polyp.tracking.motion.LegacyVelocity}).
-     * Only applies while {@link #quantizeVelocity} is on; unset = {@link io.github.term4.polyp.tracking.motion.LegacyVelocity#DEFAULT_CAP}
+     * Per-axis cap (b/t) for the quantized 1.8 wire velocity (see {@link LegacyVelocity}).
+     * Only applies while {@link #quantizeVelocity} is on; unset = {@link LegacyVelocity#DEFAULT_CAP}
      * (vanilla 1.8's {@code +-3.9}). The 1.8 wire saturates near {@code +-4.0} b/t.
      */
     public final FieldValue<KnockbackContext, Double> velocityCap;
@@ -217,8 +219,8 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         Resistance SCALE = resistance -> 1.0 - resistance;
 
         static void registerFactories() {
-            io.github.term4.polyp.config.FieldFns.register(Resistance.class, "none", "resistance ignored", args -> NONE);
-            io.github.term4.polyp.config.FieldFns.register(Resistance.class, "scale", "power x (1 - resistance) (26.x)", args -> SCALE);
+            FieldFns.register(Resistance.class, "none", "resistance ignored", args -> NONE);
+            FieldFns.register(Resistance.class, "scale", "power x (1 - resistance) (26.x)", args -> SCALE);
         }
     }
 

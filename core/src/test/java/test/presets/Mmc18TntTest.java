@@ -1,5 +1,6 @@
 package test.presets;
 
+import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
 import io.github.term4.polyp.mechanics.explosion.ExplosionExposure;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -30,7 +31,7 @@ class Mmc18TntTest extends HeadlessServerTest {
     static void setUp() {
         // these measure PUSH geometry on fixed terrain; the preset's block breaking would crater the
         // pits and pillars later cases rely on, so it is off here rather than a hidden variable
-        explosions = new ExplosionSystem(polyp, Explosion.config().toBuilder().blockBreaking((io.github.term4.polyp.mechanics.explosion.BlockBreaking) null).build());
+        explosions = new ExplosionSystem(polyp, Explosion.config().toBuilder().blockBreaking((BlockBreaking) null).build());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.term4.polyp.platform.fixes.client;
 
 import io.github.term4.polyp.platform.PacketShapes;
+import io.github.term4.polyp.platform.fixes.FixesConfig;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.network.packet.server.play.JoinGamePacket;
@@ -18,7 +19,7 @@ public final class LegacyTabGridFix {
 
     private LegacyTabGridFix() {}
 
-    /** {@code slots} = {@link io.github.term4.polyp.platform.fixes.FixesConfig#legacyTabSlots}; unset leaves the packet alone. */
+    /** {@code slots} = {@link FixesConfig#legacyTabSlots}; unset leaves the packet alone. */
     public static SendablePacket rewrite(SendablePacket packet, @Nullable Integer slots) {
         if (slots == null || slots <= 0) return packet;
         ServerPacket server = PacketShapes.unwrapStateless(packet);

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.explosion;
 
+import io.github.term4.polyp.config.FieldFns;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.ProtectionEnchant;
 import net.minestom.server.entity.Entity;
@@ -35,8 +36,8 @@ public interface PushReduction {
     }
 
     static void registerFactories() {
-        io.github.term4.polyp.config.FieldFns.register(PushReduction.class, "none", "gear takes nothing off", args -> NONE);
-        io.github.term4.polyp.config.FieldFns.register(PushReduction.class, "legacy", "1.8 Blast Protection floor", args -> LEGACY);
-        io.github.term4.polyp.config.FieldFns.register(PushReduction.class, "modern", "explosion knockback resistance", args -> MODERN);
+        FieldFns.register(PushReduction.class, "none", "gear takes nothing off", args -> NONE);
+        FieldFns.register(PushReduction.class, "legacy", "1.8 Blast Protection floor", args -> LEGACY);
+        FieldFns.register(PushReduction.class, "modern", "explosion knockback resistance", args -> MODERN);
     }
 }

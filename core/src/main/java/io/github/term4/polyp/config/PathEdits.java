@@ -2,18 +2,47 @@ package io.github.term4.polyp.config;
 
 import io.github.term4.polyp.ConfigKey;
 import net.minestom.server.item.Material;
+import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.List;
+import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.fx.FxHandler;
 import io.github.term4.polyp.fx.FxRegistry;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.item.ItemDef;
+import io.github.term4.polyp.item.ItemRegistry;
+import io.github.term4.polyp.item.ItemStat;
+import io.github.term4.polyp.mechanics.attack.AttackConfig;
+import io.github.term4.polyp.mechanics.attribute.AttributeConfig;
+import io.github.term4.polyp.mechanics.blocking.BlockingConfig;
+import io.github.term4.polyp.mechanics.blocking.BlockingTypeConfig;
 import io.github.term4.polyp.mechanics.consumable.ConsumableConfig;
 import io.github.term4.polyp.mechanics.consumable.ConsumableTypeConfig;
+import io.github.term4.polyp.mechanics.cooldown.CooldownConfig;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
+import io.github.term4.polyp.mechanics.damage.DeathConfig;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
+import io.github.term4.polyp.mechanics.durability.DurabilityConfig;
+import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
+import io.github.term4.polyp.mechanics.explosion.TntConfig;
+import io.github.term4.polyp.mechanics.fluids.FluidsConfig;
+import io.github.term4.polyp.mechanics.hunger.HungerConfig;
+import io.github.term4.polyp.mechanics.itemdamage.ItemDamageConfig;
+import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
+import io.github.term4.polyp.platform.compatibility.CompatConfig;
+import io.github.term4.polyp.platform.fixes.FixToggleConfig;
+import io.github.term4.polyp.platform.fixes.FixesConfig;
+import io.github.term4.polyp.platform.fixes.visuals.VisualsConfig;
+import io.github.term4.polyp.platform.fixes.visuals.legacy_1_8.LegacyArrowVisibilityConfig;
+import io.github.term4.polyp.platform.player.PlayerConfig;
+import io.github.term4.polyp.tracking.motion.VelocityConfig;
+import io.github.term4.polyp.tracking.motion.VelocityRule;
+import io.github.term4.polyp.util.tick.TickScalingConfig;
+import io.github.term4.polyp.vri.VriConfig;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.Player;
 import org.jetbrains.annotations.Nullable;
@@ -123,51 +152,51 @@ public final class PathEdits {
                     return container == null ? sparse : sparse.fromBase((DamageConfig) container);
                 },
                 null, null, c -> c == null ? List.of() : keyNames(((DamageConfig) c).typeConfigs.keySet()))));
-        MEMBERS.put("blocking", new Member(MechanicsKeys.BLOCKING, io.github.term4.polyp.mechanics.blocking.BlockingConfig.class, new TypedFamily(
-                io.github.term4.polyp.mechanics.blocking.BlockingTypeConfig.class, MATERIAL,
-                (c, k) -> ((io.github.term4.polyp.mechanics.blocking.BlockingConfig) c).typeConfig((Material) k),
+        MEMBERS.put("blocking", new Member(MechanicsKeys.BLOCKING, BlockingConfig.class, new TypedFamily(
+                BlockingTypeConfig.class, MATERIAL,
+                (c, k) -> ((BlockingConfig) c).typeConfig((Material) k),
                 (container, k, e) -> (container != null
-                        ? ((io.github.term4.polyp.mechanics.blocking.BlockingConfig) container).toBuilder()
-                        : io.github.term4.polyp.mechanics.blocking.BlockingConfig.builder())
-                        .material((Material) k, (io.github.term4.polyp.mechanics.blocking.BlockingTypeConfig) e).build(),
-                c -> ((io.github.term4.polyp.mechanics.blocking.BlockingConfig) c).defaults(),
+                        ? ((BlockingConfig) container).toBuilder()
+                        : BlockingConfig.builder())
+                        .material((Material) k, (BlockingTypeConfig) e).build(),
+                c -> ((BlockingConfig) c).defaults(),
                 (container, e) -> (container != null
-                        ? ((io.github.term4.polyp.mechanics.blocking.BlockingConfig) container).toBuilder()
-                        : io.github.term4.polyp.mechanics.blocking.BlockingConfig.builder())
-                        .defaults((io.github.term4.polyp.mechanics.blocking.BlockingTypeConfig) e).build(),
+                        ? ((BlockingConfig) container).toBuilder()
+                        : BlockingConfig.builder())
+                        .defaults((BlockingTypeConfig) e).build(),
                 c -> c == null ? List.of()
-                        : keyNames(((io.github.term4.polyp.mechanics.blocking.BlockingConfig) c).materials.keySet()))));
+                        : keyNames(((BlockingConfig) c).materials.keySet()))));
         // fixes/<toggle>/enabled and visuals/<fix>/<knob>: two path names over the one FIXES member
-        MEMBERS.put("fixes", new Member(MechanicsKeys.FIXES, io.github.term4.polyp.platform.fixes.FixesConfig.class, new TypedFamily(
-                io.github.term4.polyp.platform.fixes.FixToggleConfig.class, NAME,
-                (c, k) -> ((io.github.term4.polyp.platform.fixes.FixesConfig) c).toggle((String) k),
-                (container, k, e) -> io.github.term4.polyp.platform.fixes.FixesConfig.withToggle(
-                        (io.github.term4.polyp.platform.fixes.FixesConfig) container, (String) k,
-                        (io.github.term4.polyp.platform.fixes.FixToggleConfig) e),
-                null, null, c -> io.github.term4.polyp.platform.fixes.FixesConfig.TOGGLES)));
-        MEMBERS.put("visuals", new Member(MechanicsKeys.FIXES, io.github.term4.polyp.platform.fixes.FixesConfig.class, new TypedFamily(
-                io.github.term4.polyp.platform.fixes.visuals.legacy_1_8.LegacyArrowVisibilityConfig.class, NAME,
+        MEMBERS.put("fixes", new Member(MechanicsKeys.FIXES, FixesConfig.class, new TypedFamily(
+                FixToggleConfig.class, NAME,
+                (c, k) -> ((FixesConfig) c).toggle((String) k),
+                (container, k, e) -> FixesConfig.withToggle(
+                        (FixesConfig) container, (String) k,
+                        (FixToggleConfig) e),
+                null, null, c -> FixesConfig.TOGGLES)));
+        MEMBERS.put("visuals", new Member(MechanicsKeys.FIXES, FixesConfig.class, new TypedFamily(
+                LegacyArrowVisibilityConfig.class, NAME,
                 (c, k) -> {
-                    var visuals = ((io.github.term4.polyp.platform.fixes.FixesConfig) c).visuals();
+                    var visuals = ((FixesConfig) c).visuals();
                     return visuals == null ? null : visuals.entry((String) k);
                 },
-                (container, k, e) -> io.github.term4.polyp.platform.fixes.FixesConfig.withVisual(
-                        (io.github.term4.polyp.platform.fixes.FixesConfig) container, (String) k, e),
-                null, null, c -> io.github.term4.polyp.platform.fixes.visuals.VisualsConfig.VISUALS)));
+                (container, k, e) -> FixesConfig.withVisual(
+                        (FixesConfig) container, (String) k, e),
+                null, null, c -> VisualsConfig.VISUALS)));
 
-        MEMBERS.put("attack", new Member(MechanicsKeys.ATTACK, io.github.term4.polyp.mechanics.attack.AttackConfig.class));
-        MEMBERS.put("explosion", new Member(MechanicsKeys.EXPLOSION, io.github.term4.polyp.mechanics.explosion.ExplosionConfig.class));
-        MEMBERS.put("tnt", new Member(MechanicsKeys.TNT, io.github.term4.polyp.mechanics.explosion.TntConfig.class));
-        MEMBERS.put("death", new Member(MechanicsKeys.DEATH, io.github.term4.polyp.mechanics.damage.DeathConfig.class));
-        MEMBERS.put("knockback", new Member(MechanicsKeys.KNOCKBACK, io.github.term4.polyp.mechanics.knockback.KnockbackConfig.class));
-        MEMBERS.put("attributes", new Member(MechanicsKeys.ATTRIBUTES, io.github.term4.polyp.mechanics.attribute.AttributeConfig.class));
-        MEMBERS.put("hunger", new Member(MechanicsKeys.HUNGER, io.github.term4.polyp.mechanics.hunger.HungerConfig.class));
-        MEMBERS.put("vri", new Member(MechanicsKeys.VRI, io.github.term4.polyp.vri.VriConfig.class));
-        MEMBERS.put("fluids", new Member(MechanicsKeys.FLUIDS, io.github.term4.polyp.mechanics.fluids.FluidsConfig.class));
-        MEMBERS.put("player", new Member(MechanicsKeys.PLAYER, io.github.term4.polyp.platform.player.PlayerConfig.class));
-        MEMBERS.put("item-damage", new Member(MechanicsKeys.ITEM_DAMAGE, io.github.term4.polyp.mechanics.itemdamage.ItemDamageConfig.class));
-        MEMBERS.put("durability", new Member(MechanicsKeys.DURABILITY, io.github.term4.polyp.mechanics.durability.DurabilityConfig.class));
-        MEMBERS.put("compat", new Member(MechanicsKeys.COMPAT, io.github.term4.polyp.platform.compatibility.CompatConfig.class));
+        MEMBERS.put("attack", new Member(MechanicsKeys.ATTACK, AttackConfig.class));
+        MEMBERS.put("explosion", new Member(MechanicsKeys.EXPLOSION, ExplosionConfig.class));
+        MEMBERS.put("tnt", new Member(MechanicsKeys.TNT, TntConfig.class));
+        MEMBERS.put("death", new Member(MechanicsKeys.DEATH, DeathConfig.class));
+        MEMBERS.put("knockback", new Member(MechanicsKeys.KNOCKBACK, KnockbackConfig.class));
+        MEMBERS.put("attributes", new Member(MechanicsKeys.ATTRIBUTES, AttributeConfig.class));
+        MEMBERS.put("hunger", new Member(MechanicsKeys.HUNGER, HungerConfig.class));
+        MEMBERS.put("vri", new Member(MechanicsKeys.VRI, VriConfig.class));
+        MEMBERS.put("fluids", new Member(MechanicsKeys.FLUIDS, FluidsConfig.class));
+        MEMBERS.put("player", new Member(MechanicsKeys.PLAYER, PlayerConfig.class));
+        MEMBERS.put("item-damage", new Member(MechanicsKeys.ITEM_DAMAGE, ItemDamageConfig.class));
+        MEMBERS.put("durability", new Member(MechanicsKeys.DURABILITY, DurabilityConfig.class));
+        MEMBERS.put("compat", new Member(MechanicsKeys.COMPAT, CompatConfig.class));
 
         // fx/<key> = <factory call>, e.g. to(at-listener(watchers), sound(entity.player.teleport, player, 1, 1))
         MEMBERS.put("fx", new Member(MechanicsKeys.FX, FxRegistry.class, null, (container, rest, raw, path, who) -> {
@@ -178,21 +207,21 @@ public final class PathEdits {
             return (container != null ? (FxRegistry) container : FxRegistry.empty()).register(fxKey, handler);
         }, false, "fx/<key>"));
         // cooldowns/<material> = ticks
-        MEMBERS.put("cooldowns", new Member(MechanicsKeys.COOLDOWNS, io.github.term4.polyp.mechanics.cooldown.CooldownConfig.class, null,
+        MEMBERS.put("cooldowns", new Member(MechanicsKeys.COOLDOWNS, CooldownConfig.class, null,
                 (container, rest, raw, path, who) -> {
             one(rest, "cooldowns/<material>", path);
             noTargeting(who, path);
-            var cfg = (io.github.term4.polyp.mechanics.cooldown.CooldownConfig) container;
-            return (cfg != null ? cfg.toBuilder() : io.github.term4.polyp.mechanics.cooldown.CooldownConfig.builder())
+            var cfg = (CooldownConfig) container;
+            return (cfg != null ? cfg.toBuilder() : CooldownConfig.builder())
                     .cooldown((Material) MATERIAL.apply(rest.get(0), path), integer(raw, path)).build();
         }, false, "cooldowns/<material>"));
         // tick-scaling/referenceTps, tick-scaling/clientTps, tick-scaling/<module key>; per player it stores the
         // edited config for those players whole, so one seat can run dilated where the world stays native
-        MEMBERS.put("tick-scaling", new Member(MechanicsKeys.TICK_SCALING, io.github.term4.polyp.util.tick.TickScalingConfig.class, null,
+        MEMBERS.put("tick-scaling", new Member(MechanicsKeys.TICK_SCALING, TickScalingConfig.class, null,
                 (container, rest, raw, path, who) -> {
             one(rest, "tick-scaling/<referenceTps|clientTps|module key>", path);
-            var cfg = (io.github.term4.polyp.util.tick.TickScalingConfig) container;
-            var b = cfg != null ? cfg.toBuilder() : io.github.term4.polyp.util.tick.TickScalingConfig.builder();
+            var cfg = (TickScalingConfig) container;
+            var b = cfg != null ? cfg.toBuilder() : TickScalingConfig.builder();
             int tps = integer(raw, path);
             switch (rest.get(0)) {
                 case "referenceTps" -> b.referenceTps(tps);
@@ -202,39 +231,39 @@ public final class PathEdits {
             return b.build();
         }, false, "tick-scaling/<referenceTps|clientTps|module key>", true));
         // items/<material>/<stat> = value, both eras
-        MEMBERS.put("items", new Member(MechanicsKeys.ITEMS, io.github.term4.polyp.item.ItemRegistry.class, null,
+        MEMBERS.put("items", new Member(MechanicsKeys.ITEMS, ItemRegistry.class, null,
                 (container, rest, raw, path, who) -> {
             if (rest.size() != 2) throw new IllegalArgumentException("items paths are items/<material>/<stat>: " + path);
             noTargeting(who, path);
-            var registry = (io.github.term4.polyp.item.ItemRegistry) container;
+            var registry = (ItemRegistry) container;
             if (registry == null) throw new IllegalArgumentException("items needs an inherited registry to edit (the era comes from it): " + path);
             Material material = (Material) MATERIAL.apply(rest.get(0), path);
-            var stat = io.github.term4.polyp.item.ItemStat.byId(rest.get(1));
+            var stat = ItemStat.byId(rest.get(1));
             if (stat == null) {
                 throw new IllegalArgumentException("unknown item stat '" + rest.get(1) + "' (known: "
-                        + io.github.term4.polyp.item.ItemStat.ids() + "): " + path);
+                        + ItemStat.ids() + "): " + path);
             }
-            return registry.register(io.github.term4.polyp.item.ItemDef.of(material)
+            return registry.register(ItemDef.of(material)
                     .copying(registry.def(material)).both(stat, dbl(raw, path)).build());
         }, false, "items/<material>/<stat>"));
         // item-physics = legacy | modern
         MEMBERS.put("item-physics", new Member(MechanicsKeys.ITEM_PHYSICS,
-                io.github.term4.polyp.entity.DroppedItemEntity.Model.class, null, null, true, null));
+                DroppedItemEntity.Model.class, null, null, true, null));
         // velocity = <rule>, or velocity/<knob> editing the simulated rule's config
-        MEMBERS.put("velocity", new Member(MechanicsKeys.VELOCITY, io.github.term4.polyp.tracking.motion.VelocityRule.class, null,
+        MEMBERS.put("velocity", new Member(MechanicsKeys.VELOCITY, VelocityRule.class, null,
                 (container, rest, raw, path, who) -> {
             one(rest, "velocity/<knob> (or velocity = <rule>)", path);
-            var rule = (io.github.term4.polyp.tracking.motion.VelocityRule) container;
-            var cfg = rule != null ? rule.reconstructionConfig() : io.github.term4.polyp.tracking.motion.VelocityConfig.defaults();
+            var rule = (VelocityRule) container;
+            var cfg = rule != null ? rule.reconstructionConfig() : VelocityConfig.defaults();
             if (cfg == null) throw new IllegalArgumentException("the inherited velocity rule is custom code; its knobs are not addressable: " + path);
-            return io.github.term4.polyp.tracking.motion.VelocityRule.simulated(
-                    (io.github.term4.polyp.tracking.motion.VelocityConfig) editFlat(
-                            io.github.term4.polyp.tracking.motion.VelocityConfig.class, cfg, rest.get(0), raw, path, who));
+            return VelocityRule.simulated(
+                    (VelocityConfig) editFlat(
+                            VelocityConfig.class, cfg, rest.get(0), raw, path, who));
         }, true, "velocity/<knob>"));
     }
 
     /** The addressable member names (for errors and enumeration). */
-    public static java.util.Set<String> members() { return MEMBERS.keySet(); }
+    public static Set<String> members() { return MEMBERS.keySet(); }
 
     /**
      * One addressable step under a path.
@@ -345,7 +374,7 @@ public final class PathEdits {
         StringBuilder names = new StringBuilder(type.getSimpleName()).append(" (");
         Object[] constants = type.getEnumConstants();
         for (int i = 0; i < constants.length; i++) {
-            names.append(i == 0 ? "" : "|").append(((Enum<?>) constants[i]).name().toLowerCase(java.util.Locale.ROOT));
+            names.append(i == 0 ? "" : "|").append(((Enum<?>) constants[i]).name().toLowerCase(Locale.ROOT));
         }
         return names.append(')').toString();
     }
@@ -469,7 +498,7 @@ public final class PathEdits {
     private static Object decodeScalar(Class<?> type, String raw, String path) {
         if (type.isEnum()) {
             try {
-                return Enum.valueOf((Class<? extends Enum>) type, raw.trim().toUpperCase(java.util.Locale.ROOT));
+                return Enum.valueOf((Class<? extends Enum>) type, raw.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException("'" + raw + "' is not a " + type.getSimpleName() + " for " + path);
             }
@@ -631,7 +660,7 @@ public final class PathEdits {
             if (t == Double.class) return Double.valueOf(raw);
             if (t == Float.class) return Float.valueOf(raw);
             if (t == String.class) return raw;
-            if (t.isEnum()) return Enum.valueOf((Class<? extends Enum>) t, raw.toUpperCase(java.util.Locale.ROOT));
+            if (t.isEnum()) return Enum.valueOf((Class<? extends Enum>) t, raw.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("'" + raw + "' is not a " + t.getSimpleName() + " for " + path);
         }

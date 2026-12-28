@@ -1,5 +1,7 @@
 package io.github.term4.polyp.fx;
 
+import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.mechanics.durability.DurabilitySystem;
 import io.github.term4.polyp.tracking.ClientFact;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.world.FireSupport;
@@ -8,9 +10,13 @@ import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.fx.FxEvent;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.coordinate.Pos;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.ListenerHandle;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.network.packet.server.play.EntityStatusPacket;
+import net.minestom.server.network.packet.server.play.SoundEffectPacket;
 import net.minestom.server.registry.RegistryTag;
 import net.minestom.server.instance.block.BlockSoundSet;
 import net.minestom.server.worldevent.WorldEvent;
@@ -362,7 +368,7 @@ public final class Fx {
     private static @NotNull FxHandler shieldSound(float volume) {
         return ctx -> {
             SoundEvent sound = ctx.detail(SoundEvent.class);
-            float pitch = 0.8f + java.util.concurrent.ThreadLocalRandom.current().nextFloat() * 0.4f;
+            float pitch = 0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f;
             if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, volume, pitch);
         };
     }
@@ -377,7 +383,7 @@ public final class Fx {
     // Player.doSweepAttack: one block ahead of the attacker at half height, drawn along the yaw
     private static void sweepArc(FxContext ctx) {
         if (ctx.source() == null) return;
-        net.minestom.server.coordinate.Pos at = ctx.source().getPosition();
+        Pos at = ctx.source().getPosition();
         double yaw = Math.toRadians(at.yaw());
         double dx = -Math.sin(yaw), dz = Math.cos(yaw);
         FxContext.at(ctx.world(), at.add(dx, ctx.source().getBoundingBox().height() * 0.5, dz), ctx.source())
@@ -386,12 +392,12 @@ public final class Fx {
 
     // onEquippedItemBroken: the client plays the item's break_sound and its particles; a legacy one knows no such event
     private static void itemBreak(FxContext ctx, Player to, Point at, long seed) {
-        var broken = ctx.detail(io.github.term4.polyp.mechanics.durability.DurabilitySystem.Broken.class);
+        var broken = ctx.detail(DurabilitySystem.Broken.class);
         if (broken == null || ctx.source() == null) return;
-        var polyp = io.github.term4.polyp.Polyp.getInstance();
+        var polyp = Polyp.getInstance();
         if (polyp.isInitialized() && polyp.clientInfo().isLegacy(to)) {
-            SoundEvent sound = broken.item().get(net.minestom.server.component.DataComponents.BREAK_SOUND, SoundEvent.ENTITY_ITEM_BREAK);
-            to.sendPacket(new net.minestom.server.network.packet.server.play.SoundEffectPacket(sound, Sound.Source.PLAYER, at, 0.8f,
+            SoundEvent sound = broken.item().get(DataComponents.BREAK_SOUND, SoundEvent.ENTITY_ITEM_BREAK);
+            to.sendPacket(new SoundEffectPacket(sound, Sound.Source.PLAYER, at, 0.8f,
                     0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f, seed));
             return;
         }
@@ -405,7 +411,7 @@ public final class Fx {
             case BODY -> 65;
             case SADDLE -> 68;
         };
-        to.sendPacket(new net.minestom.server.network.packet.server.play.EntityStatusPacket(ctx.source().getEntityId(), (byte) status));
+        to.sendPacket(new EntityStatusPacket(ctx.source().getEntityId(), (byte) status));
     }
 
     /** 1.8 placed a bed through ItemBed, never ItemBlock: no place sound, landed or refused. */

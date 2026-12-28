@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.explosion;
 
+import io.github.term4.polyp.config.FieldFns;
 import io.github.term4.polyp.util.geometry.Sightline;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.collision.BoundingBox;
@@ -51,10 +52,10 @@ public final class ExplosionExposure {
         Rays LEGACY_1_8_FULL_CUBE = ExplosionExposure::seenPercent18FullCube;
 
         static void registerFactories() {
-            io.github.term4.polyp.config.FieldFns.register(Rays.class, "none", "no occlusion", args -> NONE);
-            io.github.term4.polyp.config.FieldFns.register(Rays.class, "modern", "the 1.9+ sightline sample", args -> MODERN);
-            io.github.term4.polyp.config.FieldFns.register(Rays.class, "legacy-1.8", "1.8 rays against block shapes", args -> LEGACY_1_8);
-            io.github.term4.polyp.config.FieldFns.register(Rays.class, "legacy-1.8-full-cube",
+            FieldFns.register(Rays.class, "none", "no occlusion", args -> NONE);
+            FieldFns.register(Rays.class, "modern", "the 1.9+ sightline sample", args -> MODERN);
+            FieldFns.register(Rays.class, "legacy-1.8", "1.8 rays against block shapes", args -> LEGACY_1_8);
+            FieldFns.register(Rays.class, "legacy-1.8-full-cube",
                     "1.8 rays against full cubes", args -> LEGACY_1_8_FULL_CUBE);
         }
     }
@@ -71,8 +72,8 @@ public final class ExplosionExposure {
         Grid EDGE = step -> 0.0;
 
         static void registerFactories() {
-            io.github.term4.polyp.config.FieldFns.register(Grid.class, "centered", "samples shifted in off the faces (1.8+)", args -> CENTERED);
-            io.github.term4.polyp.config.FieldFns.register(Grid.class, "edge", "samples on the min faces (1.7)", args -> EDGE);
+            FieldFns.register(Grid.class, "centered", "samples shifted in off the faces (1.8+)", args -> CENTERED);
+            FieldFns.register(Grid.class, "edge", "samples on the min faces (1.7)", args -> EDGE);
         }
     }
 

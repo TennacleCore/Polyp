@@ -9,6 +9,8 @@ import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.entity.EntityItemMergeEvent;
 import org.jetbrains.annotations.NotNull;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * VRI (Vanilla Re-Implemented): world behaviors Minestom omits - crack overlay, block drops, item pickup/drop,
@@ -28,7 +30,7 @@ public final class Vri extends ScopedSystem<VriConfig> {
 
     @Override public EventNode<@NotNull Event> node() { return node; }
 
-    private final java.util.List<Runnable> teardown = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<Runnable> teardown = new CopyOnWriteArrayList<>();
 
     /** A feature's release for whatever it armed outside the node (a JVM-once tick hook's live reference). */
     void onUninstall(@NotNull Runnable release) { teardown.add(release); }

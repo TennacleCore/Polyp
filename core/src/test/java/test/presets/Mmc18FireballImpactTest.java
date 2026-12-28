@@ -2,12 +2,14 @@ package test.presets;
 
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.api.event.explosion.ExplosionEvent;
+import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.Fireball;
+import io.github.term4.polyp.presets.mmc18.Explosion;
 import io.github.term4.polyp.presets.mmc18.Projectiles;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.MinecraftServer;
@@ -42,8 +44,8 @@ class Mmc18FireballImpactTest extends HeadlessServerTest {
 
     @BeforeAll
     static void installExplosions() {
-        ExplosionSystem.install(polyp, io.github.term4.polyp.presets.mmc18.Explosion.config()
-                .toBuilder().blockBreaking((io.github.term4.polyp.mechanics.explosion.BlockBreaking) null).build());
+        ExplosionSystem.install(polyp, Explosion.config()
+                .toBuilder().blockBreaking((BlockBreaking) null).build());
     }
 
     private static ProjectileEntity launch(InstanceContainer inst, ProjectileConfig config) {

@@ -6,6 +6,7 @@ import io.github.term4.polyp.mechanics.attribute.catalog.effect.Speed;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.Player;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class DeathConfigTest extends HeadlessServerTest {
     @Test
     void knobsResolvePerVictim() {
         DeathConfig cfg = DeathConfig.builder()
-                .deathAnimationTicks(ctx -> ctx.victim() instanceof net.minestom.server.entity.Player ? 20 : 0)
+                .deathAnimationTicks(ctx -> ctx.victim() instanceof Player ? 20 : 0)
                 .build();
         assertEquals(Integer.valueOf(0), cfg.deathAnimationTicks(new DeathConfig.DeathContext(looseZombie())));
     }

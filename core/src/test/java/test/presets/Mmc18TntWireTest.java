@@ -1,5 +1,6 @@
 package test.presets;
 
+import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -34,7 +35,7 @@ class Mmc18TntWireTest extends HeadlessServerTest {
 
     @Test
     void spawnCarriesKickAndRestingTntIsSilent() {
-        ExplosionSystem explosions = new ExplosionSystem(polyp, Explosion.config().toBuilder().blockBreaking((io.github.term4.polyp.mechanics.explosion.BlockBreaking) null).build()); // shared instance: measure wire, not terrain
+        ExplosionSystem explosions = new ExplosionSystem(polyp, Explosion.config().toBuilder().blockBreaking((BlockBreaking) null).build()); // shared instance: measure wire, not terrain
         FakePlayer fp = FakePlayer.connect(instance, new Pos(8, 65, 8), "TntWireProbe");
         int before = fp.sent.size();
 
@@ -85,7 +86,7 @@ class Mmc18TntWireTest extends HeadlessServerTest {
         FakePlayer modern = FakePlayer.connect(instance, new Pos(8, 65, 8), "ModernTntViewer");
         polyp.clientInfo().setProtocol(legacy.player, 47);
 
-        ExplosionSystem explosions = new ExplosionSystem(polyp, Explosion.config().toBuilder().blockBreaking((io.github.term4.polyp.mechanics.explosion.BlockBreaking) null).build());
+        ExplosionSystem explosions = new ExplosionSystem(polyp, Explosion.config().toBuilder().blockBreaking((BlockBreaking) null).build());
         var cfg = new PrimedTnt.Config(120, 4.0f, true, PrimedTnt.Wire.HYPIXEL, false, null, false); // 120 > 80: outlives the client count
         PrimedTnt tnt = PrimedTnt.spawn(explosions, instance, new BlockVec(8, 70, 8), cfg);
         awaitSpawn(tnt);
@@ -103,7 +104,7 @@ class Mmc18TntWireTest extends HeadlessServerTest {
         FakePlayer legacy = FakePlayer.connect(instance, new Pos(8, 65, 8), "ShortFuseViewer");
         polyp.clientInfo().setProtocol(legacy.player, 47);
 
-        ExplosionSystem explosions = new ExplosionSystem(polyp, Explosion.config().toBuilder().blockBreaking((io.github.term4.polyp.mechanics.explosion.BlockBreaking) null).build());
+        ExplosionSystem explosions = new ExplosionSystem(polyp, Explosion.config().toBuilder().blockBreaking((BlockBreaking) null).build());
         var cfg = new PrimedTnt.Config(50, 4.0f, true, PrimedTnt.Wire.HYPIXEL, false, null, false); // 50 < 80: the client's own count covers it
         PrimedTnt tnt = PrimedTnt.spawn(explosions, instance, new BlockVec(8, 70, 8), cfg);
         awaitSpawn(tnt);

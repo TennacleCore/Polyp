@@ -1,6 +1,8 @@
 package io.github.term4.polyp.item;
 
 import net.minestom.server.component.DataComponents;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.attribute.Attribute;
@@ -10,6 +12,8 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.component.AttributeList;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 
 /**
@@ -19,7 +23,7 @@ import java.util.function.BiFunction;
  */
 public final class ItemStat {
 
-    private static final Map<String, ItemStat> BY_ID = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, ItemStat> BY_ID = new ConcurrentHashMap<>();
 
     /** A player's {@code ATTACK_DAMAGE} base in both eras ({@code EntityHuman.initAttributes}); what a fist lands. */
     public static final double PLAYER_BASE = 1.0;
@@ -36,9 +40,9 @@ public final class ItemStat {
     /** The stat named {@code id} ({@code items/<material>/<id>} paths), or {@code null}. */
     public static @Nullable ItemStat byId(String id) { return BY_ID.get(id); }
 
-    public static java.util.Set<String> ids() { return java.util.Set.copyOf(BY_ID.keySet()); }
+    public static Set<String> ids() { return Set.copyOf(BY_ID.keySet()); }
 
-    public static java.util.Collection<ItemStat> all() { return java.util.List.copyOf(BY_ID.values()); }
+    public static Collection<ItemStat> all() { return List.copyOf(BY_ID.values()); }
 
     /** The holder's attribute base ({@link #PLAYER_BASE} without one) plus a stored modifier. */
     private static double baseAnd(double modifier, @Nullable LivingEntity holder) {

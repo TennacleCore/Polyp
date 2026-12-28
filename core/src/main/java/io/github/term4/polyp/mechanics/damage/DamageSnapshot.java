@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * @param source  the entity responsible (attacker, projectile), if any
  * @param item    the item involved (melee weapon), if any
  * @param detail  type-specific payload attached by the producer (e.g. the fall distance), if any
- * @param amount  optional amount override; {@code null} uses {@link DamageTypeConfig#baseAmount(io.github.term4.polyp.mechanics.damage.DamageConfigResolver.DamageContext)}
+ * @param amount  optional amount override; {@code null} uses {@link DamageTypeConfig#baseAmount(DamageConfigResolver.DamageContext)}
  * @param bypass  targeted attribute/effect/enchant skips the attacking item/attack contributes (e.g. a god-killer
  *                ignoring resistance); merged with the damage type's broad bypass
  */

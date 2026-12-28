@@ -3,8 +3,10 @@ package io.github.term4.polyp.mechanics.projectile;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
+import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
+import io.github.term4.polyp.presets.vanilla18.Projectiles;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.coordinate.Pos;
@@ -37,12 +39,12 @@ class ProjectileWaterTest extends HeadlessServerTest {
                 for (int z = 8; z <= 24; z++) instance.setBlock(x, y, z, Block.WATER);
     }
 
-    private static ProjectileEntity launch(io.github.term4.polyp.mechanics.projectile.ProjectileConfig config,
+    private static ProjectileEntity launch(ProjectileConfig config,
                                            Object type, Pos from) {
         LivingEntity shooter = looseZombie();
         shooter.setInstance(instance, from).join();
         var snap = ProjectileSnapshot.of(shooter,
-                        (io.github.term4.polyp.mechanics.projectile.types.ProjectileType) type)
+                        (ProjectileType) type)
                 .withConfig(config);
         ProjectileEntity entity = new ProjectileSystem(Polyp.getInstance(), config).launch(snap);
         assertNotNull(entity);
@@ -96,9 +98,9 @@ class ProjectileWaterTest extends HeadlessServerTest {
 
     @Test
     void waterKnobsOffKeepAirDragSubmerged() {
-        var config = io.github.term4.polyp.mechanics.projectile.ProjectileConfig
+        var config = ProjectileConfig
                 .builder(Vanilla18.projectiles())
-                .defaults(ProjectileTypeConfig.builder(io.github.term4.polyp.presets.vanilla18.Projectiles.defaults())
+                .defaults(ProjectileTypeConfig.builder(Projectiles.defaults())
                         .waterDrag(1.0).waterPush(0.0).build())
                 .build();
         ProjectileEntity ball = launch(config, Snowball.INSTANCE, new Pos(810.5, 62.4, 16.5, -90, 0));
@@ -125,15 +127,15 @@ class ProjectileWaterTest extends HeadlessServerTest {
             }
         }
         // zero spread: the random launch jitter would decay under drag and read as a phantom shove
-        var pushCfg = io.github.term4.polyp.mechanics.projectile.ProjectileConfig
+        var pushCfg = ProjectileConfig
                 .builder(Vanilla18.projectiles())
-                .defaults(ProjectileTypeConfig.builder(io.github.term4.polyp.presets.vanilla18.Projectiles.defaults())
+                .defaults(ProjectileTypeConfig.builder(Projectiles.defaults())
                         .spread(0.0).build())
                 .build();
         double pushed = currentDvx(pushCfg, y, z);
-        var noPush = io.github.term4.polyp.mechanics.projectile.ProjectileConfig
+        var noPush = ProjectileConfig
                 .builder(Vanilla18.projectiles())
-                .defaults(ProjectileTypeConfig.builder(io.github.term4.polyp.presets.vanilla18.Projectiles.defaults())
+                .defaults(ProjectileTypeConfig.builder(Projectiles.defaults())
                         .spread(0.0).waterPush(0.0).build())
                 .build();
         double still = currentDvx(noPush, y, z);
@@ -141,7 +143,7 @@ class ProjectileWaterTest extends HeadlessServerTest {
         assertTrue(Math.abs(still) < 3.0e-4, "waterPush(0) turns the shove off (dvx " + still + ")");
     }
 
-    private static double currentDvx(io.github.term4.polyp.mechanics.projectile.ProjectileConfig config,
+    private static double currentDvx(ProjectileConfig config,
                                      int y, int z) {
         // STRAIGHT up: the fluid pass samples the pre-move position (the launch tick is wet), and the
         // flight never leaves the rig - an angled throw died on terrain in chunks other test classes load
@@ -161,9 +163,9 @@ class ProjectileWaterTest extends HeadlessServerTest {
                 new Pos(810.5, 62.4, 16.5, -90, 0)), 62.05, 2);
         assertEquals(0.99, legacy, 0.005, "1.8 sensing flickers dry at this height (vanilla-exact)");
 
-        var modern = io.github.term4.polyp.mechanics.projectile.ProjectileConfig
+        var modern = ProjectileConfig
                 .builder(Vanilla18.projectiles())
-                .defaults(ProjectileTypeConfig.builder(io.github.term4.polyp.presets.vanilla18.Projectiles.defaults())
+                .defaults(ProjectileTypeConfig.builder(Projectiles.defaults())
                         .waterModel(ProjectileTypeConfig.WaterModel.MODERN).build())
                 .build();
         double sensed = horizontalRatio(launch(modern, Snowball.INSTANCE,

@@ -16,6 +16,8 @@ import org.jetbrains.annotations.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
 /**
@@ -32,7 +34,7 @@ public final class ClientInfoTracker implements Tracker {
 
     private static final Tag<ClientInfo> CLIENT_INFO = Tag.Transient("polyp:client-info");
 
-    private final Map<String, ClientSource> sources = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, ClientSource> sources = new ConcurrentHashMap<>();
     private final ClientViews views = new ClientViews(this);
 
     public ClientInfoTracker(boolean handleConnectionDetails) {
@@ -60,7 +62,7 @@ public final class ClientInfoTracker implements Tracker {
     public void onPluginMessage(@NotNull String channel, @NotNull BiConsumer<Player, byte[]> handler) {
         sources.put(channel, new ClientSource() {
             @Override
-            public @NotNull java.util.Set<String> channels() { return java.util.Set.of(channel); }
+            public @NotNull Set<String> channels() { return Set.of(channel); }
 
             @Override
             public void receive(@NotNull Player player, @NotNull String from, byte @NotNull [] data) { handler.accept(player, data); }
@@ -70,7 +72,7 @@ public final class ClientInfoTracker implements Tracker {
     private final class ViaDetails implements ClientSource {
 
         @Override
-        public @NotNull java.util.Set<String> channels() { return java.util.Set.of(VIA_CONNECTION_DETAILS_CHANNEL); }
+        public @NotNull Set<String> channels() { return Set.of(VIA_CONNECTION_DETAILS_CHANNEL); }
 
         @Override
         public void receive(@NotNull Player player, @NotNull String channel, byte @NotNull [] data) {

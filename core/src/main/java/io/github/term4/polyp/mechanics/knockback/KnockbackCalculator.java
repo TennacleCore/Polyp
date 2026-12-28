@@ -2,11 +2,13 @@ package io.github.term4.polyp.mechanics.knockback;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Services;
+import io.github.term4.polyp.api.event.knockback.KnockbackEvent;
 import io.github.term4.polyp.tracking.SprintTracker;
 import io.github.term4.polyp.tracking.motion.VelocityContext;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 import io.github.term4.polyp.util.Directions;
 import io.github.term4.polyp.util.tick.TickScaler;
+import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Vec;
@@ -35,7 +37,7 @@ public final class KnockbackCalculator {
 
     /**
      * Resolves the plain values for a snapshot (its config merged over the defaults, against the hit context) - the
-     * exact values {@link #compute} will use. Cheap; backs {@link io.github.term4.polyp.api.event.knockback.KnockbackEvent#resolvedConfig()}.
+     * exact values {@link #compute} will use. Cheap; backs {@link KnockbackEvent#resolvedConfig()}.
      */
     public KnockbackConfigResolver.ResolvedKnockbackConfig resolveConfig(KnockbackSnapshot snap) {
         KnockbackConfig merged = snap.config() != null ? snap.config().fromBase(defaults) : defaults;
@@ -117,7 +119,7 @@ public final class KnockbackCalculator {
         if (!(target instanceof LivingEntity living)) return 0;
         var attributes = services.attributes();
         return attributes != null ? attributes.knockbackResistance(living)
-                : living.getAttributeValue(net.minestom.server.entity.attribute.Attribute.KNOCKBACK_RESISTANCE);
+                : living.getAttributeValue(Attribute.KNOCKBACK_RESISTANCE);
     }
 
     private record DirContext(Point oPt, Vec dir) {}

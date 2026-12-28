@@ -11,6 +11,8 @@ import net.minestom.server.inventory.click.Click;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.utils.inventory.PlayerInventoryUtils;
 import org.jetbrains.annotations.NotNull;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Minestom crafts nothing, so the player inventory's 2x2 grid is a trap: a 1.8 client predicts a result the server
@@ -45,8 +47,8 @@ public final class CraftingGrid {
     }
 
     /** Clears the grid into the inventory; what does not fit comes back for the caller to drop. */
-    static @NotNull java.util.List<ItemStack> empty(@NotNull PlayerInventory inventory) {
-        java.util.List<ItemStack> homeless = new java.util.ArrayList<>();
+    static @NotNull List<ItemStack> empty(@NotNull PlayerInventory inventory) {
+        List<ItemStack> homeless = new ArrayList<>();
         for (int slot = PlayerInventoryUtils.CRAFT_SLOT_1; slot <= PlayerInventoryUtils.CRAFT_SLOT_4; slot++) {
             ItemStack held = inventory.getItemStack(slot);
             if (held.isAir()) continue;

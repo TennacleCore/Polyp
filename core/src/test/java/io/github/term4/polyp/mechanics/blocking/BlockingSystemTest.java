@@ -1,12 +1,17 @@
 package io.github.term4.polyp.mechanics.blocking;
 
+import io.github.term4.polyp.api.event.damage.DamageAppliedEvent;
 import io.github.term4.polyp.mechanics.blocking.catalog.VanillaBlocking;
+import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
 import io.github.term4.polyp.presets.vanilla18.Blocking;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
@@ -16,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * What blocks is the scope config plus the per-item opt-out - NOT the {@code blocks_attacks} component. A 1.8 profile
@@ -40,13 +47,13 @@ class BlockingSystemTest extends HeadlessServerTest {
     @Test
     void aBlockIsCarriedByTheHitItLands() {
         FakePlayer victim = FakePlayer.connect(instance, new Pos(74.5, 64, 74.5), "BlockCue");
-        net.minestom.server.entity.LivingEntity attacker = zombie(new Pos(75.5, 64, 74.5));
-        java.util.List<io.github.term4.polyp.api.event.damage.DamageAppliedEvent> landed = new java.util.ArrayList<>();
-        var node = net.minestom.server.event.EventNode.all("test:block-cue");
-        node.addListener(io.github.term4.polyp.api.event.damage.DamageAppliedEvent.class, e -> {
+        LivingEntity attacker = zombie(new Pos(75.5, 64, 74.5));
+        List<DamageAppliedEvent> landed = new ArrayList<>();
+        var node = EventNode.all("test:block-cue");
+        node.addListener(DamageAppliedEvent.class, e -> {
             if (e.target() == victim.player) landed.add(e);
         });
-        net.minestom.server.MinecraftServer.getGlobalEventHandler().addChild(node);
+        MinecraftServer.getGlobalEventHandler().addChild(node);
         try {
             ItemStack sword = ItemStack.of(Material.DIAMOND_SWORD);
             victim.player.setItemInHand(PlayerHand.MAIN, sword);
@@ -54,18 +61,18 @@ class BlockingSystemTest extends HeadlessServerTest {
             victim.player.setHealth(20f);
             assertTrue(blocking.isBlocking(victim.player), "blocking before the first swing");
 
-            services.damage().apply(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.INSTANCE
+            services.damage().apply(MeleeDamage.INSTANCE
                     .snapshot(attacker, victim.player, false, sword, services));
             assertEquals(1, landed.size(), "the first swing landed");
             assertTrue(landed.getFirst().blocked(), "and the block took something off it");
 
             // the same swing again, inside the window: reduced to the same figure, so nothing is left to land
             landed.clear();
-            services.damage().apply(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.INSTANCE
+            services.damage().apply(MeleeDamage.INSTANCE
                     .snapshot(attacker, victim.player, false, sword, services));
-            assertEquals(java.util.List.of(), landed, "no damage dealt, so nothing was halved");
+            assertEquals(List.of(), landed, "no damage dealt, so nothing was halved");
         } finally {
-            net.minestom.server.MinecraftServer.getGlobalEventHandler().removeChild(node);
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
             victim.player.clearItemUse();
             victim.player.remove();
             attacker.remove();
