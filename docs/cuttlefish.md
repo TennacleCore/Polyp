@@ -77,6 +77,7 @@ CompatConfig.builder().oldPhysics(true).oldClimbing(false)
 | `legacy_collision` | | order of the axes, stepping, boxes that meet exactly, cobwebs, the push out of a wall |
 | `legacy_blocks` | | block shapes, to stand on and to aim at |
 | `sneak_edge` | `drop` 1.0 | where sneaking holds you |
+| `fullscreen_hold` | | keys and clicks held through a fullscreen toggle stay held until pressed again |
 | `legacy_fluids` | `current` 0.014 | water and lava |
 | `legacy_slime`, `legacy_soul_sand` | | those blocks |
 | `bed_bounce_off`, `honey_off`, `bubble_column_off` | | no effect from those |

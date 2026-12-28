@@ -49,6 +49,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `legacy_crits` | switch | nothing: a modern client draws no crit on a sprint and no Sharpness sparkles of its own | yes |
 | `legacy_attack` | switch | nothing: a modern client attacks, then swings, misses a Knockback sword's slowdown, and from 1.20.5 isn't slowed by hitting a fireball | yes |
 | `legacy_item_use` | switch | nothing: a modern client keeps a use while the item stays the same, and ends it at the server's flag | yes |
+| `fullscreen_hold` | switch | nothing: a modern client lets go of held keys and clicks when the window changes | yes |
 | `attack_indicator_off` | switch | the indicator flashes at each item switch; `removeAttackCooldown` asks for the rule | yes |
 | `armor_swap_off` | switch | `PlayerConfig.armorSwap` refuses the swap and puts both slots back; that setting also asks for the rule | yes |
 | `drop_swing_off` | switch | nothing | yes |

@@ -40,6 +40,7 @@ public final class CompatCatalog {
         add("swordBlockingPose", ClientRange.MODERN, "1.8 blocks natively; the blocks_attacks stamp needs 1.21.5");
         add("disableElytraFlight", ClientRange.MODERN, "the glider strip; a 1.8 client cannot glide");
         add("legacyAttack", ClientRange.MODERN, "a modern client attacks before it swings, and ignores a Knockback sword's slowdown");
+        add("fullscreenHold", ClientRange.MODERN, "a modern client lets go of what was held when the window changes");
         add("legacyItemUse", ClientRange.MODERN, "a modern client keeps its use while the item stays the same, and ends it when the server says so");
         add("suppressDropSwing", ClientRange.MODERN, "1.8 sends a drop without a swing");
         add("suppressEntityUseSwing", ClientRange.MODERN, "1.8 right-clicks an entity without a swing");

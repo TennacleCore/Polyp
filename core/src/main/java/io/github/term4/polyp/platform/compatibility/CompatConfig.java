@@ -249,6 +249,10 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> legacyItemUse;
     public static final Effect LEGACY_ITEM_USE = Effect.knob("legacy_item_use", CompatConfig::legacyItemUse,
             Lever.NATIVE, Lever.mod(Capability.LEGACY_ITEM_USE));
+    /** 1.8 keeps an input held through a fullscreen toggle until it is pressed again. */
+    public final @Nullable FieldValue<CompatContext, Boolean> fullscreenHold;
+    public static final Effect FULLSCREEN_HOLD = Effect.knob("fullscreen_hold", CompatConfig::fullscreenHold,
+            Lever.NATIVE, Lever.mod(Capability.FULLSCREEN_HOLD));
     public final @Nullable FieldValue<CompatContext, Boolean> suppressDropSwing;
     public static final Effect DROP_SWING_OFF = Effect.knob("drop_swing_off", CompatConfig::suppressDropSwing,
             Lever.NATIVE, Lever.mod(Capability.DROP_SWING_OFF));
@@ -370,6 +374,7 @@ public final class CompatConfig {
         removeUseCooldowns = b.removeUseCooldowns;
         legacyAttack = b.legacyAttack;
         legacyItemUse = b.legacyItemUse;
+        fullscreenHold = b.fullscreenHold;
         suppressDropSwing = b.suppressDropSwing;
         suppressEntityUseSwing = b.suppressEntityUseSwing;
         oldDrop = b.oldDrop;
@@ -456,6 +461,7 @@ public final class CompatConfig {
     public @Nullable Boolean disableEntityPush(CompatContext ctx) { return FieldValue.resolve(disableEntityPush, ctx); }
     public @Nullable Boolean legacyAttack(CompatContext ctx) { return FieldValue.resolve(legacyAttack, ctx); }
     public @Nullable Boolean legacyItemUse(CompatContext ctx) { return FieldValue.resolve(legacyItemUse, ctx); }
+    public @Nullable Boolean fullscreenHold(CompatContext ctx) { return FieldValue.resolve(fullscreenHold, ctx); }
     public @Nullable Boolean suppressDropSwing(CompatContext ctx) { return FieldValue.resolve(suppressDropSwing, ctx); }
     public @Nullable Boolean suppressEntityUseSwing(CompatContext ctx) { return FieldValue.resolve(suppressEntityUseSwing, ctx); }
     public @Nullable Boolean legacyInterpolation(CompatContext ctx) { return FieldValue.resolve(legacyInterpolation, ctx); }
