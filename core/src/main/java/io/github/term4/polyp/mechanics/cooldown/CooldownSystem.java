@@ -3,10 +3,12 @@ package io.github.term4.polyp.mechanics.cooldown;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsModule;
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.api.event.item.ItemCooldownEvent;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.util.tick.TickSystem;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.Player;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.server.play.SetCooldownPacket;
 import net.minestom.server.tag.Tag;
@@ -81,6 +83,10 @@ public final class CooldownSystem implements MechanicsModule {
 
     /** Arms {@code ticks} regardless of config: a cooldown the hit decides, like an axe disabling a shield. */
     public void arm(Player player, Material material, int ticks) {
+        ItemCooldownEvent event = new ItemCooldownEvent(player, material, ticks);
+        EventDispatcher.call(event);
+        if (event.isCancelled() || event.ticks() <= 0) return;
+        ticks = event.ticks();
         String group = material.key().asString();
         Map<String, Long> active = player.getTag(ACTIVE);
         if (active == null) player.setTag(ACTIVE, active = new HashMap<>());
@@ -93,7 +99,7 @@ public final class CooldownSystem implements MechanicsModule {
     private @Nullable Integer ticks(Player player, Material material) {
         CooldownConfig cfg = polyp.profiles().resolve(player, MechanicsKeys.COOLDOWNS);
         if (cfg == null) cfg = config;
-        Integer ticks = cfg != null ? cfg.ticks(material) : null;
+        Integer ticks = cfg != null ? cfg.ticks(player, material) : null;
         return ticks == null || ticks <= 0 ? null : ticks;
     }
 }

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile.entities.arrow;
 
+import io.github.term4.polyp.api.event.projectile.TridentReturnEvent;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.fx.Fx;
@@ -20,6 +21,7 @@ import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.entity.metadata.projectile.AbstractArrowMeta;
 import net.minestom.server.entity.metadata.projectile.ThrownTridentMeta;
 import net.minestom.server.item.ItemStack;
@@ -41,6 +43,7 @@ public class TridentEntity extends ArrowEntity {
     private final Vec recoil;
     private boolean struck;
     private boolean returning;
+    private boolean stays;
     private int groundedTicks;
 
     public TridentEntity(@Nullable Entity shooter, @NotNull EntityType entityType,
@@ -117,7 +120,7 @@ public class TridentEntity extends ArrowEntity {
     @Override
     protected void beforeStep() {
         if (groundedTicks > GROUNDED_STRIKE) struck = true;
-        if (homing != null && (struck || returning) && shooter != null) home(homing, shooter);
+        if (homing != null && !stays && (struck || returning) && shooter != null) home(homing, shooter);
     }
 
     @Override
@@ -142,6 +145,12 @@ public class TridentEntity extends ArrowEntity {
             return;
         }
         if (!returning) {
+            TridentReturnEvent event = new TridentReturnEvent(this, owner);
+            EventDispatcher.call(event);
+            if (event.isCancelled()) {
+                stays = true;
+                return;
+            }
             returning = true;
             Fx.play(services(), Fx.TRIDENT_RETURN, FxContext.of(this));
             if (getEntityMeta() instanceof AbstractArrowMeta meta) meta.setNoClip(true);

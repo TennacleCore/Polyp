@@ -62,6 +62,8 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     public final FieldValue<AttackContext, Boolean> weaponUses;
     /** {@code null} = riptide tridents get no handling. */
     public final @Nullable FieldValue<AttackContext, RiptideConfig> riptide;
+    /** {@code null} = smashing weapons hit plainly. */
+    public final @Nullable FieldValue<AttackContext, MaceConfig> mace;
 
     private AttackConfig(Builder b) {
         super(b.subConfig);
@@ -77,6 +79,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         charge = b.charge;
         weaponUses = b.weaponUses;
         riptide = b.riptide;
+        mace = b.mace;
     }
 
     /** Merges this config over base. */

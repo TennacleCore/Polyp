@@ -9,8 +9,10 @@ import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attack.AttackSteps;
 import io.github.term4.polyp.mechanics.attack.MaceSmash;
+import io.github.term4.polyp.mechanics.attack.MaceConfig;
 import io.github.term4.polyp.mechanics.attack.Riptide;
 import io.github.term4.polyp.mechanics.attack.RiptideConfig;
+import io.github.term4.polyp.mechanics.explosion.Blast;
 import io.github.term4.polyp.util.BlockContact;
 import io.github.term4.polyp.util.weather.Rain;
 import net.minestom.server.sound.SoundEvent;
@@ -52,8 +54,18 @@ public final class Attack {
                 .charge(true)
                 .weaponUses(true)
                 .riptide(riptide())
+                .mace(mace())
                 .deadHitTicks(AttackConfig.MODERN_DEAD_HIT_TICKS)
                 .build();
+    }
+
+    /** {@code MaceItem.getAttackDamageBonus}: 4 a block to 3, 2 a block to 8, then 1; Density adds half a level a block. */
+    public static MaceConfig mace() {
+        return new MaceConfig(item -> item.material() == Material.MACE, 1.5F, (attacker, weapon, fall) -> {
+            double damage = fall <= 3.0 ? 4.0 * fall : fall <= 8.0 ? 12.0 + 2.0 * (fall - 3.0) : 22.0 + fall - 8.0;
+            int density = Enchants.level(weapon, MaceSmash.DENSITY);
+            return (float) (damage + (density > 0 ? 0.5 * density * fall : 0.0));
+        }, 5.0F, 3.5, 0.7, true, Blast::windBurst, 3.5);
     }
 
     private static final SoundEvent[] RIPTIDE_SOUNDS = {
@@ -97,8 +109,8 @@ public final class Attack {
             boolean sprintHit = event.fullStrength() && event.attackerSprinting();
             if (sprintHit) Fx.play(services, Fx.ATTACK_KNOCKBACK, FxContext.of(event.attacker()));
             float healthBefore = target instanceof LivingEntity living ? living.getHealth() : 0f;
-            boolean smash = MaceSmash.smashes(event.attacker(), event.item());
-            DamageOutcome result = AttackSteps.damage(event, services, MaceSmash.bonus(event.attacker(), event.item()),
+            MaceSmash.Smash smash = MaceSmash.smash(event.attacker(), target, event.item(), event.resolvedConfig().mace());
+            DamageOutcome result = AttackSteps.damage(event, services, smash != null ? smash.bonus() : 0f,
                     Riptide.spinDamage(event.attacker()));
             if (!result.landed()) {
                 Fx.play(services, Fx.ATTACK_NODAMAGE, FxContext.of(event.attacker()));
@@ -113,8 +125,8 @@ public final class Attack {
                 Fx.play(services, event.fullStrength() ? Fx.ATTACK_STRONG : Fx.ATTACK_WEAK, FxContext.of(event.attacker()));
             }
             AttackSteps.sparkles(event, services, event.strength() > 0 && AttackSteps.magic(event, services));
-            if (smash && target instanceof LivingEntity && event.attacker() instanceof LivingEntity attacker) {
-                MaceSmash.land(attacker, target, services);
+            if (smash != null && target instanceof LivingEntity && event.attacker() instanceof LivingEntity attacker) {
+                smash.land(attacker, target, services);
             }
             AttackSteps.wear(event, services);
             if (target instanceof LivingEntity living) hearts(event, living, healthBefore - living.getHealth());

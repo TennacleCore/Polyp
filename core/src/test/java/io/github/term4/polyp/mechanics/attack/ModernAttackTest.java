@@ -1,5 +1,7 @@
 package io.github.term4.polyp.mechanics.attack;
 
+import io.github.term4.polyp.api.event.attack.MaceSmashEvent;
+import io.github.term4.polyp.api.event.attack.RiptideEvent;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
@@ -16,7 +18,9 @@ import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.entity.attribute.Attribute;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.event.item.PlayerCancelItemUseEvent;
 import net.minestom.server.event.player.PlayerStabEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
@@ -290,6 +294,59 @@ class ModernAttackTest extends HeadlessServerTest {
         } finally {
             attacker.player.remove();
             target.remove();
+        }
+    }
+
+    @Test
+    void maceSmashEvent() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 65, 8.5, 0f, 0f), "MaMaceEv");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        LivingEntity bystander = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 10.5)).join();
+        bystander.setInstance(inst, new Pos(10.5, 64, 10.5)).join();
+        target.getAttribute(Attribute.MAX_HEALTH).setBaseValue(100);
+        target.setHealth(100f);
+        EventNode<Event> node = EventNode.all("test-mace").addListener(MaceSmashEvent.class, e -> {
+            e.bonus(0f);
+            e.shove(false);
+        });
+        MinecraftServer.getGlobalEventHandler().addChild(node);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.MACE));
+            attacker.player.addPacketToQueue(new ClientTeleportConfirmPacket(attacker.player.getLastSentTeleportId(), attacker.player.getPosition()));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 70, 8.5), (byte) 0));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 66, 8.5), (byte) 0));
+            attacker.player.interpretPacketQueue();
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, target, null));
+            assertEquals(100f - 9f * 0.984f, target.getHealth(), 1e-3);
+            assertEquals(Vec.ZERO, bystander.getVelocity());
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
+            attacker.player.remove();
+            target.remove();
+            bystander.remove();
+        }
+    }
+
+    @Test
+    void riptideEventCancels() {
+        Instance inst = flatInstance(Vanilla.profile());
+        for (int x = 6; x <= 11; x++) for (int z = 6; z <= 11; z++) inst.setBlock(x, 64, z, Block.WATER);
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaRipEv");
+        ItemStack trident = ItemStack.of(Material.TRIDENT).with(DataComponents.ENCHANTMENTS,
+                new EnchantmentList(Enchantment.RIPTIDE, 3));
+        EventNode<Event> node = EventNode.all("test-riptide").addListener(RiptideEvent.class, e -> e.setCancelled(true));
+        MinecraftServer.getGlobalEventHandler().addChild(node);
+        try {
+            attacker.player.setItemInMainHand(trident);
+            var release = new PlayerCancelItemUseEvent(attacker.player, PlayerHand.MAIN, trident, 15);
+            EventDispatcher.call(release);
+            assertFalse(release.isRiptideSpinAttack());
+            assertFalse(Riptide.spinning(attacker.player));
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
+            attacker.player.remove();
         }
     }
 

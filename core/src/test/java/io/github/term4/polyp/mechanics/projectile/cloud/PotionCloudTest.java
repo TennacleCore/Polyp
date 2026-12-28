@@ -1,15 +1,19 @@
 package io.github.term4.polyp.mechanics.projectile.cloud;
 
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.api.event.projectile.CloudEffectEvent;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.LingeringPotion;
 import io.github.term4.polyp.presets.vanilla.Projectiles;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.event.Event;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.PotionContents;
@@ -25,6 +29,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PotionCloudTest extends HeadlessServerTest {
@@ -59,6 +64,23 @@ class PotionCloudTest extends HeadlessServerTest {
             assertEquals(450, applied.potion().duration(), "1800 at the lingering 0.25");
             assertEquals(3.0f - 0.005f - 0.5f, c.radius(), 1e-4f);
         } finally {
+            c.remove();
+            z.remove();
+        }
+    }
+
+    @Test
+    void effectEventSkips() {
+        LivingEntity z = zombie(new Pos(540.5, 65, 101.5));
+        PotionCloud c = cloud(vanilla(), 540.5);
+        EventNode<Event> node = EventNode.all("test-cloud").addListener(CloudEffectEvent.class, e -> e.setCancelled(true));
+        MinecraftServer.getGlobalEventHandler().addChild(node);
+        try {
+            for (int t = 1; t <= 10; t++) c.update(t);
+            assertNull(slowness(z));
+            assertEquals(3.0f - 0.005f, c.radius(), 1e-4f);
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
             c.remove();
             z.remove();
         }

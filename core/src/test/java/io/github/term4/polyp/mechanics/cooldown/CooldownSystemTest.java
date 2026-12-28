@@ -2,10 +2,14 @@ package io.github.term4.polyp.mechanics.cooldown;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.api.event.item.ItemCooldownEvent;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.util.tick.TickSystem;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.event.Event;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.server.play.SetCooldownPacket;
@@ -48,6 +52,30 @@ class CooldownSystemTest extends HeadlessServerTest {
         setCombatTick(inst, 20);
         assertFalse(system.isOnCooldown(p.player, Material.ENDER_PEARL));
         assertTrue(system.tryUse(p.player, Material.ENDER_PEARL), "re-allowed at expiry");
+    }
+
+    @Test
+    void cooldownRuleAndEvent() {
+        Instance inst = flatInstance(MechanicsProfile.builder()
+                .set(MechanicsKeys.COOLDOWNS, CooldownConfig.builder().cooldown(Material.ENDER_PEARL, 20)
+                        .rule((player, material, listed) -> listed != null ? listed * 2 : null).build())
+                .build());
+        FakePlayer p = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5), "CooldownRule");
+        EventNode<Event> node = EventNode.all("test-cooldown").addListener(ItemCooldownEvent.class, e -> {
+            if (e.material() == Material.SNOWBALL) e.setCancelled(true);
+        });
+        MinecraftServer.getGlobalEventHandler().addChild(node);
+        try {
+            setCombatTick(inst, 0);
+            p.sent.clear();
+            assertTrue(system.tryUse(p.player, Material.ENDER_PEARL));
+            assertTrue(p.sent.stream().anyMatch(x -> x instanceof SetCooldownPacket c && c.cooldownTicks() == 40));
+            system.arm(p.player, Material.SNOWBALL, 20);
+            assertFalse(system.isOnCooldown(p.player, Material.SNOWBALL));
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
+            p.player.remove();
+        }
     }
 
     /** Each instance counts its own ticks, so the move alone strands the expiry - no world bridge involved. */

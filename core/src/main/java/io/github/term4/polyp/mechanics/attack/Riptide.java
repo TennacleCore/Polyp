@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.attack;
 
 import io.github.term4.polyp.Services;
+import io.github.term4.polyp.api.event.attack.RiptideEvent;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.item.Enchants;
@@ -15,6 +16,7 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.item.PlayerCancelItemUseEvent;
@@ -63,12 +65,15 @@ public final class Riptide {
         Player player = event.getPlayer();
         if (level <= 0 || event.getUseDuration() < config.minDrawTicks()) return;
         if (!config.canRelease().test(player, item)) return;
+        RiptideEvent spin = new RiptideEvent(player, item, level, config.spinTicks(), config.spinDamage());
+        EventDispatcher.call(spin);
+        if (spin.isCancelled()) return;
         event.setRiptideSpinAttack(true);
         var durability = services.durability();
         if (durability != null && config.wear() != 0) {
             durability.damageWithoutBreaking(player, event.getHand() == PlayerHand.MAIN ? EquipmentSlot.MAIN_HAND : EquipmentSlot.OFF_HAND, config.wear());
         }
-        player.setTag(SPIN, new Spin((long) player.getAliveTicks() + config.spinTicks(), config.spinDamage(), config.onSpinHit()));
+        player.setTag(SPIN, new Spin((long) player.getAliveTicks() + spin.spinTicks(), spin.spinDamage(), config.onSpinHit()));
         SoundEvent sound = config.sound().apply(level);
         if (sound != null) Fx.play(services, Fx.RIPTIDE, FxContext.of(player).withDetail(sound));
     }

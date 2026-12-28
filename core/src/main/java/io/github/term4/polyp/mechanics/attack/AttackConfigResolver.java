@@ -41,7 +41,8 @@ public final class AttackConfigResolver {
                 FieldValue.resolve(cfg.legacySightGate, ctx, false),
                 FieldValue.resolve(cfg.charge, ctx, false),
                 FieldValue.resolve(cfg.weaponUses, ctx, false),
-                FieldValue.resolve(cfg.riptide, ctx)
+                FieldValue.resolve(cfg.riptide, ctx),
+                FieldValue.resolve(cfg.mace, ctx)
         );
     }
 
@@ -56,7 +57,8 @@ public final class AttackConfigResolver {
             boolean legacySightGate,
             boolean charge,
             boolean weaponUses,
-            @Nullable RiptideConfig riptide
+            @Nullable RiptideConfig riptide,
+            @Nullable MaceConfig mace
     ) {
         public static ResolvedAttackConfig defaults() {
             return new ResolvedAttackConfig(
@@ -70,6 +72,7 @@ public final class AttackConfigResolver {
                     false,
                     false,
                     false,
+                    null,
                     null
             );
         }

@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.projectile;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.api.event.lightning.LightningHitEvent;
+import io.github.term4.polyp.api.event.projectile.TridentReturnEvent;
 import io.github.term4.polyp.mechanics.projectile.entities.arrow.ArrowEntity;
 import io.github.term4.polyp.mechanics.projectile.shootables.Ammo;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
@@ -38,6 +39,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -125,6 +127,32 @@ class ModernArrowTest extends HeadlessServerTest {
         } finally {
             shooter.remove();
             target.remove();
+        }
+    }
+
+    @Test
+    void returnEventKeepsIt() {
+        ItemStack loyal = ItemStack.of(Material.TRIDENT).with(DataComponents.ENCHANTMENTS,
+                new EnchantmentList(Enchantment.LOYALTY, 3));
+        LivingEntity target = zombie(new Pos(560.5, 65, 104.5));
+        LivingEntity shooter = looseZombie();
+        shooter.setInstance(instance, new Pos(560.5, 65, 100.5, 0f, 0f)).join();
+        EventNode<Event> keep = EventNode.all("test-return").addListener(TridentReturnEvent.class, e -> e.setCancelled(true));
+        MinecraftServer.getGlobalEventHandler().addChild(keep);
+        try {
+            var snap = ProjectileSnapshot.of(shooter, ThrownTrident.INSTANCE).withPower(1f)
+                    .withConfig(Projectiles.config()).withItem(loyal);
+            TridentEntity trident = (TridentEntity) new ProjectileSystem(Polyp.getInstance(), Projectiles.config()).launch(snap);
+            assertNotNull(trident);
+            awaitSpawn(trident);
+            for (int t = 1; t <= 40; t++) trident.tick(t * 50L);
+            assertFalse(trident.returning());
+            assertFalse(trident.isRemoved());
+            trident.remove();
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(keep);
+            target.remove();
+            shooter.remove();
         }
     }
 

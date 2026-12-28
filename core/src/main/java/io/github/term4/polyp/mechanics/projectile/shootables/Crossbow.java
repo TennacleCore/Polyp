@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile.shootables;
 
+import io.github.term4.polyp.api.event.projectile.CrossbowLoadEvent;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
@@ -18,6 +19,7 @@ import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.Event;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.item.ItemStack;
@@ -105,8 +107,11 @@ public final class Crossbow implements Shootable {
         List<ItemStack> load = new ArrayList<>(count);
         load.add(creative ? intangible(ammo) : ammo.withAmount(1));
         for (int i = 1; i < count; i++) load.add(intangible(ammo));
-        if (!creative && found != null) found.consume(p, 1);
-        p.setItemInHand(hand, crossbow.with(DataComponents.CHARGED_PROJECTILES, load));
+        CrossbowLoadEvent event = new CrossbowLoadEvent(p, hand, crossbow, load, !creative && found != null);
+        EventDispatcher.call(event);
+        if (event.isCancelled() || load.isEmpty()) return false;
+        if (event.consume() && found != null) found.consume(p, 1);
+        p.setItemInHand(hand, crossbow.with(DataComponents.CHARGED_PROJECTILES, List.copyOf(load)));
         return true;
     }
 

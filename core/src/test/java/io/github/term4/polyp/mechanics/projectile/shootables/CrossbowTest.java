@@ -1,9 +1,13 @@
 package io.github.term4.polyp.mechanics.projectile.shootables;
 
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.api.event.projectile.CrossbowLoadEvent;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.FireworkEntity;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.event.Event;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.item.component.FireworkExplosion;
 import net.minestom.server.item.component.FireworkList;
 import io.github.term4.polyp.mechanics.projectile.entities.arrow.ArrowEntity;
@@ -72,6 +76,28 @@ class CrossbowTest extends HeadlessServerTest {
             p.remove();
             near.remove();
             far.remove();
+        }
+    }
+
+    @Test
+    void loadEvent() {
+        Player p = FakePlayer.connect(instance, new Pos(440.5, 65, 100.5, 0f, 0f), "XbowLoad").player;
+        Crossbow bow = new Crossbow(Projectiles.crossbow());
+        ProjectileSystem system = new ProjectileSystem(Polyp.getInstance(), Projectiles.config());
+        EventNode<Event> node = EventNode.all("test-xbow").addListener(CrossbowLoadEvent.class, e -> {
+            e.rounds().subList(1, e.rounds().size()).clear();
+            e.consume(false);
+        });
+        MinecraftServer.getGlobalEventHandler().addChild(node);
+        try {
+            p.getInventory().setItemStack(1, ItemStack.of(Material.ARROW, 4));
+            p.setItemInMainHand(crossbow(Map.of(Enchantment.MULTISHOT, 1)));
+            assertTrue(bow.load(p, PlayerHand.MAIN, p.getItemInMainHand(), system));
+            assertEquals(1, p.getItemInMainHand().get(DataComponents.CHARGED_PROJECTILES, List.of()).size());
+            assertEquals(4, p.getInventory().getItemStack(1).amount());
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
+            p.remove();
         }
     }
 

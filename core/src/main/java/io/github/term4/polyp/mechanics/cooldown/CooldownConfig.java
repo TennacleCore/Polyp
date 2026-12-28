@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.cooldown;
 
+import net.minestom.server.entity.Player;
 import net.minestom.server.item.Material;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,23 +13,44 @@ import java.util.Map;
  */
 public final class CooldownConfig {
 
+    /** Code over the listed table: the ticks for this use, or null for none. */
+    @FunctionalInterface
+    public interface Rule {
+        @Nullable Integer ticks(Player player, Material material, @Nullable Integer listed);
+    }
+
     private final Map<Material, Integer> ticks;
+    private final @Nullable Rule rule;
 
-    private CooldownConfig(Builder b) { this.ticks = Map.copyOf(b.ticks); }
+    private CooldownConfig(Builder b) {
+        this.ticks = Map.copyOf(b.ticks);
+        this.rule = b.rule;
+    }
 
-    /** Vanilla ticks, or {@code null} for none. */
+    /** The listed vanilla ticks, or {@code null} for none. */
     public @Nullable Integer ticks(Material material) { return ticks.get(material); }
+
+    /** The listed ticks through the {@link Rule}. */
+    public @Nullable Integer ticks(Player player, Material material) {
+        Integer listed = ticks.get(material);
+        return rule != null ? rule.ticks(player, material, listed) : listed;
+    }
 
     public static Builder builder() { return new Builder(); }
     public Builder toBuilder() { return new Builder(this); }
 
     public static final class Builder {
         private final Map<Material, Integer> ticks = new HashMap<>();
+        private @Nullable Rule rule;
 
         Builder() {}
-        Builder(CooldownConfig c) { ticks.putAll(c.ticks); }
+        Builder(CooldownConfig c) {
+            ticks.putAll(c.ticks);
+            rule = c.rule;
+        }
 
         public Builder cooldown(Material material, int vanillaTicks) { ticks.put(material, vanillaTicks); return this; }
+        public Builder rule(@Nullable Rule rule) { this.rule = rule; return this; }
 
         public CooldownConfig build() { return new CooldownConfig(this); }
     }
