@@ -64,7 +64,6 @@ public class FishingBobberEntity extends ManagedProjectile {
 
     /** Vanilla bobber box height, for the 1.8 water-coverage slabs (the physics box is a point). */
     private static final double BOX_HEIGHT = 0.25;
-    private static final int GROUND_DESPAWN_TICKS = 1200;
     /** Vanilla hook box (both versions): clips the move; contact detection stays the point ray. */
     private static final BoundingBox MOVE_BOX = new BoundingBox(0.25, 0.25, 0.25);
 
@@ -326,10 +325,10 @@ public class FishingBobberEntity extends ManagedProjectile {
         super.updateProjectile(time);
         if (isRemoved()) return;
         if (shouldStopFishing()) { remove(); return; }
-        // 26.1 despawns a resting (non-stuck) bobber after 1200 grounded ticks (life); 1.8's counter is dead code.
-        // A hookStick bobber is frozen-stuck instead - the stuck lifecycle owns its removal (unstick on block break).
-        if (modernOrder && !isStuck() && isOnGround()) {
-            if (++groundTicks >= TickScaler.duration(scopeSubject(), GROUND_DESPAWN_TICKS, ProjectileSystem.KEY)) { remove(); return; }
+        // a hookStick bobber is frozen-stuck instead: the stuck lifecycle owns its removal (unstick on block break)
+        int life = FieldValue.resolve(typeConfig().groundLife, context(), modernOrder ? 1200 : 0);
+        if (life > 0 && !isStuck() && isOnGround()) {
+            if (++groundTicks >= TickScaler.duration(scopeSubject(), life, ProjectileSystem.KEY)) { remove(); return; }
         } else {
             groundTicks = 0;
         }

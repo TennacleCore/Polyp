@@ -526,6 +526,19 @@ class FishingBobberTest extends HeadlessServerTest {
     private static final Tag<Boolean> SPARED = Tag.Boolean("test:rod-spared");
 
     @Test
+    void groundLifeRule() {
+        ProjectileConfig base = Vanilla18.projectiles();
+        ProjectileConfig config = ProjectileConfig.builder(base)
+                .typeConfigs(base.typeConfig(FishingBobber.KEY).toBuilder().groundLife(5).build())
+                .build();
+        LivingEntity shooter = angler(new Pos(28.5, 66, 28.5, 0.0f, 90.0f));
+        ProjectileEntity bobber = launch(config, shooter);
+        for (int tick = 1; tick <= 200 && !bobber.isRemoved(); tick++) bobber.tick(tick * 50L);
+        assertTrue(bobber.isRemoved(), "a 1.8 bobber despawns once the rule sets a life");
+        shooter.remove();
+    }
+
+    @Test
     void lineSnapDiscardsPastTheConfiguredDistance() {
         ProjectileConfig base = Vanilla18.projectiles();
         ProjectileConfig config = ProjectileConfig.builder(base)
