@@ -101,11 +101,12 @@ public final class ExplosionConfigResolver {
             boolean exposureAfterBreak,
             ExplosionExposure.Grid exposureGrid
     ) {
-        public ResolvedExplosionConfig withFire(boolean fire) {
+        public ResolvedExplosionConfig with(Blast blast) {
             return new ResolvedExplosionConfig(power, damageConstant, floorDamage, damageModel, itemDamage, damageBypass,
-                    knockbackMultiplier, pushReduction, damageKnockback, packetPush, baseKnockback, baseHeight, baseScale,
-                    baseScaleOverAir, baseScaleUnderFeet, exposure, knockbackImpactFloor, fire, fireScope, affectsSource,
-                    knockbackTargets, pushEye, blockBreaking, blockBreakDelayTicks, exposureAfterBreak, exposureGrid);
+                    knockbackMultiplier * blast.knockbackScale(), pushReduction, damageKnockback, packetPush, baseKnockback,
+                    baseHeight, baseScale, baseScaleOverAir, baseScaleUnderFeet, exposure, knockbackImpactFloor,
+                    blast.fire() != null ? blast.fire() : fire, fireScope, affectsSource, knockbackTargets, pushEye,
+                    blast.breaksBlocks() ? blockBreaking : null, blockBreakDelayTicks, exposureAfterBreak, exposureGrid);
         }
     }
 }

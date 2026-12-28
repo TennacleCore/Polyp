@@ -3,6 +3,7 @@ package io.github.term4.polyp.presets.vanilla;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.shootables.Bow;
 import io.github.term4.polyp.mechanics.projectile.shootables.FishingRod;
+import io.github.term4.polyp.mechanics.projectile.types.WindCharge;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.Egg;
 import io.github.term4.polyp.mechanics.projectile.types.FishingBobber;
@@ -32,6 +33,7 @@ public final class Projectiles {
                         ProjectileTypeConfig.builder(Snowball.KEY).build(),
                         ProjectileTypeConfig.builder(Egg.KEY).build(),
                         ProjectileTypeConfig.builder(Pearl.KEY).selfHit(HitResponse.PASS_THROUGH).build(),
+                        windCharge(),
                         arrow(),
                         splashPotion(),
                         fishingBobber())
@@ -55,6 +57,16 @@ public final class Projectiles {
                 .gravity(0.05)
                 .physicsOrder(PhysicsOrder.DRAG_AFTER_MOVE) // 26.1 arrows kept the 1.8 order; only throwables flipped
                 .invulnHit(HitResponse.DEFLECT)
+                .build();
+    }
+
+    /** {@code WindChargeItem.use}: from the eye at 1.5, inaccuracy 1; a hurting projectile with no gravity or drag. */
+    public static ProjectileTypeConfig windCharge() {
+        return modernDeltas(ProjectileTypeConfig.builder(WindCharge.KEY))
+                .gravity(0.0).horizontalDrag(1.0).verticalDrag(1.0).waterDrag(1.0)
+                .speed(1.5).spread(0.0172275)
+                .spawnOffsetForward(0.0).spawnOffsetVertical(0.0)
+                .damage(1.0)
                 .build();
     }
 

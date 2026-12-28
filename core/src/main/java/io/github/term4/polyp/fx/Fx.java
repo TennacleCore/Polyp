@@ -71,6 +71,7 @@ public final class Fx {
     /** A critical arrow's flight-trail particles. */
     public static final Key ARROW_CRIT = Key.key("polyp:arrow_crit");
     public static final Key THROW_SNOWBALL = Key.key("polyp:throw_snowball");
+    public static final Key THROW_WIND_CHARGE = Key.key("polyp:throw_wind_charge");
     public static final Key THROW_EGG = Key.key("polyp:throw_egg");
     public static final Key THROW_PEARL = Key.key("polyp:throw_pearl");
     /** Pearl landed and moved its thrower. 1.8 has no pearl sound, so {@link #vanilla18()} leaves it unregistered. */
@@ -284,6 +285,7 @@ public final class Fx {
                 .register(ATTACK_KNOCKBACK, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_KNOCKBACK))
                 .register(ATTACK_NODAMAGE, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_NODAMAGE))
                 .register(ATTACK_HEARTS, Fx::damageHearts)
+                .register(THROW_WIND_CHARGE, throwSound(SoundEvent.ENTITY_WIND_CHARGE_THROW, Sound.Source.NEUTRAL))
                 .register(MACE_SMASH, ctx -> {
                     SoundEvent sound = ctx.detail(SoundEvent.class);
                     if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);

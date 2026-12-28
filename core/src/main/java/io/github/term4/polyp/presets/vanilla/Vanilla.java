@@ -23,6 +23,7 @@ public final class Vanilla {
                 .set(MechanicsKeys.DEATH, Death.config())
                 .set(MechanicsKeys.PLAYER, Player.config())
                 .set(MechanicsKeys.PROJECTILES, Projectiles.config())
+                .set(MechanicsKeys.COOLDOWNS, Cooldowns.config())
                 .set(MechanicsKeys.ATTRIBUTES, Attributes.config())
                 .set(MechanicsKeys.CONSUMABLES, Consumables.config())
                 .set(MechanicsKeys.VELOCITY, Movement.velocity())

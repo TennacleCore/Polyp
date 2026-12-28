@@ -21,6 +21,7 @@ import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.Egg;
 import io.github.term4.polyp.mechanics.projectile.types.Fireball;
+import io.github.term4.polyp.mechanics.projectile.types.WindCharge;
 import io.github.term4.polyp.mechanics.projectile.types.FishingBobber;
 import io.github.term4.polyp.mechanics.projectile.types.Pearl;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
@@ -387,6 +388,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         register(Pearl.INSTANCE);
         register(Arrow.INSTANCE);
         register(Fireball.INSTANCE);
+        register(WindCharge.INSTANCE);
         register(SplashPotion.INSTANCE);
         register(FishingBobber.INSTANCE);
         return this;

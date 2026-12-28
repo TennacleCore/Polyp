@@ -1,6 +1,7 @@
 package io.github.term4.polyp.vri;
 
 import io.github.term4.polyp.fx.FxContext;
+import io.github.term4.polyp.mechanics.explosion.Blast;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.util.HeldItems;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -54,7 +55,7 @@ final class RespawnAnchors {
         if (explosion == null) return;
         world.setBlock(pos, Block.AIR);
         // sourceless, as vanilla's badRespawnPointExplosion
-        explosion.explode(world, center, POWER, null, true);
+        explosion.explode(world, center, POWER, null, null, Blast.BURNING);
         e.setBlockingItemUse(true);
     }
 

@@ -58,6 +58,12 @@ public final class FallDamage extends DamageType {
 
     private record PrevMove(double y, boolean onGround) {}
 
+    // LivingEntity.currentImpulseImpactPos and its reset grace
+    private static final Tag<Impulse> IMPULSE = Tag.Transient("polyp:fall-impulse");
+    private static final int IMPULSE_GRACE_TICKS = 40;
+
+    private record Impulse(double y, long graceUntil) {}
+
     private @Nullable EventNode<@NotNull Event> node;
     private @Nullable DamageSystem system;
     private @Nullable TickSystem.Registration pollHook;
@@ -107,6 +113,23 @@ public final class FallDamage extends DamageType {
     public static void resetFallDistance(Entity entity) {
         entity.removeTag(FALL_DISTANCE);
         entity.removeTag(PREV);
+    }
+
+    /** 26.x {@code setIgnoreFallDamageFromCurrentImpulse}: the next landing's fall counts only from {@code impactY} down. */
+    public static void ignoreFallAbove(LivingEntity living, double impactY) {
+        Impulse prev = living.getTag(IMPULSE);
+        long until = living.getAliveTicks() + IMPULSE_GRACE_TICKS;
+        living.setTag(IMPULSE, new Impulse(impactY, prev != null ? Math.max(prev.graceUntil(), until) : until));
+    }
+
+    /** {@code ServerPlayer.onExplosionHit} by a wind charge. */
+    public static void softenFall(LivingEntity living) {
+        ignoreFallAbove(living, living.getPosition().y());
+    }
+
+    public static @Nullable Double impulseImpactY(Entity entity) {
+        Impulse impulse = entity.getTag(IMPULSE);
+        return impulse != null ? impulse.y() : null;
     }
 
     /** The entity's currently accumulated fall distance in blocks. */
@@ -204,6 +227,12 @@ public final class FallDamage extends DamageType {
         DamageSystem sys = this.system;
         if (sys == null) return;
         if (bounceNegatesFall(living, pos)) return;
+        Impulse impulse = living.getTag(IMPULSE);
+        if (impulse != null) {
+            distance = (float) Math.min(distance, impulse.y() - pos.y());
+            if (distance <= 0 || living.getAliveTicks() >= impulse.graceUntil()) living.removeTag(IMPULSE);
+            if (distance <= 0) return;
+        }
         DamageSnapshot snap = DamageSnapshot.of(living, this).withDetail(FallDetail.of(distance));
         DamageContext ctx = sys.contextFor(snap);
         // the fly ABILITY blocks fall damage even when not flying (1.8 EntityHuman.e !canFly, 26.1 mayfly);
@@ -212,6 +241,7 @@ public final class FallDamage extends DamageType {
         if (!DamageSystem.typeEnabled(ctx)) return;
         // skip below-threshold landings before any event fires
         if (ctx.baseAmount() <= 0) return;
+        living.removeTag(IMPULSE);
         sys.apply(snap);
     }
 }

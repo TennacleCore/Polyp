@@ -50,6 +50,10 @@ public final class MaceSmash {
     /** {@code hurtEnemy} then {@code postHurtEnemy}, on a landed smash. */
     public static void land(LivingEntity attacker, Entity victim, Services services) {
         float fall = FallDamage.fallDistance(attacker);
+        // calculateImpactPosition: an earlier impulse below the attacker still counts
+        Double impact = FallDamage.impulseImpactY(attacker);
+        double y = attacker.getPosition().y();
+        FallDamage.ignoreFallAbove(attacker, impact != null && impact <= y ? impact : y);
         KnockbackSystem knockback = services.knockback();
         if (knockback != null) {
             Vec motion = VelocityRule.tracked(attacker, services);

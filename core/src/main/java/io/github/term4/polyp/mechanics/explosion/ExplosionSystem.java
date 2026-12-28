@@ -12,6 +12,7 @@ import io.github.term4.polyp.mechanics.attribute.defense.Bypass;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.damage.Hurtable;
+import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.itemdamage.ItemDamageSystem;
 import io.github.term4.polyp.mechanics.damage.types.explosion.ExplosionDamage;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfigResolver.ExplosionContext;
@@ -146,9 +147,10 @@ public final class ExplosionSystem implements MechanicsModule {
         detonate(world, center, power, source, directHit, resolve(world, center, source, (double) power));
     }
 
-    /** {@code fire} decided by the exploder, not the config: a respawn anchor always burns. */
-    public void explode(@NotNull MechanicsWorld world, @NotNull Point center, float power, @Nullable Entity source, boolean fire) {
-        detonate(world, center, power, source, null, resolve(world, center, source, (double) power).withFire(fire));
+    /** {@code blast} overrides the scope where the exploder decides: a respawn anchor always burns, a wind charge only pushes. */
+    public void explode(@NotNull MechanicsWorld world, @NotNull Point center, float power, @Nullable Entity source,
+                        @Nullable Entity directHit, @NotNull Blast blast) {
+        detonate(world, center, power, source, directHit, resolve(world, center, source, (double) power).with(blast), blast);
     }
 
     /** Per-player explosion using the configured (or default) radius. */
@@ -161,9 +163,19 @@ public final class ExplosionSystem implements MechanicsModule {
 
     private void detonate(MechanicsWorld world, Point center, float power,
                           @Nullable Entity source, @Nullable Entity directHit, ResolvedExplosionConfig resolved) {
-        ExplosionEvent event = computeAndFire(world, center, power, source, resolved);
+        detonate(world, center, power, source, directHit, resolved, Blast.PLAIN);
+    }
+
+    private void detonate(MechanicsWorld world, Point center, float power, @Nullable Entity source,
+                          @Nullable Entity directHit, ResolvedExplosionConfig resolved, Blast blast) {
+        ExplosionEvent event = computeAndFire(world, center, power, source, resolved, blast);
         if (event == null) return;
-        applyEffects(world, center, power, source, directHit, event.targets(), resolved);
+        applyEffects(world, center, power, source, directHit, event.targets(), resolved, blast);
+        if (blast.softensFall()) {
+            for (ExplosionEvent.Target target : event.targets()) {
+                if (target.entity() instanceof Player player && target.knockback() != null) FallDamage.softenFall(player);
+            }
+        }
         // 1.8 gates hugeexplosion on strength >= 2 (Explosion.doExplosionB), but the field is gone from the 1.21.2+
         // packet and ViaBackwards hardcodes 0 downgrading it, so the client can only ever self-pick the small one
         if (power >= 2.0f) Fx.play(services, Fx.EXPLOSION_EMITTER, FxContext.at(world, center, source));
@@ -200,7 +212,7 @@ public final class ExplosionSystem implements MechanicsModule {
         ExplosionEvent event = computeAndFire(world, center, power, source, resolved);
         if (event == null) return;
         applyDamage(source, center, event.targets(), resolved.damageBypass());
-        world.broadcast(packet(center, power));
+        world.broadcast(packet(center, power, Blast.PLAIN));
         if (knockback != null) for (Player player : world.watchers()) player.sendPacket(impulse(player, knockback));
         if (power >= 2.0f) Fx.play(services, Fx.EXPLOSION_EMITTER, FxContext.at(world, center, source));
     }
@@ -226,12 +238,17 @@ public final class ExplosionSystem implements MechanicsModule {
     /** Builds the per-entity result set, fires the event, and returns the (possibly listener-edited) targets, or {@code null} if cancelled. */
     private @Nullable ExplosionEvent computeAndFire(MechanicsWorld world, Point center, float power,
                                                     @Nullable Entity source, ResolvedExplosionConfig resolved) {
+        return computeAndFire(world, center, power, source, resolved, Blast.PLAIN);
+    }
+
+    private @Nullable ExplosionEvent computeAndFire(MechanicsWorld world, Point center, float power,
+                                                    @Nullable Entity source, ResolvedExplosionConfig resolved, Blast blast) {
         // selected against INTACT geometry, before any damage; exposure rays meet those blocks too unless the
         // profile lets them see the crater (exposureAfterBreak)
         List<Point> blocks = resolved.blockBreaking() == null ? new ArrayList<>()
                 : ExplosionBlocks.select(world, center, power, resolved.blockBreaking(), context(world, center, source));
         Set<Point> cleared = resolved.exposureAfterBreak() && !blocks.isEmpty() ? Set.copyOf(blocks) : null;
-        List<ExplosionEvent.Target> targets = computeTargets(world, center, power, source, resolved, cleared);
+        List<ExplosionEvent.Target> targets = computeTargets(world, center, power, source, resolved, cleared, blast.damagesEntities());
         ExplosionEvent event = new ExplosionEvent(world, center, power, source, resolved.fire(), targets, blocks);
         EventDispatcher.call(event);
         return event.isCancelled() ? null : event;
@@ -239,7 +256,7 @@ public final class ExplosionSystem implements MechanicsModule {
 
     private List<ExplosionEvent.Target> computeTargets(MechanicsWorld world, Point center, float power,
                                                        @Nullable Entity source, ResolvedExplosionConfig resolved,
-                                                       @Nullable Set<Point> cleared) {
+                                                       @Nullable Set<Point> cleared, boolean damages) {
         List<ExplosionEvent.Target> targets = new ArrayList<>();
         double doubleRadius = power * 2.0;
         if (doubleRadius <= 0.0) return targets;
@@ -268,7 +285,7 @@ public final class ExplosionSystem implements MechanicsModule {
             if (hit == null) continue;
             // a dropped item takes the blast like anything else (vanilla EntityItem.damageEntity); its own
             // health/pricing lives in the item-damage config, so the raw curve amount is what it receives
-            float damage = entity instanceof ItemEntity || hurtable ? hit.damage() : !living ? 0f
+            float damage = !damages ? 0f : entity instanceof ItemEntity || hurtable ? hit.damage() : !living ? 0f
                     : resolved.damageModel().amount(
                             new DamageModel.Hit(entity, distance, exposure, hit.damage()));
             Vec push = kbTarget ? reduced(hit.knockback(), entity, distance, power, exposure, resolved) : null; // a non-KB target (mob) still takes damage, no push
@@ -297,7 +314,7 @@ public final class ExplosionSystem implements MechanicsModule {
     }
 
     private void applyEffects(MechanicsWorld world, Point center, float power, @Nullable Entity source,
-                              @Nullable Entity directHit, List<ExplosionEvent.Target> targets, ResolvedExplosionConfig resolved) {
+                              @Nullable Entity directHit, List<ExplosionEvent.Target> targets, ResolvedExplosionConfig resolved, Blast blast) {
         DamageSystem damage = services.damage();
         KnockbackSystem knockback = services.knockback();
         // Two phases so the visual explosion packet reaches everyone BEFORE the knockback velocity (Hypixel's order).
@@ -317,7 +334,7 @@ public final class ExplosionSystem implements MechanicsModule {
                         send -> velocitySends.add(() -> hold.run(send))));
             }
             for (Player player : world.watchers()) {
-                player.sendPacket(packet(center, power));
+                player.sendPacket(packet(center, power, blast));
                 Vec push = packetPush.get(player);
                 if (push != null) player.sendPacket(impulse(player, push));
             }
@@ -439,8 +456,8 @@ public final class ExplosionSystem implements MechanicsModule {
         return bypass != null ? snap.withBypass(bypass) : snap;
     }
 
-    private static ExplosionPacket packet(Point center, float power) {
-        return new ExplosionPacket(center, power, 0, Particle.EXPLOSION, SoundEvent.ENTITY_GENERIC_EXPLODE, WeightedList.of());
+    private static ExplosionPacket packet(Point center, float power, Blast blast) {
+        return new ExplosionPacket(center, power, 0, blast.particle(), blast.sound(), WeightedList.of());
     }
 
     // 26.4 moved the push off the explosion packet; still added client-side
