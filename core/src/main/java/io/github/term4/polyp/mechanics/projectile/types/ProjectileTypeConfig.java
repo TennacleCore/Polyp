@@ -269,6 +269,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     /** Per-axis motion scale after a landed hit when the projectile isn't removed (a trident's recoil). */
     public final @Nullable FieldValue<ProjectileContext, net.minestom.server.coordinate.Vec> hitRecoil;
     public final @Nullable FieldValue<ProjectileContext, Rocket> rocket;
+    /** The cloud a lingering potion leaves. */
+    public final @Nullable FieldValue<ProjectileContext, io.github.term4.polyp.mechanics.projectile.cloud.CloudConfig> cloud;
     /** Return to the shooter after a hit; {@code null} = stays (trident only). */
     public final @Nullable FieldValue<ProjectileContext, Homing> homing;
 
@@ -346,6 +348,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         hitRecoil = b.hitRecoil;
         homing = b.homing;
         rocket = b.rocket;
+        cloud = b.cloud;
     }
 
     /** Merges this config over {@code base}: this config's set fields win, unset fields fall back per resolution. */

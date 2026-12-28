@@ -34,6 +34,8 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.sound.SoundEvent;
 import java.util.Map;
+import io.github.term4.polyp.mechanics.projectile.cloud.CloudConfig;
+import io.github.term4.polyp.mechanics.projectile.types.LingeringPotion;
 import java.util.concurrent.ThreadLocalRandom;
 import io.github.term4.polyp.mechanics.projectile.types.FireworkRocket;
 import net.minestom.server.component.DataComponents;
@@ -66,6 +68,7 @@ public final class Projectiles {
                         trident(),
                         fireworkRocket(),
                         splashPotion(),
+                        lingeringPotion(),
                         fishingBobber())
                 .shootables(new Bow(), new FishingRod(), new TridentThrow(), new Crossbow(crossbow()))
                 .build();
@@ -172,6 +175,16 @@ public final class Projectiles {
                 .speed(1.5).spread(0.0172275)
                 .spawnOffsetForward(0.0).spawnOffsetVertical(0.0)
                 .damage(1.0)
+                .build();
+    }
+
+    /** {@code ThrownLingeringPotion.onHitAsPotion}: radius 3 shrinking to nothing over its 600 ticks, half a block per body. */
+    public static ProjectileTypeConfig lingeringPotion() {
+        return ProjectileTypeConfig.builder(splashPotion()).key(LingeringPotion.KEY)
+                .cloud(CloudConfig.builder()
+                        .radius(3.0f).radiusOnUse(-0.5f).duration(600).waitTime(10).radiusPerTick(-3.0f / 600)
+                        .reapplyDelay(20).applyEvery(5).minRadius(0.5f).instantStrength(0.5)
+                        .build())
                 .build();
     }
 

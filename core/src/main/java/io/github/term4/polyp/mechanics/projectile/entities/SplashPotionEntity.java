@@ -17,6 +17,7 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.entity.metadata.item.LingeringPotionMeta;
 import net.minestom.server.entity.metadata.item.SplashPotionMeta;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.item.ItemStack;
@@ -55,8 +56,7 @@ public class SplashPotionEntity extends ManagedProjectile {
         super(shooter, entityType, snap, effectiveConfig);
         // a modern client renders the whole entity from this item, so an empty one spawns an invisible potion
         ItemStack item = snap.item();
-        ((SplashPotionMeta) getEntityMeta()).setItem(
-                item != null && !item.isAir() ? item : ItemStack.of(Material.SPLASH_POTION));
+        setPotion(item != null && !item.isAir() ? item : ItemStack.of(defaultItem()));
         var ctx = ProjectileConfigResolver.ProjectileContext.of(snap, services());
         this.legacyPalette = FieldValue.resolve(effectiveConfig.legacyPotionColors, ctx, Boolean.FALSE);
         this.modernModel = FieldValue.resolve(effectiveConfig.modernSplash, ctx, Boolean.FALSE);
@@ -65,18 +65,33 @@ public class SplashPotionEntity extends ManagedProjectile {
     @Override
     protected void onImpact(@Nullable Entity hitEntity) {
         Instance instance = getInstance();
-        ItemStack item = ((SplashPotionMeta) getEntityMeta()).getItem();
+        ItemStack item = potion();
         if (instance == null) return;
         List<CustomPotionEffect> payload = VanillaPotions.payload(item,
                 modernModel ? VanillaPotions.Contents.MODERN : VanillaPotions.Contents.LEGACY);
         Point at = getPosition();
-        if (!payload.isEmpty()) {
-            Float scale = item.get(DataComponents.POTION_DURATION_SCALE);
-            float durationScale = scale != null ? scale : 1.0f;
-            if (modernModel) splashModern(at, payload, durationScale);
-            else splash(at, hitEntity, payload, durationScale);
-        }
+        Float scale = item.get(DataComponents.POTION_DURATION_SCALE);
+        release(item, payload, at, hitEntity, scale != null ? scale : 1.0f);
         broadcastSplashEvent(item, payload, at);
+    }
+
+    protected Material defaultItem() { return Material.SPLASH_POTION; }
+
+    private void setPotion(ItemStack item) {
+        if (getEntityMeta() instanceof SplashPotionMeta m) m.setItem(item);
+        else if (getEntityMeta() instanceof LingeringPotionMeta m) m.setItem(item);
+    }
+
+    private ItemStack potion() {
+        if (getEntityMeta() instanceof SplashPotionMeta m) return m.getItem();
+        if (getEntityMeta() instanceof LingeringPotionMeta m) return m.getItem();
+        return ItemStack.of(defaultItem());
+    }
+
+    protected void release(ItemStack item, List<CustomPotionEffect> payload, Point at, @Nullable Entity hitEntity, float durationScale) {
+        if (payload.isEmpty()) return;
+        if (modernModel) splashModern(at, payload, durationScale);
+        else splash(at, hitEntity, payload, durationScale);
     }
 
     /**
