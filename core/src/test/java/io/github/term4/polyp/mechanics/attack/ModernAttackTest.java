@@ -1,0 +1,123 @@
+package io.github.term4.polyp.mechanics.attack;
+
+import io.github.term4.polyp.api.event.attack.AttackEvent;
+import io.github.term4.polyp.presets.vanilla.Vanilla;
+import io.github.term4.polyp.testsupport.FakePlayer;
+import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.tracking.AttackStrengthTracker;
+import net.minestom.server.MinecraftServer;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.EntityType;
+import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.instance.Instance;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import net.minestom.server.network.packet.client.play.ClientPlayerPositionPacket;
+import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** 26.x {@code Player.attack} under the vanilla preset: the charge read before the hit's reset, and the crit it gates. */
+class ModernAttackTest extends HeadlessServerTest {
+
+    private static final AtomicReference<AttackEvent> SEEN = new AtomicReference<>();
+    private static final AtomicInteger IDS = new AtomicInteger();
+
+    @BeforeAll
+    static void installAttack() {
+        AttackSystem.install(polyp);
+        MinecraftServer.getGlobalEventHandler().addListener(AttackEvent.class, e -> {
+            e.critical();
+            SEEN.set(e);
+        });
+    }
+
+    private static AttackEvent falling(Consumer<FakePlayer> before) {
+        Instance inst = flatInstance(Vanilla.profile());
+        int id = IDS.incrementAndGet();
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 65, 8.5, 0f, 0f), "Ma" + id);
+        FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 10.5), "Mv" + id);
+        try {
+            attacker.player.addPacketToQueue(new ClientTeleportConfirmPacket(attacker.player.getLastSentTeleportId(), attacker.player.getPosition()));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 66, 8.5), (byte) 0));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 65.8, 8.5), (byte) 0));
+            attacker.player.interpretPacketQueue();
+            before.accept(attacker);
+            SEEN.set(null);
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, victim.player, null));
+            return SEEN.get();
+        } finally {
+            attacker.player.remove();
+            victim.player.remove();
+        }
+    }
+
+    @Test
+    void fullChargeFallingCrits() {
+        AttackEvent hit = falling(a -> {});
+        assertEquals(1f, hit.strength());
+        assertTrue(hit.critical());
+    }
+
+    @Test
+    void sprintingNeverCrits() {
+        assertFalse(falling(a -> a.player.setSprinting(true)).critical());
+    }
+
+    @Test
+    void weakChargeNeverCrits() {
+        // a fist's delay is 5 ticks: half a tick in
+        AttackEvent hit = falling(a -> AttackStrengthTracker.reset(a.player));
+        assertEquals(0.1f, hit.strength(), 1e-6);
+        assertFalse(hit.critical());
+    }
+
+    @Test
+    void swordSweepsTheBystander() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaSweep");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        LivingEntity bystander = new LivingEntity(EntityType.ZOMBIE);
+        LivingEntity far = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 10.5)).join();
+        bystander.setInstance(inst, new Pos(9.5, 64, 10.5)).join();
+        far.setInstance(inst, new Pos(12.5, 64, 10.5)).join();
+        for (LivingEntity e : new LivingEntity[]{target, bystander, far}) e.setHealth(20f);
+        try {
+            attacker.player.refreshOnGround(true);
+            attacker.player.setItemInMainHand(ItemStack.of(Material.IRON_SWORD));
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, target, null));
+            assertTrue(target.getHealth() < 20f);
+            // 1 + 0 x base, less a zombie's 2 armor (6%)
+            assertEquals(20f - 0.94f, bystander.getHealth(), 1e-4);
+            assertEquals(20f, far.getHealth());
+        } finally {
+            attacker.player.remove();
+            target.remove();
+            bystander.remove();
+            far.remove();
+        }
+    }
+
+    @Test
+    void theHitResetsTheCharge() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaReset");
+        FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 10.5), "MvReset");
+        try {
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, victim.player, null));
+            assertEquals(0.1f, AttackStrengthTracker.strength(attacker.player, services.attributes()), 1e-6);
+        } finally {
+            attacker.player.remove();
+            victim.player.remove();
+        }
+    }
+}

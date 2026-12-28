@@ -11,6 +11,7 @@ import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -78,10 +79,12 @@ public final class KnockbackCalculator {
         DirAndStrength normKb = resolveDS(raw, cfg, false);
         DirAndStrength extraKb = hasExtra ? resolveDS(raw, cfg, true) : null;
 
-        Vec kb = normKb.direction().mul(normKb.h(), normKb.v(), normKb.h());
+        double resisted = cfg.resistance().factor(resistanceOf(t));
+        if (resisted <= 0) return null;
+        Vec kb = normKb.direction().mul(normKb.h(), normKb.v(), normKb.h()).mul(resisted);
         // vanilla scales the extra horizontally by level; vertical is fixed
         Vec kbe = extraKb != null
-                ? extraKb.direction().mul(extraKb.h() * extraLevel, extraKb.v(), extraKb.h() * extraLevel)
+                ? extraKb.direction().mul(extraKb.h() * extraLevel, extraKb.v(), extraKb.h() * extraLevel).mul(resisted)
                 : null;
 
         // threaded onto the state ctx so every stage/component reads the same velocity
@@ -103,11 +106,18 @@ public final class KnockbackCalculator {
         int level = snap.extraKnockback();
         Entity a = snap.source();
         // sprint is server state, not on the snapshot; the leniency window scales to live TPS (identity at 20)
-        if (snap.melee() && a != null) {
+        if (snap.melee() && a != null && cfg.sprintLevel()) {
             int sprBuf = TickScaler.duration(cfg.sprintBuffer(), services.profiles().resolve(a, MechanicsKeys.TICK_SCALING), KnockbackSystem.KEY);
             if (SprintTracker.wasRecentlySprinting(services.sprintTracker(), a, sprBuf)) level++;
         }
         return level;
+    }
+
+    private double resistanceOf(Entity target) {
+        if (!(target instanceof LivingEntity living)) return 0;
+        var attributes = services.attributes();
+        return attributes != null ? attributes.knockbackResistance(living)
+                : living.getAttributeValue(net.minestom.server.entity.attribute.Attribute.KNOCKBACK_RESISTANCE);
     }
 
     private record DirContext(Point oPt, Vec dir) {}

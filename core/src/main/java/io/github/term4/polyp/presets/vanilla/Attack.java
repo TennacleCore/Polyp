@@ -1,0 +1,144 @@
+package io.github.term4.polyp.presets.vanilla;
+
+import io.github.term4.polyp.MechanicsKeys;
+import io.github.term4.polyp.Services;
+import io.github.term4.polyp.api.event.attack.AttackEvent;
+import io.github.term4.polyp.fx.Fx;
+import io.github.term4.polyp.fx.FxContext;
+import io.github.term4.polyp.item.Enchants;
+import io.github.term4.polyp.mechanics.attack.AttackConfig;
+import io.github.term4.polyp.mechanics.attack.AttackSteps;
+import io.github.term4.polyp.mechanics.attribute.Attribute;
+import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
+import io.github.term4.polyp.mechanics.attribute.combat.CombatFacts;
+import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
+import io.github.term4.polyp.mechanics.damage.DamageSystem;
+import io.github.term4.polyp.mechanics.damage.DamageSystem.DamageOutcome;
+import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
+import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
+import io.github.term4.polyp.world.WorldPolicy;
+import net.kyori.adventure.key.Key;
+import net.minestom.server.collision.BoundingBox;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.metadata.other.ArmorStandMeta;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import net.minestom.server.registry.RegistryTag;
+import org.jetbrains.annotations.Nullable;
+
+/** 26.x melee ({@code Player.attack}): the charge, the full-strength sprint hit, sweeps, and two-step knockback. */
+public final class Attack {
+
+    private Attack() {}
+
+    public static AttackConfig config() {
+        return AttackConfig.builder()
+                .enabled(true)
+                .ruleset(ruleset())
+                .criticalRule(AttackEvent.CriticalRule.modern())
+                .charge(true)
+                .deadHitTicks(AttackConfig.MODERN_DEAD_HIT_TICKS)
+                .build();
+    }
+
+    public static AttackEvent.AttackRule.Ruleset ruleset() {
+        return ModernAttack::new;
+    }
+
+    private static final RegistryTag<Material> SWORDS = Material.staticRegistry().getTag(Key.key("minecraft:swords"));
+
+    private record ModernAttack(Services services) implements AttackEvent.AttackRule {
+        @Override public void processAttack(AttackEvent event) {
+            AttackSteps.hold(event, services, () -> land(event));
+        }
+
+        private void land(AttackEvent event) {
+            Entity target = event.target();
+            boolean sprintHit = event.fullStrength() && event.attackerSprinting();
+            if (sprintHit) Fx.play(services, Fx.ATTACK_KNOCKBACK, FxContext.of(event.attacker()));
+            DamageOutcome result = AttackSteps.damage(event, services);
+            if (!result.landed()) {
+                Fx.play(services, Fx.ATTACK_NODAMAGE, FxContext.of(event.attacker()));
+                return;
+            }
+            int level = Enchants.level(event.item(), io.github.term4.polyp.mechanics.attribute.catalog.enchant.Knockback.KEY) + (sprintHit ? 1 : 0);
+            push(event, target, result, level, null);
+            if (level > 0) AttackSteps.afterHit(event, true);
+            boolean sweep = sweeps(event, sprintHit);
+            if (sweep) sweep(event);
+            if (!event.critical() && !sweep) {
+                Fx.play(services, event.fullStrength() ? Fx.ATTACK_STRONG : Fx.ATTACK_WEAK, FxContext.of(event.attacker()));
+            }
+            AttackSteps.sparkles(event, services, event.strength() > 0 && AttackSteps.magic(event, services));
+        }
+
+        // a fresh hit pushes twice; an overdamage hit only the second time, and only with a level
+        private void push(AttackEvent event, Entity victim, DamageOutcome result, int level, @Nullable KnockbackConfig shape) {
+            if (result == DamageOutcome.FRESH_DAMAGE) {
+                AttackSteps.knockback(event, victim, services, level, shape);
+            } else if (level > 0) {
+                KnockbackConfig scoped = shape != null ? shape : services.profiles().resolve(victim, MechanicsKeys.KNOCKBACK);
+                if (scoped != null) AttackSteps.knockback(event, victim, services, level, Knockback.secondPushOnly(scoped));
+            }
+        }
+
+        // Player.isSweepAttack: a full, plain, grounded, slow swing with a sword
+        private boolean sweeps(AttackEvent event, boolean sprintHit) {
+            if (!event.fullStrength() || event.critical() || sprintHit) return false;
+            if (!(event.attacker() instanceof LivingEntity attacker) || !MotionTracker.onGround(attacker)) return false;
+            double speed = attacker.getAttributeValue(net.minestom.server.entity.attribute.Attribute.MOVEMENT_SPEED) * 2.5;
+            var moved = MotionTracker.positionDelta(attacker);
+            if (moved.x() * moved.x() + moved.z() * moved.z() >= speed * speed) return false;
+            ItemStack held = attacker.getItemInMainHand();
+            return SWORDS != null && SWORDS.contains(held.material());
+        }
+
+        // Player.doSweepAttack: 1 + ratio x the swing's base on each body beside the target, at the charge
+        private void sweep(AttackEvent event) {
+            Entity target = event.target();
+            if (target == null || !(event.attacker() instanceof LivingEntity attacker)) return;
+            Fx.play(services, Fx.ATTACK_SWEEP, FxContext.of(attacker));
+            DamageSystem dmg = services.damage();
+            if (dmg == null) return;
+            float base = (float) attacker.getAttributeValue(net.minestom.server.entity.attribute.Attribute.SWEEPING_DAMAGE_RATIO)
+                    * swingBase(event) + 1f;
+            KnockbackConfig scoped = services.profiles().resolve(target, MechanicsKeys.KNOCKBACK);
+            for (Entity nearby : target.getInstance().getNearbyEntities(target.getPosition(), 4.0)) {
+                if (nearby == attacker || nearby == target || !(nearby instanceof LivingEntity living)) continue;
+                if (nearby.getEntityMeta() instanceof ArmorStandMeta stand && stand.isMarker()) continue;
+                if (!beside(target, nearby)) continue;
+                if (attacker.getPosition().distanceSquared(nearby.getPosition()) >= 9.0) continue;
+                if (!WorldPolicy.canAffect(attacker, nearby)) continue;
+                float amount = (base + enchantBonus(attacker, living, event.item())) * event.strength();
+                DamageOutcome result = dmg.apply(DamageSnapshot.of(nearby, MeleeDamage.INSTANCE)
+                        .withSource(attacker).withItem(event.item()).withAmount(amount));
+                if (result.landed() && scoped != null) push(event, nearby, result, 1, Knockback.sweep(scoped));
+            }
+        }
+
+        // getEntitiesOfClass(target box inflated 1, 0.25, 1)
+        private static boolean beside(Entity target, Entity nearby) {
+            BoundingBox t = target.getBoundingBox(), n = nearby.getBoundingBox();
+            Pos tp = target.getPosition(), np = nearby.getPosition();
+            return np.x() + n.minX() < tp.x() + t.maxX() + 1.0 && np.x() + n.maxX() > tp.x() + t.minX() - 1.0
+                    && np.y() + n.minY() < tp.y() + t.maxY() + 0.25 && np.y() + n.maxY() > tp.y() + t.minY() - 0.25
+                    && np.z() + n.minZ() < tp.z() + t.maxZ() + 1.0 && np.z() + n.maxZ() > tp.z() + t.minZ() - 1.0;
+        }
+
+        // the swing's own base at this charge, before enchantments: what doSweepAttack is handed
+        private float swingBase(AttackEvent event) {
+            return MeleeDamage.INSTANCE.snapshot(event.attacker(), event.target(), false, event.item(), services, event.strength())
+                    .amount() - enchantBonus(event.attacker(), event.target(), event.item()) * event.strength();
+        }
+
+        private float enchantBonus(Entity attacker, Entity victim, @Nullable ItemStack item) {
+            AttributeSystem attrs = services.attributes();
+            if (attrs == null || !(attacker instanceof LivingEntity le)) return 0f;
+            return (float) attrs.context(le, item != null ? item : le.getItemInMainHand())
+                    .with(CombatFacts.TARGET, victim).value(Attribute.MELEE_FLAT_ADD, 0);
+        }
+    }
+}

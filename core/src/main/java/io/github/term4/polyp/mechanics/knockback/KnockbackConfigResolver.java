@@ -83,6 +83,7 @@ public final class KnockbackConfigResolver {
         // no knockback-level invul window (gating is the attack processor's job)
         return new ResolvedKnockbackConfig(
                 FieldValue.resolve(cfg.sprintBuffer, ctx, 0),
+                FieldValue.resolve(cfg.sprintLevel, ctx, Boolean.TRUE),
                 FieldValue.resolve(cfg.horizontal, ctx, 0.0),
                 FieldValue.resolve(cfg.vertical, ctx, 0.0),
                 FieldValue.resolve(cfg.extraHorizontal, ctx, 0.0),
@@ -108,6 +109,7 @@ public final class KnockbackConfigResolver {
                 FieldValue.resolve(cfg.velocityCap, ctx, LegacyVelocity.DEFAULT_CAP), // vanilla 1.8 wire ±3.9
                 FieldValue.resolve(cfg.wireRule, ctx),
                 FieldValue.resolve(cfg.airborneVertical, ctx, Boolean.TRUE), // 1.8 always lifts
+                FieldValue.resolve(cfg.resistance, ctx, KnockbackConfig.Resistance.NONE),
                 FieldValue.resolve(cfg.meleeVelocityToViewers, ctx, Boolean.TRUE),
                 cfg.customComponents,
                 cfg.frictionRule,
@@ -120,6 +122,7 @@ public final class KnockbackConfigResolver {
     /** Resolved plain values, defaults coalesced here; {@code null} only where unset is semantic (bounds = no clamp, velocity = the victim's scope chain). */
     public record ResolvedKnockbackConfig(
             int sprintBuffer,
+            boolean sprintLevel,
             double horizontal,
             double vertical,
             double extraHorizontal,
@@ -145,6 +148,7 @@ public final class KnockbackConfigResolver {
             double velocityCap,
             @Nullable KnockbackConfig.WireRule wireRule,
             boolean airborneVertical,
+            KnockbackConfig.Resistance resistance,
             boolean meleeVelocityToViewers,
             @Nullable List<KnockbackComponent> customComponents,
             @Nullable KnockbackConfig.FrictionRule frictionRule,

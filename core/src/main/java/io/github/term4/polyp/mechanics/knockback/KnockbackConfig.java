@@ -146,6 +146,8 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
 
     /** Recent-sprint window (ticks) for the melee sprint {@code +1} extra level; {@code 0} = live sprint state only. */
     public final FieldValue<KnockbackContext, Integer> sprintBuffer;
+    /** Whether a sprinting melee attacker adds a level here; unset true. 26.x's ruleset adds its own, on a full charge only. */
+    public final FieldValue<KnockbackContext, Boolean> sprintLevel;
     /** Base horizontal strength (b/t); vanilla 1.8 hurt-KB {@code 0.4}. */
     public final FieldValue<KnockbackContext, Double> horizontal;
     /** Base vertical strength (b/t); vanilla 1.8 {@code 0.4}. */
@@ -202,6 +204,24 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
      */
     public final FieldValue<KnockbackContext, Double> velocityCap;
     /** Transform on the final wire velocity ({@link WireRule}); unset = none. */
+    /** What the victim's knockback resistance leaves of a push: 1 keeps it whole, 0 or less cancels it. */
+    @FunctionalInterface
+    public interface Resistance {
+
+        double factor(double resistance);
+
+        /** Ignored, as Polyp's melee has always done. */
+        Resistance NONE = resistance -> 1.0;
+
+        /** 26.x {@code LivingEntity.knockback}: {@code power × (1 − resistance)}. */
+        Resistance SCALE = resistance -> 1.0 - resistance;
+
+        static void registerFactories() {
+            io.github.term4.polyp.config.FieldFns.register(Resistance.class, "none", "resistance ignored", args -> NONE);
+            io.github.term4.polyp.config.FieldFns.register(Resistance.class, "scale", "power x (1 - resistance) (26.x)", args -> SCALE);
+        }
+    }
+
     public final FieldValue<KnockbackContext, WireRule> wireRule;
     /** Whether viewers are sent a melee hit's velocity too; vanilla sends it to the victim alone. Unset: viewers too. */
     public final FieldValue<KnockbackContext, Boolean> meleeVelocityToViewers;
@@ -210,6 +230,8 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
      * off-ground victim keeps its {@code motY} (the anti-juggle rule), gated on the reconstructed onGround; horizontal is unaffected.
      */
     public final FieldValue<KnockbackContext, Boolean> airborneVertical;
+    /** Unset: {@link Resistance#NONE}. */
+    public final FieldValue<KnockbackContext, Resistance> resistance;
     /**
      * Pluggable transforms applied in order on the final knockback vector (b/t), after all base/extra/friction/bounds
      * logic. Each {@link KnockbackComponent} self-gates and may apply non-linear logic the base pipeline can't.
@@ -238,6 +260,7 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
     private KnockbackConfig(Builder b) {
         super(b.subConfig);
         sprintBuffer = b.sprintBuffer;
+        sprintLevel = b.sprintLevel;
         horizontal = b.horizontal;
         vertical = b.vertical;
         extraHorizontal = b.extraHorizontal;
@@ -263,6 +286,7 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         velocityCap = b.velocityCap;
         wireRule = b.wireRule;
         airborneVertical = b.airborneVertical;
+        resistance = b.resistance;
         meleeVelocityToViewers = b.meleeVelocityToViewers;
         customComponents = b.customComponents;
         frictionRule = b.frictionRule;

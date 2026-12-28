@@ -1,0 +1,90 @@
+package io.github.term4.polyp.mechanics.attack;
+
+import io.github.term4.polyp.Services;
+import io.github.term4.polyp.api.event.attack.AttackEvent;
+import io.github.term4.polyp.fx.Fx;
+import io.github.term4.polyp.fx.FxContext;
+import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
+import io.github.term4.polyp.mechanics.damage.DamageSystem;
+import io.github.term4.polyp.mechanics.damage.DamageSystem.DamageOutcome;
+import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
+import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
+import io.github.term4.polyp.mechanics.knockback.KnockbackSnapshot;
+import io.github.term4.polyp.mechanics.knockback.KnockbackSystem;
+import io.github.term4.polyp.platform.player.PolypPlayer;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
+
+/** The pieces both eras' melee rulesets are built from. */
+public final class AttackSteps {
+
+    private AttackSteps() {}
+
+    /** Freezes the crit and the item, then runs {@code land} inside the damage system's hold for the victim. */
+    public static void hold(AttackEvent event, Services services, Runnable land) {
+        // crit runs a collision probe and item reads the hand: the hit reads both twice
+        event.overrideCritical(event.critical());
+        event.overrideItem(event.item());
+        DamageSystem dmg = services.damage();
+        if (dmg == null || event.target() == null) {
+            land.run();
+            return;
+        }
+        DamageSnapshot hit = DamageSnapshot.of(event.target(), MeleeDamage.INSTANCE)
+                .withSource(event.attacker()).withItem(event.item());
+        dmg.land(hit, () -> {
+            land.run();
+            return null;
+        });
+    }
+
+    /** The melee damage at the event's charge; {@code FRESH_DAMAGE} with no damage system, as nothing absorbs it. */
+    public static DamageOutcome damage(AttackEvent event, Services services) {
+        DamageSystem dmg = services.damage();
+        if (dmg == null || event.target() == null) return DamageOutcome.FRESH_DAMAGE;
+        return dmg.apply(MeleeDamage.INSTANCE.snapshot(
+                event.attacker(), event.target(), event.critical(), event.item(), services, event.strength()));
+    }
+
+    /** The crit and enchantment sparkles, each on its own. */
+    public static void sparkles(AttackEvent event, Services services, boolean magic) {
+        if (event.target() == null || services.damage() == null) return;
+        boolean fake = event.finalSnap().aim() != null;
+        FxContext fx = FxContext.of(event.attacker(), event.target());
+        if (event.critical()) Fx.play(services, fake ? Fx.FAKE_CRIT : Fx.CRIT, fx);
+        if (magic) Fx.play(services, fake ? Fx.FAKE_MAGIC_CRIT : Fx.MAGIC_CRIT, fx);
+    }
+
+    /** Whether the hit carries enchantment damage at all. */
+    public static boolean magic(AttackEvent event, Services services) {
+        return event.target() != null && MeleeDamage.enchantCritical(event.attacker(), event.target(), event.item(), services);
+    }
+
+    /** The victim's knockback at {@code extraLevel}; {@code config} null = the victim's scoped one. */
+    public static void knockback(AttackEvent event, Services services, int extraLevel, @Nullable KnockbackConfig config) {
+        if (event.target() != null) knockback(event, event.target(), services, extraLevel, config);
+    }
+
+    public static void knockback(AttackEvent event, Entity victim, Services services, int extraLevel, @Nullable KnockbackConfig config) {
+        KnockbackSystem kb = services.knockback();
+        if (kb == null) return;
+        Pos aim = event.finalSnap().aim(); // swing-filled hit: KB follows the intersecting ray, not the live look
+        kb.apply(new KnockbackSnapshot(victim, true, event.attacker(), null,
+                aim != null ? aim.direction() : null, config, extraLevel));
+    }
+
+    /** The attacker's own {@code fullHitScale} slowdown, when {@code slow}, and the sprint reset. */
+    public static void afterHit(AttackEvent event, boolean slow) {
+        if (!(event.attacker() instanceof LivingEntity le)) return;
+        double scale = event.resolvedConfig().fullHitScale();
+        if (slow && scale != 1.0) MotionTracker.scaleHorizontalResidual(le, scale);
+        if (le instanceof PolypPlayer op && event.resolvedConfig().suppressSprintResetEcho()) {
+            op.suppressSelf(() -> op.setSprinting(false));
+        } else {
+            le.setSprinting(false);
+        }
+    }
+}

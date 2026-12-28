@@ -38,6 +38,12 @@ public final class MeleeDamage extends DamageType {
      */
     public DamageSnapshot snapshot(Entity attacker, Entity target, boolean critical, @Nullable ItemStack item,
                                    Services services) {
+        return snapshot(attacker, target, critical, item, services, 1f);
+    }
+
+    /** At a 1.9+ attack charge: the weapon's part scales by {@code 0.2 + s² · 0.8}, the enchantments' by {@code s}. */
+    public DamageSnapshot snapshot(Entity attacker, Entity target, boolean critical, @Nullable ItemStack item,
+                                   Services services, float strength) {
         DamageSnapshot prelim = DamageSnapshot.of(target, this).withSource(attacker).withItem(item);
         // victim-scoped chain so per-profile melee tables resolve
         DamageSystem dmg = services != null ? services.damage() : null;
@@ -52,6 +58,7 @@ public final class MeleeDamage extends DamageType {
                 ? attrs.context(le, item != null ? item : le.getItemInMainHand()).with(CombatFacts.TARGET, target)
                 : null;
         if (actx != null) amount = (float) actx.value(Attribute.ATTACK_DAMAGE, amount);
+        amount *= 0.2F + strength * strength * 0.8F;
 
         float uncritted = amount;
         if (critical) {
@@ -59,7 +66,7 @@ public final class MeleeDamage extends DamageType {
             if (crit != null) amount *= crit.floatValue();
         }
 
-        float flat = actx != null ? (float) actx.value(Attribute.MELEE_FLAT_ADD, 0) : 0f;
+        float flat = actx != null ? strength * (float) actx.value(Attribute.MELEE_FLAT_ADD, 0) : 0f;
         amount += flat;
         uncritted += flat;
 

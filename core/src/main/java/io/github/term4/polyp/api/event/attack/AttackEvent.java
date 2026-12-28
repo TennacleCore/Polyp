@@ -31,6 +31,7 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
 
     private @Nullable Boolean overrideCritical;
     private @Nullable ItemStack overrideItem;
+    private float strength = 1f;
 
     public AttackEvent(AttackSnapshot snapshot, Services services) {
         super(snapshot, services);
@@ -70,6 +71,16 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
     /** Per-hit item override ({@code null} = the attacker's main hand). */
     public @Nullable ItemStack overrideItem() { return overrideItem; }
     public void overrideItem(@Nullable ItemStack item) { this.overrideItem = item; }
+
+    /** The charge read before this hit reset it, 0 to 1; always 1 unless {@link AttackConfig#charge}. */
+    public float strength() { return strength; }
+    public void strength(float strength) { this.strength = strength; }
+
+    /** Vanilla's {@code > 0.9}: what a crit, a sprint hit's knockback and a sweep need. */
+    public boolean fullStrength() { return strength > 0.9F; }
+
+    /** The attacker's sprint as the server holds it. */
+    public boolean attackerSprinting() { return attacker().isSprinting(); }
 
     public Entity attacker() { return finalSnap().attacker(); }
     public @Nullable Entity target() { return finalSnap().target(); }
@@ -145,8 +156,11 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
                     && !e.attackerBlind() && !e.attackerRiding() && e.target() instanceof LivingEntity;
         }
 
-        // stub: 26.1 also refuses a sprinting attacker and a weak charge
-        static CriticalRule modern() { return vanilla(); }
+        /** 26.x: 1.8's on a full charge, never while sprinting. */
+        static CriticalRule modern() {
+            CriticalRule airborne = vanilla();
+            return e -> e.fullStrength() && !e.attackerSprinting() && airborne.isCritical(e);
+        }
 
         static CriticalRule never() { return e -> false; }
 
@@ -156,7 +170,7 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
             FieldFns.register(CriticalRule.class, "vanilla", "1.8's crit on the client's on-ground flag", args -> vanilla());
             FieldFns.register(CriticalRule.class, "airborne(ground)", "1.8's crit with its own ground check",
                     args -> airborne(args.arity(1).of(0, GroundCheck.class)));
-            FieldFns.register(CriticalRule.class, "modern", "26.1's crit; stubbed as 1.8's", args -> modern());
+            FieldFns.register(CriticalRule.class, "modern", "26.x's crit: full charge, no sprint", args -> modern());
             FieldFns.register(CriticalRule.class, "never", "no crits", args -> never());
             FieldFns.register(CriticalRule.class, "always", "every hit crits", args -> always());
         }

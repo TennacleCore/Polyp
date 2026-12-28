@@ -26,6 +26,7 @@ public final class Vocabulary {
             io.github.term4.polyp.fx.FxEffect.registerFactories();
             io.github.term4.polyp.mechanics.knockback.KnockbackConfig.DirectionMode.registerFactories();
             io.github.term4.polyp.mechanics.knockback.KnockbackConfig.FrictionMode.registerFactories();
+            io.github.term4.polyp.mechanics.knockback.KnockbackConfig.Resistance.registerFactories();
             io.github.term4.polyp.mechanics.explosion.ExplosionConfig.FireScope.registerFactories();
             io.github.term4.polyp.mechanics.explosion.ExplosionExposure.Rays.registerFactories();
             io.github.term4.polyp.mechanics.explosion.ExplosionExposure.Grid.registerFactories();

@@ -47,6 +47,13 @@ public final class Fx {
     public static final Key FAKE_CRIT = Key.key("polyp:fake_crit");
     /** {@link #MAGIC_CRIT} on a server-filled swing hit. */
     public static final Key FAKE_MAGIC_CRIT = Key.key("polyp:fake_magic_crit");
+    /** 26.x attack sounds, the attacker's to everyone near: a sweep (with its arc), a full or weak swing, a sprint hit's
+     *  knockback, a hit that landed nothing. 1.8 had none. */
+    public static final Key ATTACK_SWEEP = Key.key("polyp:attack_sweep");
+    public static final Key ATTACK_STRONG = Key.key("polyp:attack_strong");
+    public static final Key ATTACK_WEAK = Key.key("polyp:attack_weak");
+    public static final Key ATTACK_KNOCKBACK = Key.key("polyp:attack_knockback");
+    public static final Key ATTACK_NODAMAGE = Key.key("polyp:attack_nodamage");
     /** Food chewed this tick - on the vanilla eating cadence (every 4 ticks). */
     public static final Key EAT = Key.key("polyp:eat");
     public static final Key DRINK = Key.key("polyp:drink");
@@ -263,6 +270,11 @@ public final class Fx {
         return vanilla18()
                 .register(CRIT, FxHandler.hitAnimation(EntityAnimationPacket.Animation.CRITICAL_EFFECT)
                         .and(FxHandler.sound(SoundEvent.ENTITY_PLAYER_ATTACK_CRIT, Sound.Source.PLAYER, 1.0f, 1.0f)))
+                .register(ATTACK_SWEEP, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_SWEEP).and(Fx::sweepArc))
+                .register(ATTACK_STRONG, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_STRONG))
+                .register(ATTACK_WEAK, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_WEAK))
+                .register(ATTACK_KNOCKBACK, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_KNOCKBACK))
+                .register(ATTACK_NODAMAGE, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_NODAMAGE))
                 // every block is a BlockItem here, beds included
                 .register(BLOCK_PLACE, placeSound(block -> true))
                 .register(BLOCK_PLACE_REFUSED, placeSound(block -> true))
@@ -271,6 +283,20 @@ public final class Fx {
                 .register(FLUID_MIX, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.LAVA_FIZZ.id(), 0)))
                 .register(BUCKET_EMPTY, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_EMPTY, Sound.Source.BLOCK, 1.0f, 1.0f))
                 .register(BUCKET_FILL, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_FILL, Sound.Source.BLOCK, 1.0f, 1.0f));
+    }
+
+    private static @NotNull FxHandler attackSound(SoundEvent sound) {
+        return ctx -> ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
+    }
+
+    // Player.doSweepAttack: one block ahead of the attacker at half height, drawn along the yaw
+    private static void sweepArc(FxContext ctx) {
+        if (ctx.source() == null) return;
+        net.minestom.server.coordinate.Pos at = ctx.source().getPosition();
+        double yaw = Math.toRadians(at.yaw());
+        double dx = -Math.sin(yaw), dz = Math.cos(yaw);
+        FxContext.at(ctx.world(), at.add(dx, ctx.source().getBoundingBox().height() * 0.5, dz), ctx.source())
+                .particle(Particle.SWEEP_ATTACK, 0, dx, 0.0, dz, 0f);
     }
 
     /** 1.8 placed a bed through ItemBed, never ItemBlock: no place sound, landed or refused. */

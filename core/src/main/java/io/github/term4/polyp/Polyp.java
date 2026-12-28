@@ -64,6 +64,8 @@ public final class Polyp {
     public boolean installSprintTracker = true;
     /** Tracks per-entity air-time, launch state, and position-delta motion (drives knockback velocity). */
     public boolean installMotionTracker = true;
+    /** The modern attack charge; without it every hit reads full strength. */
+    public boolean installAttackStrengthTracker = true;
     /** Block-place + footstep sounds Minestom doesn't emit, played through the fx registry
      *  ({@code Fx.STEP}/{@code Fx.BLOCK_PLACE}); false skips the emitter entirely. */
     public boolean installWorldSounds = true;
@@ -213,6 +215,7 @@ public final class Polyp {
 
         if (installSprintTracker) mountTracker(sprintTracker = new SprintTracker());
         if (installMotionTracker) mountTracker(motionTracker = new MotionTracker(profiles));
+        if (installAttackStrengthTracker) mountTracker(new io.github.term4.polyp.tracking.AttackStrengthTracker());
         // the client-info hub also routes mod handshakes
         if (viaConnectionDetails || installPlayerProvider) mountTracker(clientInfo);
         if (installPlayerProvider) {

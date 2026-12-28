@@ -66,6 +66,18 @@ public final class KnockbackPipeline {
                 : KnockbackCalculator.vanillaCombine(s.kb, s.extra, s.cfg);
     };
 
+    /** 26.x: the extra is a knockback of its own, halving what the first left and lifting by its own power. */
+    public static final Stage SECOND_PUSH = s -> {
+        if (s.extra == null) return;
+        double power = Math.hypot(s.extra.x(), s.extra.z());
+        s.kb = new Vec(s.kb.x() / 2 + s.extra.x(), s.kb.y() / 2 + power, s.kb.z() / 2 + s.extra.z());
+    };
+
+    /** 26.x's order: {@link #SECOND_PUSH} in place of {@link #COMBINE_EXTRA}. */
+    public static List<Stage> modern() {
+        return new ArrayList<>(List.of(FRICTION, BASE_BOUNDS, SECOND_PUSH, EXTRA_BOUNDS, COMPONENTS, AIRBORNE_GATE));
+    }
+
     /** Extra bounds pass; no-op without an extra. */
     public static final Stage EXTRA_BOUNDS = s -> {
         if (s.extra == null) return;

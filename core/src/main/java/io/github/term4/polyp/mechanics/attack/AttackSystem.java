@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.attack;
 
+import io.github.term4.polyp.tracking.AttackStrengthTracker;
 import io.github.term4.polyp.entity.Corpses;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfiles;
@@ -62,6 +63,9 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
         Corpses.install();
     }
 
+    // vanilla's cannotAttackWithItem(item, 5): five ticks of slack on the minimum charge
+    private static final int CHARGE_TOLERANCE = 5;
+
     /**
      * Feeds a detected hit through the pipeline: config chain (snapshot -> attacker scope -> install) -> {@link AttackEvent}
      * -> ruleset. Public so custom hit detection submits hits exactly like the built-in packet detection.
@@ -86,9 +90,14 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
         if (!withinReach(snap, api.resolvedConfig().reachPadding())) return;
         if (api.resolvedConfig().legacySightGate() && !withinSight(snap)) return;
         if (deadTooLong(snap.attacker(), api.resolvedConfig().deadHitTicks())) return;
+        if (api.resolvedConfig().charge()) {
+            if (AttackStrengthTracker.belowMinimum(snap.attacker(), api.item(), CHARGE_TOLERANCE, services.attributes())) return;
+            api.strength(AttackStrengthTracker.strength(snap.attacker(), services.attributes()));
+        }
         EventDispatcher.call(api);
         // enabled read live: a listener can swap in an enabled config to let the hit through
         if (api.isCancelled() || !api.process() || !api.resolvedConfig().enabled()) return;
+        AttackStrengthTracker.reset(snap.attacker());
 
         AttackEvent.AttackRule proc = api.processor() != null
                 ? api.processor().create(services)
