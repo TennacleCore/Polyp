@@ -5,6 +5,7 @@ import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import io.github.term4.polyp.Services;
+import io.github.term4.polyp.api.event.projectile.RodPullEvent;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.knockback.KnockbackSystem;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ProjectileContext;
@@ -27,6 +28,7 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.entity.metadata.other.FishingHookMeta;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
@@ -65,7 +67,8 @@ public class FishingBobberEntity extends ManagedProjectile {
     /** Vanilla hook box (both versions): clips the move; contact detection stays the point ray. */
     private static final BoundingBox MOVE_BOX = new BoundingBox(0.25, 0.25, 0.25);
 
-    private final RodPull rodPull;
+    private final ProjectileContext ctx;
+    private final @Nullable FieldValue<ProjectileContext, RodPull> rodPull;
     private final RodDurability rodDurability;
     private final double lineSnapDistanceSq;
     private final boolean hookedMetadata;
@@ -97,7 +100,8 @@ public class FishingBobberEntity extends ManagedProjectile {
         super(shooter, entityType, snap, effectiveConfig);
         ((FishingHookMeta) getEntityMeta()).setOwnerEntity(shooter);
         ProjectileContext ctx = ProjectileContext.of(snap, services());
-        this.rodPull = FieldValue.resolve(effectiveConfig.rodPull, ctx, RodPull.VANILLA_1_8);
+        this.ctx = ctx;
+        this.rodPull = effectiveConfig.rodPull;
         this.rodDurability = FieldValue.resolve(effectiveConfig.rodDurability, ctx, RodDurability.VANILLA_1_8);
         double lineSnap = FieldValue.resolve(effectiveConfig.lineSnapDistance, ctx, 32.0);
         this.lineSnapDistanceSq = lineSnap * lineSnap;
@@ -390,12 +394,16 @@ public class FishingBobberEntity extends ManagedProjectile {
     private void pullHooked() {
         Entity owner = getShooter();
         if (owner == null || hooked == null) return;
+        Pos pos = getPosition();
+        RodPull rodPull = FieldValue.resolve(this.rodPull, ctx.atHit(hooked, null, pos), RodPull.VANILLA_1_8);
         if (hooked instanceof Player && !rodPull.pullPlayers()) return;
         Pos anglerPos = owner.getPosition();
-        Pos pos = getPosition();
         Vec toAngler = new Vec(anglerPos.x() - pos.x(), anglerPos.y() - pos.y(), anglerPos.z() - pos.z());
-        Vec delta = toAngler.mul(rodPull.factor())
-                .add(0, Math.sqrt(toAngler.length()) * rodPull.yBoost(), 0);
+        RodPullEvent event = new RodPullEvent(this, hooked, toAngler.mul(rodPull.factor())
+                .add(0, Math.sqrt(toAngler.length()) * rodPull.yBoost(), 0));
+        EventDispatcher.call(event);
+        if (event.isCancelled()) return;
+        Vec delta = event.pull();
         if (hooked instanceof Player player) {
             Vec folded = MotionTracker.positionDelta(player).add(delta); // b/t: current motion + pull
             if (!rodPull.wireVelocity()) {

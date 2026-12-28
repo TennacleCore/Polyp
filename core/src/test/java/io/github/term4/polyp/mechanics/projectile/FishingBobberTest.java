@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.projectile;
 
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.api.event.projectile.RodPullEvent;
 import io.github.term4.polyp.mechanics.projectile.entities.FishingBobberEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.shootables.FishingRod;
@@ -28,7 +29,9 @@ import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.entity.metadata.other.FishingHookMeta;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.instance.block.Block;
@@ -39,6 +42,7 @@ import net.minestom.server.network.packet.server.play.EntityTeleportPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
 import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
+import net.minestom.server.tag.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -469,6 +473,55 @@ class FishingBobberTest extends HeadlessServerTest {
         victim.remove();
         shooter.remove();
     }
+
+    @Test
+    void rodPullRules() {
+        ProjectileConfig base = Vanilla18.projectiles();
+        ProjectileConfig config = ProjectileConfig.builder(base)
+                .typeConfigs(base.typeConfig(FishingBobber.KEY).toBuilder()
+                        .rodPull(ctx -> ctx.target() instanceof LivingEntity living && living.getTag(SPARED) == null
+                                ? new ProjectileTypeConfig.RodPull(0.3, 0, true, false) : ProjectileTypeConfig.RodPull.VANILLA_1_8)
+                        .build())
+                .build();
+        EventNode<Event> spare = EventNode.all("test-rod").addListener(RodPullEvent.class, e -> {
+            if (e.getEntity().getTag(SPARED) != null) e.setCancelled(true);
+        });
+        MinecraftServer.getGlobalEventHandler().addChild(spare);
+        try {
+            LivingEntity shooter = angler(new Pos(120.5, 64, 16.5, 0.0f, 0.0f));
+            LivingEntity victim = zombie(new Pos(120.5, 64, 20.5));
+            FishingBobberEntity bobber = (FishingBobberEntity) launch(config, shooter);
+            for (int tick = 1; tick <= 10 && bobber.getHookedEntity() == null; tick++) bobber.tick(tick * 50L);
+            assertEquals(victim, bobber.getHookedEntity());
+            bobber.tick(999 * 50L);
+            Pos a = shooter.getPosition();
+            Pos b = bobber.getPosition();
+            Vec expected = victim.getVelocity().add(new Vec(a.x() - b.x(), a.y() - b.y(), a.z() - b.z())
+                    .mul(0.3 * ServerProperties.SERVER_TICKS_PER_SECOND.get()));
+            bobber.retrieve();
+            assertEquals(expected.z(), victim.getVelocity().z(), 1e-9);
+            assertEquals(expected.y(), victim.getVelocity().y(), 1e-9);
+
+            LivingEntity spared = zombie(new Pos(124.5, 64, 20.5));
+            spared.setTag(SPARED, true);
+            LivingEntity shooter2 = angler(new Pos(124.5, 64, 16.5, 0.0f, 0.0f));
+            FishingBobberEntity bobber2 = (FishingBobberEntity) launch(config, shooter2);
+            for (int tick = 1; tick <= 10 && bobber2.getHookedEntity() == null; tick++) bobber2.tick(tick * 50L);
+            assertEquals(spared, bobber2.getHookedEntity());
+            bobber2.tick(999 * 50L);
+            Vec before = spared.getVelocity();
+            bobber2.retrieve();
+            assertEquals(before, spared.getVelocity());
+            shooter.remove();
+            victim.remove();
+            shooter2.remove();
+            spared.remove();
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(spare);
+        }
+    }
+
+    private static final Tag<Boolean> SPARED = Tag.Boolean("test:rod-spared");
 
     @Test
     void lineSnapDiscardsPastTheConfiguredDistance() {

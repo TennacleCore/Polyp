@@ -2,19 +2,30 @@ package io.github.term4.polyp.mechanics.damage;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.api.event.damage.DeathProtectionEvent;
+import io.github.term4.polyp.mechanics.attribute.catalog.VanillaPotions;
+import io.github.term4.polyp.mechanics.damage.types.generic.GenericDamage;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Speed;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.event.Event;
+import net.minestom.server.event.EventNode;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
+import net.minestom.server.tag.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DeathConfigTest extends HeadlessServerTest {
 
@@ -64,4 +75,38 @@ class DeathConfigTest extends HeadlessServerTest {
             polyp.profiles().setGlobal(prev);
         }
     }
+
+    @Test
+    void totemRules() {
+        MechanicsProfile prev = polyp.profiles().global();
+        polyp.profiles().setGlobal(MechanicsProfile.builder().set(MechanicsKeys.DEATH, DeathConfig.builder()
+                .deathProtection(true).deathProtectionHealth(4f).deathProtectionClears(VanillaPotions.HARMFUL).build()).build());
+        EventNode<Event> refuse = EventNode.all("test-totem").addListener(DeathProtectionEvent.class, e -> {
+            if (e.getEntity().getTag(REFUSED) != null) e.setCancelled(true);
+        });
+        MinecraftServer.getGlobalEventHandler().addChild(refuse);
+        try {
+            LivingEntity saved = zombie(new Pos(0, 64, 72));
+            saved.setItemInHand(PlayerHand.MAIN, ItemStack.of(Material.TOTEM_OF_UNDYING));
+            saved.addEffect(new Potion(PotionEffect.SPEED, 0, 600));
+            saved.addEffect(new Potion(PotionEffect.POISON, 0, 600));
+            polyp.services().damage().apply(DamageSnapshot.of(saved, GenericDamage.INSTANCE).withAmount(100f));
+            assertFalse(saved.isDead());
+            assertEquals(4f, saved.getHealth());
+            assertTrue(saved.getItemInMainHand().isAir());
+            assertTrue(saved.hasEffect(PotionEffect.SPEED));
+            assertFalse(saved.hasEffect(PotionEffect.POISON));
+
+            LivingEntity refused = zombie(new Pos(0, 64, 76));
+            refused.setTag(REFUSED, true);
+            refused.setItemInHand(PlayerHand.MAIN, ItemStack.of(Material.TOTEM_OF_UNDYING));
+            polyp.services().damage().apply(DamageSnapshot.of(refused, GenericDamage.INSTANCE).withAmount(100f));
+            assertTrue(refused.isDead());
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(refuse);
+            polyp.profiles().setGlobal(prev);
+        }
+    }
+
+    private static final Tag<Boolean> REFUSED = Tag.Boolean("test:totem-refused");
 }

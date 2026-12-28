@@ -34,6 +34,8 @@ public final class DeathConfig extends Config<DeathConfig.DeathContext, DeathCon
     public final @Nullable FieldValue<DeathContext, Spill.Throw> dropThrow;
     public final @Nullable FieldValue<DeathContext, Boolean> vanishingCurse;
     public final @Nullable FieldValue<DeathContext, Boolean> deathProtection;
+    public final @Nullable FieldValue<DeathContext, Float> deathProtectionHealth;
+    public final @Nullable FieldValue<DeathContext, KeySet> deathProtectionClears;
 
     private DeathConfig(Builder b) {
         super(b.subConfig);
@@ -46,6 +48,8 @@ public final class DeathConfig extends Config<DeathConfig.DeathContext, DeathCon
         this.dropThrow = b.dropThrow;
         this.vanishingCurse = b.vanishingCurse;
         this.deathProtection = b.deathProtection;
+        this.deathProtectionHealth = b.deathProtectionHealth;
+        this.deathProtectionClears = b.deathProtectionClears;
     }
 
     /** Clear active potion effects on death (Minestom's {@code kill()} doesn't). Unset = on. */
@@ -74,6 +78,12 @@ public final class DeathConfig extends Config<DeathConfig.DeathContext, DeathCon
 
     /** A held {@code death_protection} item (a totem) takes the killing blow, as from 1.11. Unset = off. */
     public @Nullable Boolean deathProtection(DeathContext ctx) { return resolve(deathProtection, ctx); }
+
+    /** The health a saved body is left with. Unset = 1. */
+    public @Nullable Float deathProtectionHealth(DeathContext ctx) { return resolve(deathProtectionHealth, ctx); }
+
+    /** Which effects a {@code clear_all_effects} death effect removes, by effect key. Unset = all. */
+    public @Nullable KeySet deathProtectionClears(DeathContext ctx) { return resolve(deathProtectionClears, ctx); }
 
     /** Merges this config over {@code base}. */
     public DeathConfig fromBase(DeathConfig base) {

@@ -1,5 +1,7 @@
 package io.github.term4.polyp.mechanics.attribute.catalog;
 
+import io.github.term4.polyp.config.KeySet;
+import net.kyori.adventure.key.Key;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.item.ItemStack;
@@ -14,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Vanilla base-potion → effects table - a mirror of vanilla's {@code minecraft:potion} registry (26 {@code Potions.java}),
@@ -28,6 +31,13 @@ import java.util.Map;
  */
 public final class VanillaPotions {
     private VanillaPotions() {}
+
+    /** 26's {@code MobEffectCategory.HARMFUL} effects. */
+    public static final KeySet HARMFUL = KeySet.only(Stream.of(PotionEffect.SLOWNESS, PotionEffect.MINING_FATIGUE,
+            PotionEffect.INSTANT_DAMAGE, PotionEffect.NAUSEA, PotionEffect.BLINDNESS, PotionEffect.HUNGER,
+            PotionEffect.WEAKNESS, PotionEffect.POISON, PotionEffect.WITHER, PotionEffect.LEVITATION, PotionEffect.UNLUCK,
+            PotionEffect.DARKNESS, PotionEffect.WIND_CHARGED, PotionEffect.WEAVING, PotionEffect.OOZING,
+            PotionEffect.INFESTED, PotionEffect.FREEZING).map(PotionEffect::key).toArray(Key[]::new));
 
     /** {@code amplifier} is 0-based (level I = 0); instant potions use duration {@code 1}. Ambient off, particles + icon on. */
     private static CustomPotionEffect effect(PotionEffect id, int amplifier, int duration) {

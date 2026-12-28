@@ -4,7 +4,6 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.lightning.LightningBolt;
-import io.github.term4.polyp.mechanics.lightning.LightningConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
 import io.github.term4.polyp.mechanics.projectile.entities.ManagedProjectile;
 import io.github.term4.polyp.util.weather.Rain;
@@ -22,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Predicate;
 
 /** A thrown projectile that calls a bolt down on what it hits under an open sky, or on a lightning rod. */
-public record Channeling(Predicate<Instance> weather, Rain.Sky sky, Predicate<Block> rods, LightningConfig bolt)
+public record Channeling(Predicate<Instance> weather, Rain.Sky sky, Predicate<Block> rods)
         implements ProjectileBehavior {
 
     public static final Key KEY = Key.key("minecraft:channeling");
@@ -35,8 +34,7 @@ public record Channeling(Predicate<Instance> weather, Rain.Sky sky, Predicate<Bl
     private static final RegistryTag<Block> RODS = Block.staticRegistry().getTag(Key.key("minecraft:lightning_rods"));
     public static final Predicate<Block> LIGHTNING_RODS = b -> RODS != null && RODS.contains(b);
 
-    public static final Channeling VANILLA = new Channeling(THUNDERING, Rain.Sky.MOTION_BLOCKING, LIGHTNING_RODS,
-            LightningConfig.builder().build());
+    public static final Channeling VANILLA = new Channeling(THUNDERING, Rain.Sky.MOTION_BLOCKING, LIGHTNING_RODS);
 
     @Override
     public void onImpact(ManagedProjectile projectile, @Nullable Entity hit) {
@@ -56,7 +54,7 @@ public record Channeling(Predicate<Instance> weather, Rain.Sky sky, Predicate<Bl
     }
 
     private void summon(ManagedProjectile projectile, MechanicsWorld world, Point at, Entity heard) {
-        world.spawn(new LightningBolt(bolt, projectile.getShooter()), Pos.fromPoint(at));
+        if (LightningBolt.summon(world, at, projectile.getShooter(), LightningBolt.Cause.CHANNELING) == null) return;
         if (Polyp.getInstance().isInitialized()) {
             Fx.play(Polyp.getInstance().services(), Fx.TRIDENT_THUNDER, FxContext.at(world, at, heard));
         }

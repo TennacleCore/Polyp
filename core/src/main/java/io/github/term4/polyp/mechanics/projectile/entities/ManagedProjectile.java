@@ -28,6 +28,7 @@ import io.github.term4.polyp.mechanics.knockback.KnockbackSnapshot;
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ProjectileContext;
+import io.github.term4.polyp.world.WorldPolicy;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ResolvedHit;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
@@ -173,7 +174,10 @@ public class ManagedProjectile extends ProjectileEntity {
 
     @Override
     protected boolean canHit(@NotNull Entity entity) {
-        return behavior.canHit(this, entity) && super.canHit(entity);
+        if (!behavior.canHit(this, entity)) return false;
+        Boolean hits = effectiveConfig.hits != null
+                ? effectiveConfig.hits.resolve(ProjectileContext.of(snap, services()).atHit(entity, null, null)) : null;
+        return hits != null ? hits && WorldPolicy.canAffect(this, entity) : super.canHit(entity);
     }
 
     @Override

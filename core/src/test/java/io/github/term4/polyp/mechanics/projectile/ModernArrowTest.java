@@ -1,6 +1,8 @@
 package io.github.term4.polyp.mechanics.projectile;
 
+import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.api.event.lightning.LightningHitEvent;
 import io.github.term4.polyp.mechanics.projectile.entities.arrow.ArrowEntity;
 import io.github.term4.polyp.mechanics.projectile.shootables.Ammo;
 import io.github.term4.polyp.mechanics.projectile.types.Arrow;
@@ -20,9 +22,13 @@ import net.minestom.server.item.enchant.Enchantment;
 import io.github.term4.polyp.presets.vanilla.Projectiles;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.world.MechanicsWorld;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.event.Event;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.potion.PotionEffect;
@@ -164,7 +170,7 @@ class ModernArrowTest extends HeadlessServerTest {
     void boltBurnsAndHurts() {
         LivingEntity victim = zombie(new Pos(460.5, 64, 100.5));
         victim.setHealth(20f);
-        LightningBolt bolt = new LightningBolt(LightningConfig.builder().extraFires(0).build(), null);
+        LightningBolt bolt = new LightningBolt(LightningConfig.builder().extraFires(0).build(), null, LightningBolt.Cause.API);
         bolt.setInstance(instance, new Pos(461.5, 64, 100.5)).join();
         try {
             bolt.update(0);
@@ -175,6 +181,42 @@ class ModernArrowTest extends HeadlessServerTest {
             instance.setBlock(461, 64, 100, Block.AIR);
             bolt.remove();
             victim.remove();
+        }
+    }
+
+    @Test
+    void lightningRules() {
+        ItemStack channeling = ItemStack.of(Material.TRIDENT).with(DataComponents.ENCHANTMENTS,
+                new EnchantmentList(Enchantment.CHANNELING, 1));
+        LivingEntity a = zombie(new Pos(480.5, 65, 104.5));
+        LivingEntity b = zombie(new Pos(500.5, 64, 100.5));
+        b.setHealth(20f);
+        var profiles = Polyp.getInstance().profiles();
+        EventNode<Event> spare = EventNode.all("test-spare").addListener(LightningHitEvent.class, e -> {
+            if (e.getEntity() == b) e.setCancelled(true);
+        });
+        MinecraftServer.getGlobalEventHandler().addChild(spare);
+        try {
+            instance.setWeather(Weather.THUNDER);
+            profiles.setInstance(instance, MechanicsKeys.LIGHTNING, LightningConfig.builder().enabled(false).build());
+            fire(480.5, ThrownTrident.INSTANCE, channeling, t -> {}).remove();
+            assertTrue(bolts().isEmpty());
+
+            profiles.setInstance(instance, MechanicsKeys.LIGHTNING, LightningConfig.builder().fire(false).build());
+            LightningBolt bolt = LightningBolt.summon(MechanicsWorld.of(b), new Pos(501.5, 64, 100.5), null,
+                    LightningBolt.Cause.API);
+            assertNotNull(bolt);
+            bolt.update(0);
+            assertEquals(20f, b.getHealth());
+            assertEquals(0, b.getFireTicks());
+            assertTrue(instance.getBlock(501, 64, 100).air());
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(spare);
+            profiles.setInstance(instance, MechanicsKeys.LIGHTNING, null);
+            instance.setWeather(Weather.CLEAR);
+            bolts().forEach(LightningBolt::remove);
+            a.remove();
+            b.remove();
         }
     }
 

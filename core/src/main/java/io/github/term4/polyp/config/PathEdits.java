@@ -31,6 +31,7 @@ import io.github.term4.polyp.mechanics.fluids.FluidsConfig;
 import io.github.term4.polyp.mechanics.hunger.HungerConfig;
 import io.github.term4.polyp.mechanics.itemdamage.ItemDamageConfig;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
+import io.github.term4.polyp.mechanics.lightning.LightningConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
@@ -196,6 +197,7 @@ public final class PathEdits {
         MEMBERS.put("player", new Member(MechanicsKeys.PLAYER, PlayerConfig.class));
         MEMBERS.put("item-damage", new Member(MechanicsKeys.ITEM_DAMAGE, ItemDamageConfig.class));
         MEMBERS.put("durability", new Member(MechanicsKeys.DURABILITY, DurabilityConfig.class));
+        MEMBERS.put("lightning", new Member(MechanicsKeys.LIGHTNING, LightningConfig.class));
         MEMBERS.put("compat", new Member(MechanicsKeys.COMPAT, CompatConfig.class));
 
         // fx/<key> = <factory call>, e.g. to(at-listener(watchers), sound(entity.player.teleport, player, 1, 1))

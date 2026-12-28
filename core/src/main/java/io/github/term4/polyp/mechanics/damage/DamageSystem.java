@@ -569,9 +569,9 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
 
     /** Mirrors Minestom's {@code damage()}: absorption hearts absorb first, then health. */
     private boolean saved(LivingEntity living, DamageType type) {
-        DeathConfig death = effectiveDeath(polyp.profiles().resolve(living, MechanicsKeys.DEATH), new DeathContext(living));
-        return death != null && Boolean.TRUE.equals(death.deathProtection(new DeathContext(living)))
-                && DeathProtections.save(living, type);
+        DeathContext ctx = new DeathContext(living);
+        DeathConfig death = effectiveDeath(polyp.profiles().resolve(living, MechanicsKeys.DEATH), ctx);
+        return death != null && Boolean.TRUE.equals(death.deathProtection(ctx)) && DeathProtections.save(living, type, death, ctx);
     }
 
     private static boolean wouldKill(LivingEntity living, float amount) {

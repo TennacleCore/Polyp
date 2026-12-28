@@ -236,11 +236,14 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     /** Pluggable {@link ProjectileBehavior} layered over the built-in effects (no subclassing); on fireball/pearl it
      *  OWNS the impact effect. Default {@link ProjectileBehavior#NONE}. */
     public final @Nullable FieldValue<ProjectileContext, ProjectileBehavior> behavior;
+    /** Whether it may hit the context's target; a null answer keeps the defaults (live bodies, primed TNT), a true
+     *  one admits even what they refuse, such as dropped items. */
+    public final @Nullable FieldValue<ProjectileContext, Boolean> hits;
     /** Splash-potion particle palette for MODERN viewers: {@code true} = the 1.8 liquid colors, {@code false} (default) = modern. Legacy viewers always get the raw 1.8 potion value (their client picks its own colors). */
     public final @Nullable FieldValue<ProjectileContext, Boolean> legacyPotionColors;
     /** 26.1 splash semantics (box-distance intensity, 2007 for instants); {@code false} (default) = the 1.8 model. Splash-potion only. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> modernSplash;
-    /** Retrieve pull on the hooked entity ({@link RodPull}); default 1.8. Fishing-bobber only. */
+    /** Retrieve pull on the hooked entity ({@link RodPull}), resolved per hooked target; default 1.8. Fishing-bobber only. */
     public final @Nullable FieldValue<ProjectileContext, RodPull> rodPull;
     /** Rod durability cost on retrieve ({@link RodDurability}); default 1.8 (3 entity / 2 ground). Fishing-bobber only. */
     public final @Nullable FieldValue<ProjectileContext, RodDurability> rodDurability;
@@ -346,6 +349,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         critChance = b.critChance;
         teleportDamage = b.teleportDamage;
         behavior = b.behavior;
+        hits = b.hits;
         legacyPotionColors = b.legacyPotionColors;
         modernSplash = b.modernSplash;
         rodPull = b.rodPull;
