@@ -25,6 +25,7 @@ import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import net.kyori.adventure.key.Key;
 import io.github.term4.polyp.platform.player.PolypPlayer;
+import io.github.term4.polyp.util.BodyAttributes;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.BoundingBox;
@@ -185,7 +186,12 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
 
     @Override
     public double getEyeHeight() {
-        return knob(kind.eyeHeight, super.getEyeHeight());
+        return knob(kind.eyeHeight, super.getEyeHeight()) * BodyAttributes.scale(this);
+    }
+
+    @Override
+    public BoundingBox getBoundingBox() {
+        return BodyAttributes.scaled(super.getBoundingBox(), BodyAttributes.scale(this));
     }
 
     public float yaw() { return yaw; }
@@ -240,7 +246,7 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
     public MeleeReach reach() { return knob(kind.reach, MeleeReach.LEGACY); }
     public boolean attackNeedsSight() { return knob(kind.attackNeedsSight, false); }
     public Pathing pathing() { return knob(kind.pathing, Pathing.LEGACY); }
-    public double stepHeight() { return knob(kind.stepHeight, 0.6); }
+    public double stepHeight() { return knob(kind.stepHeight, BodyAttributes.stepHeight(this)); }
     public boolean takesFallDamage() { return knob(kind.fallDamage, true); }
 
     /** 1.8 EntityCreature.getBlockPathWeight: a wander candidate's appeal. */
@@ -443,7 +449,7 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
     protected void aiTick() {}
 
     protected void jump() {
-        double up = 0.41999998688697815;
+        double up = BodyAttributes.jumpStrength(this);
         int boost = getEffectLevel(PotionEffect.JUMP_BOOST);
         if (boost >= 0) up += (boost + 1) * 0.1f;
         motion = motion.withY(up);
@@ -475,7 +481,7 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
             }
             move(motion);
             if (collidedHorizontally && onLadder()) motion = motion.withY(0.2);
-            double y = (motion.y() - 0.08) * 0.9800000190734863;
+            double y = (motion.y() - BodyAttributes.gravity(this)) * 0.9800000190734863;
             motion = new Vec(motion.x() * f4, y, motion.z() * f4);
         }
     }

@@ -2,6 +2,7 @@ package io.github.term4.polyp.tracking.motion;
 
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.util.BodyAttributes;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
@@ -76,7 +77,11 @@ public final class VelocityConfig {
         floatLiterals = b.floatLiterals;
     }
 
-    public double seed(VelocityContext ctx) { return FieldValue.resolve(seed, ctx, JUMP_VELOCITY); }
+    public double seed(VelocityContext ctx) {
+        Double v = FieldValue.resolve(seed, ctx);
+        if (v != null) return v;
+        return ctx.entity() instanceof LivingEntity living ? BodyAttributes.jumpStrength(living) : JUMP_VELOCITY;
+    }
     public int launchOffset(VelocityContext ctx) { return FieldValue.resolve(launchOffset, ctx, DEFAULT_LAUNCH_OFFSET); }
     public double zeroBelowX(VelocityContext ctx) { return FieldValue.resolve(zeroBelowX, ctx, ZERO_BELOW); }
     public double zeroBelowY(VelocityContext ctx) { return FieldValue.resolve(zeroBelowY, ctx, ZERO_BELOW); }
@@ -102,7 +107,8 @@ public final class VelocityConfig {
         Double g = FieldValue.resolve(gravity, ctx), h = FieldValue.resolve(dragH, ctx), v = FieldValue.resolve(dragV, ctx);
         // 1.8's living gravity is 0.08D; every other entity's there is a float
         boolean floatGravity = floatLiterals(ctx) && !(ctx.entity() instanceof LivingEntity);
-        return new Aerodynamics(g != null ? g : floatGravity ? widen(base.gravity()) : base.gravity(),
+        double baseGravity = ctx.entity() instanceof LivingEntity living ? BodyAttributes.gravity(living) : base.gravity();
+        return new Aerodynamics(g != null ? g : floatGravity ? widen(baseGravity) : baseGravity,
                 h != null ? h : widen(base.horizontalAirResistance()), v != null ? v : widen(base.verticalAirResistance()));
     }
     /** {@code literal} as the float vanilla wrote it, widened back to a double. */

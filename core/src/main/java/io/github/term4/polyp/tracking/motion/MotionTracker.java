@@ -11,6 +11,7 @@ import io.github.term4.polyp.util.Directions;
 import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.util.tick.TickPhase;
 import io.github.term4.polyp.util.tick.TickScaler;
+import io.github.term4.polyp.util.BodyAttributes;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.collision.BoundingBox;
@@ -289,7 +290,7 @@ public final class MotionTracker implements Tracker {
         synchronized (p) {
             VertSim sim = p.getTag(VERT_SIM);
             if (sim != null) {
-                double seedY = jumpSeed(VelocityConfig.JUMP_VELOCITY, p.getEffectLevel(PotionEffect.JUMP_BOOST));
+                double seedY = jumpSeed(BodyAttributes.jumpStrength(p), p.getEffectLevel(PotionEffect.JUMP_BOOST));
                 sim.zeroed[0] = seedY;
                 sim.raw[0] = seedY;
                 sim.collided = false;
@@ -918,7 +919,7 @@ public final class MotionTracker implements Tracker {
         VertSim sim = p.getTag(VERT_SIM);
         if (sim != null) return sim.zeroed[0];
         int air = ticksInAir(p);
-        double vy = launched(p) ? VelocityConfig.JUMP_VELOCITY : 0.0;
+        double vy = launched(p) ? BodyAttributes.jumpStrength(p) : 0.0;
         // air is in server ticks, so step with TPS-scaled gravity/drag to match the sim
         double gp = TickScaler.gravityPerTick(p, g), sp = TickScaler.dragPerTick(p, s);
         for (int i = 0; i < air; i++) vy = (vy - gp) * sp;

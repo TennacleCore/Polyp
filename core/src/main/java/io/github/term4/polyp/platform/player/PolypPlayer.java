@@ -55,6 +55,7 @@ import net.minestom.server.network.packet.client.play.ClientPlayerBlockPlacement
 import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
 import io.github.term4.polyp.mechanics.fluids.FluidSystem;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfig;
+import io.github.term4.polyp.util.BodyAttributes;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.network.packet.server.play.EntityEquipmentPacket;
@@ -546,13 +547,13 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     // legacyHitbox: the server box stays standing regardless of pose (1.8 parity; CompatMovement blocks the sneak gap)
     @Override
     public BoundingBox getBoundingBox() {
-        return compat.legacyHitbox() ? boundingBox : super.getBoundingBox();
+        return BodyAttributes.scaled(compat.legacyHitbox() ? boundingBox : super.getBoundingBox(), BodyAttributes.scale(this));
     }
 
     /** The SERVER-treated eye height (projectile spawn, drowning); what the client believes is {@code ClientEye}. */
     @Override
     public double getEyeHeight() {
-        return compat.eyeHeight(super.getEyeHeight(), getPose());
+        return compat.eyeHeight(super.getEyeHeight(), getPose()) * BodyAttributes.scale(this);
     }
 
     /** Position-broadcast cadence to viewers: 1 = every tick (Minestom), 2 = every other (Spigot). */
