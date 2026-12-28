@@ -70,7 +70,14 @@ public final class DrowningDamage extends DamageType implements EnvironmentalTic
     /** Clears the tracked air so it defaults back to full next tick, and refills the HUD bubbles. */
     public static void resetAir(LivingEntity entity) {
         entity.removeTag(AIR);
-        entity.getEntityMeta().setAirTicks(MAX_AIR);
+        Polyp polyp = Polyp.getInstance();
+        DamageSystem sys = polyp.isInitialized() ? polyp.services().damage() : null;
+        entity.getEntityMeta().setAirTicks(sys != null ? maxAir(sys.contextFor(DamageSnapshot.of(entity, INSTANCE))) : MAX_AIR);
+    }
+
+    private static int maxAir(DamageContext ctx) {
+        Integer m = ctx.typeConfig() instanceof BreathingConfig bc ? bc.maxAir(ctx) : null;
+        return m != null ? m : MAX_AIR;
     }
 
     /** Mirrors the tracked air to {@code AIR_TICKS} metadata - Minestom never ticks air, so without this the bubbles never move (same-value writes are deduped there). */
@@ -93,11 +100,9 @@ public final class DrowningDamage extends DamageType implements EnvironmentalTic
         DamageTypeConfig tc = ctx.typeConfig();
         if (!DamageSystem.typeEnabled(ctx)) return;
 
-        int maxAir = MAX_AIR;
+        int maxAir = maxAir(ctx);
         AirRefill refill = AirRefill.MODERN;
         if (tc instanceof BreathingConfig bc) {
-            Integer m = bc.maxAir(ctx);
-            if (m != null) maxAir = m;
             AirRefill r = bc.airRefill(ctx);
             if (r != null) refill = r;
         }
