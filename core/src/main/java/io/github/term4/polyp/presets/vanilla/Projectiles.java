@@ -34,6 +34,10 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.sound.SoundEvent;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+import io.github.term4.polyp.mechanics.projectile.types.FireworkRocket;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.item.component.FireworkList;
 import java.util.function.Predicate;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import net.minestom.server.potion.CustomPotionEffect;
@@ -60,6 +64,7 @@ public final class Projectiles {
                         arrow(),
                         spectralArrow(),
                         trident(),
+                        fireworkRocket(),
                         splashPotion(),
                         fishingBobber())
                 .shootables(new Bow(), new FishingRod(), new TridentThrow(), new Crossbow(crossbow()))
@@ -93,14 +98,15 @@ public final class Projectiles {
     public static CrossbowConfig crossbow() {
         Predicate<ItemStack> arrows = s -> s.material() == Material.ARROW || s.material() == Material.TIPPED_ARROW
                 || s.material() == Material.SPECTRAL_ARROW;
+        Predicate<ItemStack> rockets = s -> s.material() == Material.FIREWORK_ROCKET;
         return CrossbowConfig.builder()
                 .chargeTicks(item -> (int) Math.floor((1.25f - 0.25f * Enchants.level(item, QuickCharge.KEY)) * 20.0f))
                 .projectiles(item -> 1 + 2 * Enchants.level(item, Multishot.KEY))
                 .spread(item -> 10.0 * Enchants.level(item, Multishot.KEY))
                 .pierce(item -> Enchants.level(item, Piercing.KEY))
-                .heldAmmo(arrows).storedAmmo(arrows)
+                .heldAmmo(arrows.or(rockets)).storedAmmo(arrows)
                 .ammo(Map.of(Material.ARROW, Arrow.INSTANCE, Material.TIPPED_ARROW, Arrow.INSTANCE,
-                        Material.SPECTRAL_ARROW, SpectralArrow.INSTANCE))
+                        Material.SPECTRAL_ARROW, SpectralArrow.INSTANCE, Material.FIREWORK_ROCKET, FireworkRocket.INSTANCE))
                 .speed(load -> load.stream().anyMatch(s -> s.material() == Material.FIREWORK_ROCKET) ? 1.6 : 3.15)
                 .crits(shooter -> shooter instanceof Player)
                 .sounds(item -> {
@@ -111,6 +117,30 @@ public final class Projectiles {
                                     SoundEvent.ITEM_CROSSBOW_LOADING_MIDDLE, SoundEvent.ITEM_CROSSBOW_LOADING_END);
                 })
                 .build();
+    }
+
+    /** A crossbow's rocket: from 0.15 under the eye, straight with no gravity or drag; the burst is 5 + 2 per star. */
+    public static ProjectileTypeConfig fireworkRocket() {
+        return modernDeltas(ProjectileTypeConfig.builder(FireworkRocket.KEY))
+                .gravity(0.0).horizontalDrag(1.0).verticalDrag(1.0).waterDrag(1.0).waterPush(0.0)
+                .speed(1.6).spread(0.0172275)
+                .spawnOffsetForward(0.0).spawnOffsetVertical(-0.15)
+                .damage(0.0).entityHit(HitResponse.DESTROY).removeOnBlockHit(true)
+                .rocket(new ProjectileTypeConfig.Rocket(Projectiles::rocketFuse, 5.0, Projectiles::rocketDamage, Math::sqrt, true))
+                .build();
+    }
+
+    private static int rocketFuse(ItemStack rocket) {
+        FireworkList fireworks = rocket.get(DataComponents.FIREWORKS);
+        int flight = 1 + (fireworks != null ? fireworks.flightDuration() : 0);
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        return 10 * flight + r.nextInt(6) + r.nextInt(7);
+    }
+
+    private static double rocketDamage(ItemStack rocket) {
+        FireworkList fireworks = rocket.get(DataComponents.FIREWORKS);
+        int stars = fireworks != null ? fireworks.explosions().size() : 0;
+        return stars == 0 ? 0.0 : 5.0 + stars * 2;
     }
 
     /** {@code TridentItem.releaseUsing}: 2.5 from the eye after 10 ticks; 8 flat; Loyalty homes per level. */

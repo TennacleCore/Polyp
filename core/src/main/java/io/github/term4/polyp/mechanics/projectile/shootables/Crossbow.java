@@ -4,6 +4,7 @@ import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
+import io.github.term4.polyp.mechanics.projectile.entities.FireworkEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.arrow.ArrowEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.arrow.TippedArrows;
@@ -145,6 +146,7 @@ public final class Crossbow implements Shootable {
             arrow.setGroundSound(Fx.CROSSBOW_HIT);
             TippedArrows.apply(arrow, round);
         }
+        if (proj instanceof FireworkEntity rocket) rocket.setRocket(round);
         Fx.play(system.services(), Fx.CROSSBOW_SHOOT, FxContext.of(p).withDetail(index));
         system.firstStep(proj);
     }

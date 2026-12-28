@@ -108,6 +108,7 @@ public final class DamageTypeRegistry {
         register(ProjectileDamage.INSTANCE);
         register(FireballDamage.INSTANCE);
         register(io.github.term4.polyp.mechanics.damage.types.projectile.TridentDamage.INSTANCE);
+        register(io.github.term4.polyp.mechanics.damage.types.explosion.FireworksDamage.INSTANCE);
         register(FallDamage.INSTANCE);
         register(MobDamage.INSTANCE);
         register(InFireDamage.INSTANCE);

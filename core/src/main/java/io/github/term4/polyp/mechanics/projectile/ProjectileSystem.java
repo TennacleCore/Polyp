@@ -398,6 +398,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         register(Arrow.INSTANCE);
         register(io.github.term4.polyp.mechanics.projectile.types.SpectralArrow.INSTANCE);
         register(io.github.term4.polyp.mechanics.projectile.types.ThrownTrident.INSTANCE);
+        register(io.github.term4.polyp.mechanics.projectile.types.FireworkRocket.INSTANCE);
         register(Fireball.INSTANCE);
         register(WindCharge.INSTANCE);
         register(SplashPotion.INSTANCE);

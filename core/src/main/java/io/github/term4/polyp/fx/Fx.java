@@ -89,6 +89,7 @@ public final class Fx {
     /** Detail: the shot's Integer index in the volley. */
     public static final Key CROSSBOW_SHOOT = Key.key("polyp:crossbow_shoot");
     public static final Key CROSSBOW_HIT = Key.key("polyp:crossbow_hit");
+    public static final Key FIREWORK_LAUNCH = Key.key("polyp:firework_launch");
     public static final Key TRIDENT_THROW = Key.key("polyp:trident_throw");
     public static final Key TRIDENT_HIT = Key.key("polyp:trident_hit");
     public static final Key TRIDENT_HIT_GROUND = Key.key("polyp:trident_hit_ground");
@@ -315,6 +316,7 @@ public final class Fx {
                     ctx.entitySound(SoundEvent.ITEM_CROSSBOW_SHOOT, Sound.Source.PLAYER, 1.0f, crossbowShotPitch(index != null ? index : 0));
                 })
                 .register(CROSSBOW_HIT, ctx -> ctx.entitySound(SoundEvent.ITEM_CROSSBOW_HIT, Sound.Source.NEUTRAL, 1.0f, arrowHitPitch()))
+                .register(FIREWORK_LAUNCH, ctx -> ctx.entitySound(SoundEvent.ENTITY_FIREWORK_ROCKET_LAUNCH, Sound.Source.AMBIENT, 3.0f, 1.0f))
                 .register(TRIDENT_THROW, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_THROW, Sound.Source.PLAYER, 1.0f, 1.0f))
                 .register(TRIDENT_HIT, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_HIT, Sound.Source.NEUTRAL, 1.0f, 1.0f))
                 .register(TRIDENT_HIT_GROUND, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_HIT_GROUND, Sound.Source.NEUTRAL, 1.0f, arrowHitPitch()))

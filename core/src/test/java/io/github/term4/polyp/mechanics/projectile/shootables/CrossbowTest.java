@@ -2,6 +2,10 @@ package io.github.term4.polyp.mechanics.projectile.shootables;
 
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
+import io.github.term4.polyp.mechanics.projectile.entities.FireworkEntity;
+import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.item.component.FireworkExplosion;
+import net.minestom.server.item.component.FireworkList;
 import io.github.term4.polyp.mechanics.projectile.entities.arrow.ArrowEntity;
 import io.github.term4.polyp.presets.vanilla.Projectiles;
 import io.github.term4.polyp.testsupport.FakePlayer;
@@ -38,6 +42,36 @@ class CrossbowTest extends HeadlessServerTest {
         assertEquals(25, c.chargeTicks().applyAsInt(ItemStack.of(Material.CROSSBOW)));
         assertEquals(20, c.chargeTicks().applyAsInt(crossbow(Map.of(Enchantment.QUICK_CHARGE, 1))));
         assertEquals(10, c.chargeTicks().applyAsInt(crossbow(Map.of(Enchantment.QUICK_CHARGE, 3))));
+    }
+
+    @Test
+    void rocketBursts() {
+        Player p = FakePlayer.connect(instance, new Pos(420.5, 65, 100.5, 0f, 0f), "XbowRocket").player;
+        LivingEntity near = zombie(new Pos(420.5, 65, 106.5));
+        LivingEntity far = zombie(new Pos(427.5, 65, 106.5));
+        near.setHealth(20f);
+        far.setHealth(20f);
+        Crossbow bow = new Crossbow(Projectiles.crossbow());
+        ProjectileSystem system = new ProjectileSystem(Polyp.getInstance(), Projectiles.config());
+        try {
+            var star = new FireworkExplosion(FireworkExplosion.Shape.SMALL_BALL, List.of(), List.of(), false, false);
+            ItemStack rocket = ItemStack.of(Material.FIREWORK_ROCKET)
+                    .with(DataComponents.FIREWORKS, new FireworkList(1, List.of(star, star)));
+            p.setItemInMainHand(ItemStack.of(Material.CROSSBOW));
+            bow.fire(p, PlayerHand.MAIN, p.getItemInMainHand(), List.of(rocket), system);
+            FireworkEntity flying = (FireworkEntity) instance.getEntities().stream()
+                    .filter(e -> e instanceof FireworkEntity f && f.getShooter() == p).findFirst().orElseThrow();
+            awaitSpawn(flying);
+            for (int t = 1; t <= 40 && !flying.isRemoved(); t++) flying.tick(t * 50L);
+            assertTrue(flying.isRemoved());
+            float taken = 20f - near.getHealth();
+            assertTrue(taken > 0f && taken <= 9f, "5 + 2 per star at most: " + taken);
+            assertEquals(20f, far.getHealth(), "past the 5-block burst");
+        } finally {
+            p.remove();
+            near.remove();
+            far.remove();
+        }
     }
 
     @Test

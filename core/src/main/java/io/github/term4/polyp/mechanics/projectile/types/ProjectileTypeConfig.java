@@ -97,6 +97,14 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      *  {@code += pull} toward the owner's eye, and the body rises {@code lift} of the gap. */
     public record Homing(double lift, double pull, double keep) {}
 
+    /**
+     * A rocket's burn and burst, each read off the rocket stack: it bursts after {@code fuse} ticks or on a hit, and
+     * every living body within {@code radius} it can see takes {@code damage} scaled by {@code falloff((radius - d) / radius)}.
+     */
+    public record Rocket(java.util.function.ToIntFunction<net.minestom.server.item.ItemStack> fuse, double radius,
+                         java.util.function.ToDoubleFunction<net.minestom.server.item.ItemStack> damage,
+                         java.util.function.DoubleUnaryOperator falloff, boolean lineOfSight) {}
+
     public record Deflect(double multiplier, double turn, double minJitter, double maxJitter) {
         /** Plain reverse + damp with no extra turn: {@code motion *= multiplier} (negative reverses). */
         public static Deflect of(double multiplier) { return new Deflect(multiplier, 0.0, 0.0, 0.0); }
@@ -260,6 +268,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, java.util.List<net.minestom.server.potion.CustomPotionEffect>> hitEffects;
     /** Per-axis motion scale after a landed hit when the projectile isn't removed (a trident's recoil). */
     public final @Nullable FieldValue<ProjectileContext, net.minestom.server.coordinate.Vec> hitRecoil;
+    public final @Nullable FieldValue<ProjectileContext, Rocket> rocket;
     /** Return to the shooter after a hit; {@code null} = stays (trident only). */
     public final @Nullable FieldValue<ProjectileContext, Homing> homing;
 
@@ -336,6 +345,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         hitEffects = b.hitEffects;
         hitRecoil = b.hitRecoil;
         homing = b.homing;
+        rocket = b.rocket;
     }
 
     /** Merges this config over {@code base}: this config's set fields win, unset fields fall back per resolution. */

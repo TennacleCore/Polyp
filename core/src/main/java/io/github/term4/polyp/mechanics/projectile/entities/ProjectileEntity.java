@@ -168,7 +168,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         this.shooter = shooter;
         this.shooterOriginPos = shooter != null ? shooter.getPosition() : Pos.ZERO;
         this.preventBlockPlacement = false;
-        if (getEntityMeta() instanceof ProjectileMeta meta) meta.setShooter(shooter);
+        if (ownerOnWire()) ((ProjectileMeta) getEntityMeta()).setShooter(shooter);
         // zero-size box: collision points resolve exactly on block boundaries (any size overshoots the inGround check)
         setBoundingBox(0, 0, 0);
     }
@@ -267,6 +267,11 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
      *  POINT so it detonates raytrace-like, while {@link #getBoundingBox()} (its real 1x1 box) is what OTHERS hit to deflect it (vanilla decouples the two). */
     protected BoundingBox collisionBox() { return getBoundingBox(); }
 
+    // a rocket's "shooter" slot is the body it rides
+    private boolean ownerOnWire() {
+        return getEntityMeta() instanceof ProjectileMeta && !(getEntityMeta() instanceof net.minestom.server.entity.metadata.projectile.FireworkRocketMeta);
+    }
+
     /** Deflects this projectile off {@code deflector} (redirect along its look + reassign ownership); default no-op. Returns whether it deflected. */
     public boolean deflectBy(@Nullable Entity deflector) { return false; }
 
@@ -274,7 +279,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
      *  ownerless bobbers and 1.8 drops ownerless spawn velocity. */
     public void reassignShooter(@Nullable Entity newShooter) {
         this.shooter = newShooter;
-        if (getEntityMeta() instanceof ProjectileMeta meta) meta.setShooter(newShooter);
+        if (ownerOnWire()) ((ProjectileMeta) getEntityMeta()).setShooter(newShooter);
         this.leftOwner = false;
         // SHOOTER-relative KB must push away from the CURRENT owner, not the original thrower's launch spot
         if (newShooter != null) this.shooterOriginPos = newShooter.getPosition();

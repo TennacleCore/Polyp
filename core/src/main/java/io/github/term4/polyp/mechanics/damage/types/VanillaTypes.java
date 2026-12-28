@@ -26,5 +26,6 @@ public final class VanillaTypes {
     public static final RegistryKey<DamageType> MAGIC = DamageType.MAGIC;
     public static final RegistryKey<DamageType> WITHER = DamageType.WITHER;
     public static final RegistryKey<DamageType> TRIDENT = DamageType.TRIDENT;
+    public static final RegistryKey<DamageType> FIREWORKS = DamageType.FIREWORKS;
 
 }
