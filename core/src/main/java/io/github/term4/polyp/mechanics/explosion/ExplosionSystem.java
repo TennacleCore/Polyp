@@ -11,6 +11,7 @@ import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.attribute.defense.Bypass;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
+import io.github.term4.polyp.mechanics.damage.Hurtable;
 import io.github.term4.polyp.mechanics.itemdamage.ItemDamageSystem;
 import io.github.term4.polyp.mechanics.damage.types.explosion.ExplosionDamage;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfigResolver.ExplosionContext;
@@ -145,6 +146,11 @@ public final class ExplosionSystem implements MechanicsModule {
         detonate(world, center, power, source, directHit, resolve(world, center, source, (double) power));
     }
 
+    /** {@code fire} decided by the exploder, not the config: a respawn anchor always burns. */
+    public void explode(@NotNull MechanicsWorld world, @NotNull Point center, float power, @Nullable Entity source, boolean fire) {
+        detonate(world, center, power, source, null, resolve(world, center, source, (double) power).withFire(fire));
+    }
+
     /** Per-player explosion using the configured (or default) radius. */
     public void explode(@NotNull Instance instance, @NotNull Point center, @Nullable Entity source) {
         MechanicsWorld world = MechanicsWorld.of(instance);
@@ -244,7 +250,8 @@ public final class ExplosionSystem implements MechanicsModule {
             boolean kbTarget = isKnockbackTarget(entity, resolved);
             // reach is the DEFAULT rule, not the configured one: narrowing knockbackTargets says "don't push
             // this", not "the blast can't touch it" - such an entity still lands below with a null push
-            if (!living && !defaultKnockbackTarget(entity)) continue;
+            boolean hurtable = entity instanceof Hurtable;
+            if (!living && !hurtable && !defaultKnockbackTarget(entity)) continue;
             if (entity == source && !resolved.affectsSource()) continue;
             double distance = entity.getPosition().distance(center);
             if (distance > doubleRadius) continue;
@@ -261,7 +268,7 @@ public final class ExplosionSystem implements MechanicsModule {
             if (hit == null) continue;
             // a dropped item takes the blast like anything else (vanilla EntityItem.damageEntity); its own
             // health/pricing lives in the item-damage config, so the raw curve amount is what it receives
-            float damage = entity instanceof ItemEntity ? hit.damage() : !living ? 0f
+            float damage = entity instanceof ItemEntity || hurtable ? hit.damage() : !living ? 0f
                     : resolved.damageModel().amount(
                             new DamageModel.Hit(entity, distance, exposure, hit.damage()));
             Vec push = kbTarget ? reduced(hit.knockback(), entity, distance, power, exposure, resolved) : null; // a non-KB target (mob) still takes damage, no push
@@ -358,7 +365,8 @@ public final class ExplosionSystem implements MechanicsModule {
                     resolved != null && resolved.itemDamage() != null ? resolved.itemDamage().floatValue() : target.damage());
             return DamageSystem.DamageOutcome.BLOCKED; // items never enter the living damage pipeline
         }
-        if (damage == null || !(target.entity() instanceof LivingEntity) || target.damage() <= 0f) return DamageSystem.DamageOutcome.BLOCKED;
+        if (damage == null || !(target.entity() instanceof LivingEntity || target.entity() instanceof Hurtable)
+                || target.damage() <= 0f) return DamageSystem.DamageOutcome.BLOCKED;
         return damage.apply(explosionDamage(target.entity(), source, center, target.damage(), bypass));
     }
 

@@ -1,0 +1,116 @@
+package io.github.term4.polyp.mechanics.explosion;
+
+import io.github.term4.polyp.api.event.explosion.ExplosionEvent;
+import io.github.term4.polyp.entity.EndCrystalEntity;
+import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
+import io.github.term4.polyp.presets.vanilla.Vanilla;
+import io.github.term4.polyp.testsupport.FakePlayer;
+import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.vri.Vri;
+import io.github.term4.polyp.vri.VriConfig;
+import io.github.term4.polyp.world.MechanicsWorld;
+import net.minestom.server.MinecraftServer;
+import net.minestom.server.coordinate.BlockVec;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.coordinate.Vec;
+import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventNode;
+import net.minestom.server.event.player.PlayerBlockInteractEvent;
+import net.minestom.server.instance.Instance;
+import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.block.BlockFace;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CrystalAnchorTest extends HeadlessServerTest {
+
+    @BeforeAll
+    static void mechanics() {
+        ExplosionSystem.install(polyp);
+        Vri.install(polyp, VriConfig.all());
+    }
+
+    private static void use(FakePlayer p, Instance inst, BlockVec pos) {
+        EventDispatcher.call(new PlayerBlockInteractEvent(p.player, PlayerHand.MAIN, inst, inst.getBlock(pos), pos,
+                new Vec(0.5, 1, 0.5), BlockFace.TOP));
+    }
+
+    private static List<ExplosionEvent> watch(Runnable body) {
+        List<ExplosionEvent> blasts = new ArrayList<>();
+        var node = EventNode.all("test:blasts");
+        node.addListener(ExplosionEvent.class, blasts::add);
+        MinecraftServer.getGlobalEventHandler().addChild(node);
+        try {
+            body.run();
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
+        }
+        return blasts;
+    }
+
+    private static List<EndCrystalEntity> crystals(Instance inst) {
+        return inst.getEntities().stream().filter(e -> e instanceof EndCrystalEntity).map(e -> (EndCrystalEntity) e).toList();
+    }
+
+    @Test
+    void placesOnObsidianOnly() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer p = FakePlayer.connect(inst, new Pos(4.5, 64, 4.5), "CrPlace");
+        inst.setBlock(8, 63, 8, Block.OBSIDIAN);
+        p.player.setItemInMainHand(ItemStack.of(Material.END_CRYSTAL, 2));
+        use(p, inst, new BlockVec(9, 63, 8));
+        assertEquals(0, crystals(inst).size());
+        use(p, inst, new BlockVec(8, 63, 8));
+        assertEquals(1, crystals(inst).size());
+        assertEquals(new Pos(8.5, 64, 8.5), crystals(inst).getFirst().getPosition());
+        assertEquals(1, p.player.getItemInMainHand().amount());
+        // the first crystal fills the space
+        use(p, inst, new BlockVec(8, 63, 8));
+        assertEquals(1, crystals(inst).size());
+    }
+
+    @Test
+    void hitDetonatesBlastOnlyBreaks() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer hitter = FakePlayer.connect(inst, new Pos(8.5, 64, 6.5), "CrHit");
+        EndCrystalEntity hit = new EndCrystalEntity();
+        EndCrystalEntity near = new EndCrystalEntity();
+        MechanicsWorld world = MechanicsWorld.of(inst);
+        world.spawn(hit, new Pos(8.5, 64, 8.5));
+        world.spawn(near, new Pos(10.5, 64, 8.5));
+        List<ExplosionEvent> blasts = watch(() -> services.damage().apply(
+                MeleeDamage.INSTANCE.snapshot(hitter.player, hit, false, null, services)));
+        assertEquals(1, blasts.size());
+        assertEquals(EndCrystalEntity.POWER, blasts.getFirst().power());
+        assertTrue(hit.isRemoved());
+        assertTrue(near.isRemoved());
+        assertTrue(hitter.player.getHealth() < 20f);
+    }
+
+    @Test
+    void anchorChargesThenBlowsUp() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer p = FakePlayer.connect(inst, new Pos(4.5, 64, 4.5), "AnUse");
+        BlockVec at = new BlockVec(8, 64, 8);
+        inst.setBlock(at, Block.RESPAWN_ANCHOR);
+        p.player.setItemInMainHand(ItemStack.of(Material.GLOWSTONE, 1));
+        assertTrue(watch(() -> use(p, inst, at)).isEmpty());
+        assertEquals("1", inst.getBlock(at).getProperty("charges"));
+        assertTrue(p.player.getItemInMainHand().isAir());
+        List<ExplosionEvent> blasts = watch(() -> use(p, inst, at));
+        assertEquals(1, blasts.size());
+        assertEquals(5.0F, blasts.getFirst().power());
+        assertTrue(blasts.getFirst().fire());
+        assertFalse(inst.getBlock(at).compare(Block.RESPAWN_ANCHOR));
+    }
+}

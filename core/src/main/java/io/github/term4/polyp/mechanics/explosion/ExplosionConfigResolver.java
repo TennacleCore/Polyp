@@ -100,5 +100,12 @@ public final class ExplosionConfigResolver {
             int blockBreakDelayTicks,
             boolean exposureAfterBreak,
             ExplosionExposure.Grid exposureGrid
-    ) {}
+    ) {
+        public ResolvedExplosionConfig withFire(boolean fire) {
+            return new ResolvedExplosionConfig(power, damageConstant, floorDamage, damageModel, itemDamage, damageBypass,
+                    knockbackMultiplier, pushReduction, damageKnockback, packetPush, baseKnockback, baseHeight, baseScale,
+                    baseScaleOverAir, baseScaleUnderFeet, exposure, knockbackImpactFloor, fire, fireScope, affectsSource,
+                    knockbackTargets, pushEye, blockBreaking, blockBreakDelayTicks, exposureAfterBreak, exposureGrid);
+        }
+    }
 }

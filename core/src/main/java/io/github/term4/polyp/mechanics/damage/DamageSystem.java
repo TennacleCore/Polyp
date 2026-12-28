@@ -256,6 +256,9 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
     }
 
     private DamageOutcome applyNow(DamageSnapshot snap) {
+        if (snap.target() instanceof Hurtable hurtable) {
+            return hurtable.hurt(snap, services) ? DamageOutcome.FRESH_DAMAGE : DamageOutcome.BLOCKED;
+        }
         if (!(snap.target() instanceof LivingEntity)) return DamageOutcome.BLOCKED;
 
         // config: snapshot -> victim scope -> install (none = inert, empty = vanilla floor)

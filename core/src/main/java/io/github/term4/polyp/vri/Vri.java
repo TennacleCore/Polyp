@@ -57,6 +57,8 @@ public final class Vri extends ScopedSystem<VriConfig> {
         ItemDrop.install(system.node, system);
         FireBreaks.install(system.node, system);
         TntIgnite.install(system.node, system);
+        EndCrystals.install(system.node, system);
+        RespawnAnchors.install(system.node, system);
         return polyp.installModule(system);
     }
 }

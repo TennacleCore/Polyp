@@ -28,6 +28,10 @@ public final class VriConfig {
     public final @Nullable FieldValue<VriContext, Boolean> fireBreaks;
     /** Hand ignition (flint and steel / fire charge); redstone, fire spread, dispensers and flaming projectiles are not. Default off. */
     public final @Nullable FieldValue<VriContext, Boolean> tntIgnite;
+    /** Placing end crystals. Default off. */
+    public final @Nullable FieldValue<VriContext, Boolean> endCrystals;
+    /** Charging respawn anchors, and their blast outside the Nether; setting a spawn is not. Default off. */
+    public final @Nullable FieldValue<VriContext, Boolean> respawnAnchors;
 
     private VriConfig(Builder b) {
         blockBreakProgress = b.blockBreakProgress;
@@ -37,6 +41,8 @@ public final class VriConfig {
         itemDrop = b.itemDrop;
         fireBreaks = b.fireBreaks;
         tntIgnite = b.tntIgnite;
+        endCrystals = b.endCrystals;
+        respawnAnchors = b.respawnAnchors;
     }
 
     /** A boolean toggle for {@code actor}; unset is off. */
@@ -54,7 +60,8 @@ public final class VriConfig {
     /** Everything on: {@link BlockDrops#VANILLA} drops, item physics from the profile. */
     public static VriConfig all() {
         return builder().blockBreakProgress(true)
-                .blockDrops(BlockDrops.VANILLA).itemPickup(true).itemDrop(true).fireBreaks(true).tntIgnite(true).build();
+                .blockDrops(BlockDrops.VANILLA).itemPickup(true).itemDrop(true).fireBreaks(true).tntIgnite(true)
+                .endCrystals(true).respawnAnchors(true).build();
     }
 
     public Builder toBuilder() { return new Builder(this); }
