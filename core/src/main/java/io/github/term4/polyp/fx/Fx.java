@@ -60,6 +60,8 @@ public final class Fx {
     /** A mace smash's sound, as a SoundEvent detail, at the attacker; its dust at the victim's feet. */
     public static final Key MACE_SMASH = Key.key("polyp:mace_smash");
     public static final Key MACE_DUST = Key.key("polyp:mace_dust");
+    /** A spear's own component sound, as a SoundEvent detail, at the attacker. */
+    public static final Key SPEAR_SOUND = Key.key("polyp:spear_sound");
     /** Health a melee hit took, as a Float detail, at the victim's mid-height. */
     public static final Key ATTACK_HEARTS = Key.key("polyp:attack_hearts");
     /** Food chewed this tick - on the vanilla eating cadence (every 4 ticks). */
@@ -287,6 +289,10 @@ public final class Fx {
                 .register(ATTACK_HEARTS, Fx::damageHearts)
                 .register(THROW_WIND_CHARGE, throwSound(SoundEvent.ENTITY_WIND_CHARGE_THROW, Sound.Source.NEUTRAL))
                 .register(MACE_SMASH, ctx -> {
+                    SoundEvent sound = ctx.detail(SoundEvent.class);
+                    if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
+                })
+                .register(SPEAR_SOUND, ctx -> {
                     SoundEvent sound = ctx.detail(SoundEvent.class);
                     if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f, 1.0f);
                 })

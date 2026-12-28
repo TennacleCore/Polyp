@@ -26,6 +26,9 @@ import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.metadata.other.ArmorStandMeta;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.entity.Player;
+import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.registry.RegistryTag;
@@ -42,6 +45,7 @@ public final class Attack {
                 .ruleset(ruleset())
                 .criticalRule(AttackEvent.CriticalRule.modern())
                 .charge(true)
+                .stabs(true)
                 .deadHitTicks(AttackConfig.MODERN_DEAD_HIT_TICKS)
                 .build();
     }
@@ -54,8 +58,14 @@ public final class Attack {
 
     private record ModernAttack(Services services) implements AttackEvent.AttackRule {
         @Override public void processAttack(AttackEvent event) {
+            // handleAttack ignores a swing with a piercing weapon: the stab does its work
+            if (event.item() != null && event.item().has(DataComponents.PIERCING_WEAPON)) return;
             AttackSteps.hold(event, services, () -> land(event));
         }
+
+        @Override public void processStab(Player player) { Spears.jab(player, services); }
+        @Override public void startKinetic(PlayerUseItemEvent event) { Spears.startKinetic(event, services); }
+        @Override public void kineticTick(Player player) { Spears.kineticTick(player, services); }
 
         private void land(AttackEvent event) {
             Entity target = event.target();

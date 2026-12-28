@@ -155,4 +155,74 @@ class ModernAttackTest extends HeadlessServerTest {
             bystander.remove();
         }
     }
+    @Test
+    void spearJabPiercesTheLine() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaSpear");
+        LivingEntity first = new LivingEntity(EntityType.ZOMBIE);
+        LivingEntity second = new LivingEntity(EntityType.ZOMBIE);
+        LivingEntity aside = new LivingEntity(EntityType.ZOMBIE);
+        LivingEntity close = new LivingEntity(EntityType.ZOMBIE);
+        first.setInstance(inst, new Pos(8.5, 64, 11.0)).join();
+        second.setInstance(inst, new Pos(8.5, 64, 12.0)).join();
+        aside.setInstance(inst, new Pos(11.5, 64, 11.0)).join();
+        close.setInstance(inst, new Pos(8.5, 64, 9.5)).join();
+        for (LivingEntity e : new LivingEntity[]{first, second, aside, close}) e.setHealth(20f);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.IRON_SPEAR));
+            net.minestom.server.event.EventDispatcher.call(new net.minestom.server.event.player.PlayerStabEvent(attacker.player));
+            assertTrue(first.getHealth() < 20f);
+            assertTrue(second.getHealth() < 20f);
+            assertEquals(20f, aside.getHealth());
+            // inside the spear's 2 block minimum reach
+            assertEquals(20f, close.getHealth());
+        } finally {
+            attacker.player.remove();
+            for (LivingEntity e : new LivingEntity[]{first, second, aside, close}) e.remove();
+        }
+    }
+
+    @Test
+    void spearSwingIsNotAHit() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaSpear2");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 10.5)).join();
+        target.setHealth(20f);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.IRON_SPEAR));
+            polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, target, null));
+            assertEquals(20f, target.getHealth());
+        } finally {
+            attacker.player.remove();
+            target.remove();
+        }
+    }
+    @Test
+    void spearChargeHitsAtSpeed() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaCharge");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 12.5)).join();
+        target.getAttribute(net.minestom.server.entity.attribute.Attribute.MAX_HEALTH).setBaseValue(100);
+        target.setHealth(100f);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.IRON_SPEAR));
+            attacker.player.refreshItemUse(net.minestom.server.entity.PlayerHand.MAIN, 72000);
+            for (int i = 0; i < 13; i++) attacker.player.tick(i);
+            attacker.player.addPacketToQueue(new ClientTeleportConfirmPacket(attacker.player.getLastSentTeleportId(), attacker.player.getPosition()));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 64, 8.6), (byte) 1));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 64, 9.0), (byte) 1));
+            attacker.player.interpretPacketQueue();
+            assertTrue(attacker.player.getCurrentItemUseTime() >= 12, "use time " + attacker.player.getCurrentItemUseTime());
+            io.github.term4.polyp.presets.vanilla.Attack.ruleset().create(services).kineticTick(attacker.player);
+            // 1 base + floor(8 b/s x 0.95), less 2 armor's floor
+            assertEquals(100f - 8f * 0.984f, target.getHealth(), 1e-3);
+            io.github.term4.polyp.presets.vanilla.Attack.ruleset().create(services).kineticTick(attacker.player);
+            assertEquals(100f - 8f * 0.984f, target.getHealth(), 1e-3, "contact cooldown");
+        } finally {
+            attacker.player.remove();
+            target.remove();
+        }
+    }
 }

@@ -1,5 +1,10 @@
 package io.github.term4.polyp.mechanics.attack;
 
+import io.github.term4.polyp.util.tick.TickPhase;
+import net.minestom.server.entity.Player;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.event.player.PlayerUseItemEvent;
+import net.minestom.server.event.player.PlayerStabEvent;
 import io.github.term4.polyp.tracking.AttackStrengthTracker;
 import io.github.term4.polyp.entity.Corpses;
 import io.github.term4.polyp.MechanicsKeys;
@@ -60,7 +65,43 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
 
         if (detection.length == 0) detection = new HitDetection[]{HitDetection.PACKET};
         for (HitDetection d : detection) d.install(node, this::apply);
+        node.addListener(PlayerStabEvent.class, e -> {
+            if (e.getItemStack().has(DataComponents.PIERCING_WEAPON)) {
+                AttackEvent.AttackRule rule = spearRule(e.getPlayer());
+                if (rule != null) rule.processStab(e.getPlayer());
+            }
+        });
+        node.addListener(PlayerUseItemEvent.class, e -> {
+            if (!e.getItemStack().has(DataComponents.KINETIC_WEAPON)) return;
+            AttackEvent.AttackRule rule = spearRule(e.getPlayer());
+            if (rule != null) rule.startKinetic(e);
+        });
         Corpses.install();
+        if (KINETIC_HOOK.compareAndSet(false, true)) {
+            TickSystem.register(TickPhase.DEFAULT, ctx -> {
+                AttackSystem live = polyp.module(AttackSystem.class);
+                if (live == null) return;
+                for (Player p : ctx.world().players()) {
+                    if (!ctx.owns(p) || !p.isUsingItem() || p.getItemUseHand() == null) continue;
+                    if (!p.getItemInHand(p.getItemUseHand()).has(DataComponents.KINETIC_WEAPON)) continue;
+                    AttackEvent.AttackRule rule = live.spearRule(p);
+                    if (rule != null) rule.kineticTick(p);
+                }
+            });
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean KINETIC_HOOK = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** The attacker's ruleset when its scope turns {@code stabs} on. */
+    private AttackEvent.@Nullable AttackRule spearRule(Player player) {
+        AttackConfig scoped = profiles.resolve(player, MechanicsKeys.ATTACK);
+        AttackConfig effective = scoped != null ? scoped : config;
+        if (effective == null) return null;
+        AttackSnapshot snap = new AttackSnapshot(player, null, effective);
+        var resolved = AttackConfigResolver.resolve(effective, AttackConfigResolver.AttackContext.of(snap, services));
+        if (!resolved.enabled() || !resolved.stabs() || resolved.ruleset() == null) return null;
+        return resolved.ruleset().create(services);
     }
 
     // vanilla's cannotAttackWithItem(item, 5): five ticks of slack on the minimum charge

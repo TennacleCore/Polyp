@@ -1,5 +1,6 @@
 package io.github.term4.polyp.api.event.attack;
 
+import net.minestom.server.event.player.PlayerUseItemEvent;
 import org.jetbrains.annotations.NotNull;
 import net.minestom.server.event.trait.EntityEvent;
 import io.github.term4.polyp.api.event.CancellableMechanicsEvent;
@@ -182,6 +183,15 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
 
         /** Target may be null for swing/raytraced emulated attacks. */
         void processAttack(AttackEvent event);
+
+        /** A stab action with a {@code piercing_weapon} in the main hand. */
+        default void processStab(Player player) {}
+
+        /** A {@code kinetic_weapon} use starting; the rule sets its use time to hold it. */
+        default void startKinetic(PlayerUseItemEvent event) {}
+
+        /** Each tick a {@code kinetic_weapon} is held in use. */
+        default void kineticTick(Player player) {}
 
         @FunctionalInterface
         interface Ruleset {
