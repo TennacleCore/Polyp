@@ -21,6 +21,7 @@ import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Channeling;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Impaling;
 import io.github.term4.polyp.mechanics.projectile.types.ThrownTrident;
 import io.github.term4.polyp.mechanics.projectile.shootables.DrawPower;
+import io.github.term4.polyp.mechanics.projectile.shootables.RocketUse;
 import io.github.term4.polyp.mechanics.projectile.shootables.TridentThrow;
 import io.github.term4.polyp.mechanics.damage.types.projectile.TridentDamage;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Loyalty;
@@ -73,7 +74,7 @@ public final class Projectiles {
                         splashPotion(),
                         lingeringPotion(),
                         fishingBobber())
-                .shootables(new Bow(), new FishingRod(), new TridentThrow(), new Crossbow(crossbow()))
+                .shootables(new Bow(), new FishingRod(), new TridentThrow(), new Crossbow(crossbow()), new RocketUse())
                 .build();
     }
 
@@ -125,7 +126,8 @@ public final class Projectiles {
                 .build();
     }
 
-    /** A crossbow's rocket: from 0.15 under the eye, straight with no gravity or drag; the burst is 5 + 2 per star. */
+    /** A crossbow's rocket: from 0.15 under the eye, straight with no gravity or drag; the burst is 5 + 2 per star.
+     *  A starless one only bursts on a body or its fuse. */
     public static ProjectileTypeConfig fireworkRocket() {
         return modernDeltas(ProjectileTypeConfig.builder(FireworkRocket.KEY))
                 .gravity(0.0).horizontalDrag(1.0).verticalDrag(1.0).waterDrag(1.0).waterPush(0.0)
@@ -133,7 +135,9 @@ public final class Projectiles {
                 .launcherWear(new ProjectileTypeConfig.LauncherWear(3, false))
                 .spawnOffsetForward(0.0).spawnOffsetVertical(-0.15)
                 .damage(0.0).entityHit(HitResponse.DESTROY).removeOnBlockHit(true)
-                .rocket(new ProjectileTypeConfig.Rocket(Projectiles::rocketFuse, 5.0, Projectiles::rocketDamage, Math::sqrt, true))
+                .rocket(new ProjectileTypeConfig.Rocket(Projectiles::rocketFuse, 5.0, Projectiles::rocketDamage, Math::sqrt, true,
+                        rocket -> rocketDamage(rocket) > 0,
+                        new ProjectileTypeConfig.Climb(0.15, 0.002297, 0.05, 1.15, 1.0, 0.04)))
                 .build();
     }
 

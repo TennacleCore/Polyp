@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 
@@ -107,16 +108,25 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      *  {@code += pull} toward the owner's eye, and the body rises {@code lift} of the gap. */
     public record Homing(double lift, double pull, double keep) {}
 
-    /**
-     * A rocket's burn and burst, each read off the rocket stack: it bursts after {@code fuse} ticks or on a hit, and
-     * every living body within {@code radius} it can see takes {@code damage} scaled by {@code falloff((radius - d) / radius)}.
-     */
     /** Wear on the launching item per projectile; {@code keepsLastPoint}: never breaks it, and refuses one about to (the trident). */
     public record LauncherWear(int amount, boolean keepsLastPoint) {}
 
+    /**
+     * A rocket's burn and burst, each read off the rocket stack: it bursts after {@code fuse} ticks or on a hit, and
+     * every living body within {@code radius} it can see takes {@code damage} scaled by {@code falloff((radius - d) / radius)}.
+     * A body it rides takes the whole {@code damage}. A block bursts it only if {@code burstsOnBlock}; else it slides on.
+     *
+     * @param climb set off from a block; null = it can't be
+     */
     public record Rocket(ToIntFunction<ItemStack> fuse, double radius,
                          ToDoubleFunction<ItemStack> damage,
-                         DoubleUnaryOperator falloff, boolean lineOfSight) {}
+                         DoubleUnaryOperator falloff, boolean lineOfSight,
+                         Predicate<ItemStack> burstsOnBlock, @Nullable Climb climb) {}
+
+    /** {@code FireworkRocketItem.useOn}: starts {@code faceOffset} off the clicked point, rising {@code startRise}
+     *  with a triangle {@code spread} sideways; each tick the sideways motion grows by {@code accel}
+     *  ({@code wallAccel} after a wall) and it rises {@code rise} more. */
+    public record Climb(double faceOffset, double spread, double startRise, double accel, double wallAccel, double rise) {}
 
     public record Deflect(double multiplier, double turn, double minJitter, double maxJitter) {
         /** Plain reverse + damp with no extra turn: {@code motion *= multiplier} (negative reverses). */

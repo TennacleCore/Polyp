@@ -73,6 +73,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
 /**
  * Projectile system: resolves a {@link ProjectileSnapshot} into a spawn + velocity, fires {@link ProjectileLaunchEvent},
@@ -161,8 +162,13 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
     }
 
     private @Nullable LauncherWear launcherWear(ProjectileSnapshot snap) {
+        return knob(snap, tc -> tc.launcherWear);
+    }
+
+    /** One type knob as {@code snap} resolves it, for a launcher that needs it before the launch. */
+    public <T> @Nullable T knob(ProjectileSnapshot snap, Function<ProjectileTypeConfig, @Nullable FieldValue<ProjectileContext, T>> field) {
         ProjectileContext ctx = contextFor(snap);
-        return FieldValue.resolve(ctx.typeConfig().launcherWear, ctx);
+        return FieldValue.resolve(field.apply(ctx.typeConfig()), ctx);
     }
 
     /** Whether hooks cast in {@code player}'s scope move through water as 1.8's do. */

@@ -13,7 +13,9 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.Resol
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.world.MechanicsWorld;
+import net.minestom.server.collision.PhysicsResult;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
@@ -24,7 +26,8 @@ import net.minestom.server.network.packet.server.play.EntityStatusPacket;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** {@code FireworkRocketEntity} shot at an angle: flies straight, bursts at the end of its fuse or on a hit. */
+/** {@code FireworkRocketEntity}: shot at an angle (crossbow) it flies straight, set off from a block it climbs, and
+ *  ridden it follows its holder. It bursts at the end of its fuse or on a hit. */
 public class FireworkEntity extends ManagedProjectile {
 
     private static final byte BURST = 17;
@@ -34,6 +37,10 @@ public class FireworkEntity extends ManagedProjectile {
     private int life;
     private int fuse;
     private boolean burst;
+    private boolean climbing;
+    private @Nullable LivingEntity holder;
+    private boolean wallLastMove;
+    private Vec flight = Vec.ZERO;
 
     public FireworkEntity(@Nullable Entity shooter, @NotNull EntityType entityType,
                           ProjectileSnapshot snap, ProjectileTypeConfig effectiveConfig) {
@@ -50,6 +57,56 @@ public class FireworkEntity extends ManagedProjectile {
     }
 
     public int fuse() { return fuse; }
+
+    /** Climbs as one set off from a block. Call before its first tick. */
+    public void climb() {
+        climbing = true;
+        if (getEntityMeta() instanceof FireworkRocketMeta meta) meta.setShotAtAngle(false);
+    }
+
+    /** Rides {@code holder}: the holder's own client applies the elytra boost. Call before its first tick. */
+    public void attachTo(LivingEntity holder) {
+        this.holder = holder;
+        if (getEntityMeta() instanceof FireworkRocketMeta meta) {
+            meta.setShotAtAngle(false);
+            meta.setShooter(holder);
+        }
+    }
+
+    public @Nullable LivingEntity holder() { return holder; }
+
+    @Override
+    protected void beforeStep() {
+        if (holder != null) {
+            refreshPosition(holder.getPosition().withView(getPosition()), false, false);
+            return;
+        }
+        ProjectileTypeConfig.Climb c = climbing && rocket != null ? rocket.climb() : null;
+        if (c != null) {
+            double a = wallLastMove ? c.wallAccel() : c.accel();
+            setVelocityBt(velocityBt.mul(a, 1, a).add(0, c.rise(), 0));
+        }
+        wallLastMove = false;
+        flight = velocityBt;
+    }
+
+    // vanilla casts a ridden rocket's hit ray along the holder's motion; not modeled, so riding into a body never bursts it
+    @Override
+    protected void movementTick() {
+        if (holder == null) super.movementTick();
+    }
+
+    @Override
+    protected boolean stickOnBlockContact() {
+        return rocket == null || rocket.burstsOnBlock().test(item);
+    }
+
+    // vanilla puts the pre-move motion back, so a wall never slows it
+    @Override
+    protected void onBlockClip(PhysicsResult physics) {
+        wallLastMove = physics.collisionX() || physics.collisionZ();
+        setVelocityBt(flight);
+    }
 
     @Override
     protected void updateProjectile(long time) {
@@ -74,22 +131,26 @@ public class FireworkEntity extends ManagedProjectile {
         Services s = services();
         if (damage <= 0 || s == null || s.damage() == null) return;
         Pos center = getPosition();
+        if (holder != null && !holder.isDead()) hurt(s, holder, (float) damage, center);
         for (Entity e : MechanicsWorld.of(this).nearbyEntities(center, r.radius() + 2)) {
-            if (!(e instanceof LivingEntity target) || target.isDead()) continue;
+            if (!(e instanceof LivingEntity target) || target == holder || target.isDead()) continue;
             double d = center.distance(target.getPosition());
             if (d > r.radius() || r.lineOfSight() && !seen(center, target)) continue;
-            float amount = (float) (damage * r.falloff().applyAsDouble((r.radius() - d) / r.radius()));
-            DamageSnapshot snap = DamageSnapshot.of(target, FireworksDamage.INSTANCE)
-                    .withSource(shooter).withPoint(center).withDetail(this).withAmount(amount);
-            ResolvedHit hit = resolveHit(target);
-            s.damage().land(snap, () -> {
-                var outcome = s.damage().apply(snap);
-                if (outcome.landed() && hit.knockback() != null && s.knockback() != null) {
-                    s.knockback().apply(new KnockbackSnapshot(target, false, null, center, null, hit.knockback()));
-                }
-                return outcome;
-            });
+            hurt(s, target, (float) (damage * r.falloff().applyAsDouble((r.radius() - d) / r.radius())), center);
         }
+    }
+
+    private void hurt(Services s, LivingEntity target, float amount, Pos center) {
+        DamageSnapshot snap = DamageSnapshot.of(target, FireworksDamage.INSTANCE)
+                .withSource(shooter).withPoint(center).withDetail(this).withAmount(amount);
+        ResolvedHit hit = resolveHit(target);
+        s.damage().land(snap, () -> {
+            var outcome = s.damage().apply(snap);
+            if (outcome.landed() && hit.knockback() != null && s.knockback() != null) {
+                s.knockback().apply(new KnockbackSnapshot(target, false, null, center, null, hit.knockback()));
+            }
+            return outcome;
+        });
     }
 
     // the feet, then mid-body
