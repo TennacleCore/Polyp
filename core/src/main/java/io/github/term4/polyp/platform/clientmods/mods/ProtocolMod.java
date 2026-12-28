@@ -62,7 +62,7 @@ public final class ProtocolMod implements ClientMod {
     /** Ours: above Animatium's 0 for any capability both offer. */
     public static @NotNull ProtocolMod cuttlefish() { return new ProtocolMod(CUTTLEFISH, 10); }
 
-    /** {@code String} mod version, {@code VarInt} protocol, capability ids, {@code (id, version)} of mods beside it, then whether the player refuses a server's rules. */
+    /** {@code String} mod version, {@code VarInt} protocol, capability ids, {@code (id, version)} of mods beside it, whether the player refuses a server's rules, then whether a debug build's Test Rules is on. */
     public @NotNull String hello() { return hello; }
 
     /**
@@ -73,7 +73,7 @@ public final class ProtocolMod implements ClientMod {
      */
     public @NotNull String want() { return want; }
 
-    /** {@code VarInt} seq, the ids it applied, whether the player refuses, then per applied id the numbers it runs. Sent again on a pick. */
+    /** {@code VarInt} seq, the ids it applied, whether the player refuses, per applied id the numbers it runs, then whether Test Rules is on. Sent again on a pick. */
     public @NotNull String ack() { return ack; }
 
     /** {@code String} name, then {@code (String id, String value)} settings. */
@@ -107,7 +107,8 @@ public final class ProtocolMod implements ClientMod {
             Map<String, String> beside = new HashMap<>();
             int mods = buf.read(NetworkBuffer.VAR_INT);
             for (int i = 0; i < mods; i++) beside.put(buf.read(NetworkBuffer.STRING), buf.read(NetworkBuffer.STRING));
-            return new Session(this, version, protocol, Set.copyOf(offers), Map.copyOf(beside), flag(buf));
+            boolean refuses = flag(buf);
+            return new Session(this, version, protocol, Set.copyOf(offers), Map.copyOf(beside), refuses, flag(buf));
         } catch (RuntimeException malformed) {
             return null;
         }
@@ -125,18 +126,19 @@ public final class ProtocolMod implements ClientMod {
         private int seq;
         private volatile Set<Capability> wanted = Set.of();
         private volatile Set<Capability> acked = Set.of();
-        private volatile boolean refuses;
+        private volatile boolean refuses, testing;
         private volatile Map<Capability, Map<String, Double>> running = Map.of();
         private List<ModProfile> listed = List.of();
         private List<ModContext> known = List.of();
 
-        Session(ProtocolMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside, boolean refuses) {
+        Session(ProtocolMod mod, String version, int protocol, Set<Capability> offers, Map<String, String> beside, boolean refuses, boolean testing) {
             this.mod = mod;
             this.version = version;
             this.protocol = protocol;
             this.offers = offers;
             this.beside = beside;
             this.refuses = refuses;
+            this.testing = testing;
         }
 
         @Override public @NotNull ClientMod mod() { return mod; }
@@ -144,6 +146,7 @@ public final class ProtocolMod implements ClientMod {
         @Override public @NotNull Set<Capability> offers() { return offers; }
         @Override public boolean advertised() { return true; }
         @Override public boolean refuses() { return refuses; }
+        @Override public boolean testing() { return testing; }
 
         public int protocol() { return protocol; }
 
@@ -303,6 +306,7 @@ public final class ProtocolMod implements ClientMod {
                     }
                 }
                 running = Map.copyOf(numbers);
+                testing = flag(buf);
                 return true;
             } catch (RuntimeException malformed) {
                 return false;

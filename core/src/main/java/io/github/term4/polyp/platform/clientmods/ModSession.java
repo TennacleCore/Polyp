@@ -50,6 +50,9 @@ public interface ModSession {
     /** Whether the player turned the server's rules off in the mod: it keeps a required one on until the server drops it. */
     default boolean refuses() { return false; }
 
+    /** Whether a debug build of the mod lets the player set any rule, whatever the server wants. */
+    default boolean testing() { return false; }
+
     /** Whether the client applies {@code capability} yet; a mod that confirms what it applied answers from that. */
     default boolean applied(@NotNull Capability capability) { return true; }
 

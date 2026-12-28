@@ -54,5 +54,9 @@ class CuttlefishBytesTest extends HeadlessServerTest {
         assertTrue(session.receive(mod.ack(), hex("03 01 0a 737072696e745f6f6666 00 01 0a 737072696e745f6f6666 01 01 61 3ff0000000000000")));
         assertEquals(Map.of("a", 1.0), session.running(Capability.SPRINT_OFF));
         assertTrue(mod.handshake(p, mod.hello(), hex("05 302e312e30 01 00 00 01")).refuses());
+        assertFalse(session.testing(), "a mod that says nothing of it");
+        assertTrue(mod.handshake(p, mod.hello(), hex("05 302e312e30 01 00 00 00 01")).testing());
+        assertTrue(session.receive(mod.ack(), hex("03 00 00 00 01")));
+        assertTrue(session.testing());
     }
 }

@@ -79,7 +79,8 @@ equip animation on item use.
 - `:hello`, client to server, on play join: `String` mod version, `VarInt` protocol (4), `List<String>`
   capability ids it offers, `VarInt` count then `(String id, String version)` of other mods installed beside it.
   Unknown ids are skipped, so a newer mod still talks to an older server. Last a `Boolean`, true when the player refuses
-  server rules; a hello that ends before it does not refuse.
+  server rules; a hello that ends before it does not refuse. Then a `Boolean`, true when a debug build's Test Rules is on
+  (`ClientModState.testing`): the player sets any rule whatever the want says.
 - `:want`, server to client, on the hello and on every change: `VarInt` seq, `VarInt` count, then per capability
   its `String` id and `VarInt` count of `(String key, Double value)` parameters. It is the whole set:
   anything left out the mod must stop doing. A key left out means the mod's own 1.8 number, and the mod skips ids and keys
@@ -89,7 +90,8 @@ equip animation on item use.
   the first value the default. Key `on` offers the rule itself, 1 on and 0 off.
 - `:ack`, client to server: the `VarInt` seq it answers and `List<String>` ids it applied, then the same `Boolean` as the hello,
   then per applied id the `(String, Double)` numbers it runs, the player's picks included (`ClientModState.running`). The
-  client sends it again, same seq, when the player picks or refuses. A stale seq is ignored.
+  client sends it again, same seq, when the player picks or refuses. A stale seq is ignored. Last the same Test Rules
+  `Boolean` as the hello; turning it on before any want sends an ack with seq 0.
 - `:profile`, server to client, protocol 2 and up: a `String` name, then `VarInt` count of `(String id, String value)` of
   the mod's own settings. The player uses them for the visit, saves them, or declines; nothing comes back.
   `ClientMods.offerProfile`.

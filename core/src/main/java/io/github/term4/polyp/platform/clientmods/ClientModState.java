@@ -63,6 +63,11 @@ public final class ClientModState {
         return false;
     }
 
+    public boolean testing() {
+        for (ModSession s : sessions) if (s.testing()) return true;
+        return false;
+    }
+
     public boolean offered(@NotNull Capability capability) {
         for (ModSession s : sessions) if (s.offers().contains(capability)) return true;
         return false;
