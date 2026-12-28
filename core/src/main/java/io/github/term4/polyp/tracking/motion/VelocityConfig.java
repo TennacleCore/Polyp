@@ -38,6 +38,8 @@ public final class VelocityConfig {
     public final @Nullable FieldValue<VelocityContext, FluidFlow.Model> flowModel;
     public final @Nullable FieldValue<VelocityContext, Boolean> flowLava;
     public final @Nullable FieldValue<VelocityContext, ClimbModel> climbModel;
+    /** Unset = {@link GlideModel#VANILLA}. */
+    public final @Nullable FieldValue<VelocityContext, GlideModel> glideModel;
     public final @Nullable FieldValue<VelocityContext, Boolean> modernBlockPhysics;
     public final @Nullable FieldValue<VelocityContext, Boolean> motYOnMovePacket;
     public final @Nullable FieldValue<VelocityContext, Double> wireFloorX;
@@ -66,6 +68,7 @@ public final class VelocityConfig {
         flowModel = b.flowModel;
         flowLava = b.flowLava;
         climbModel = b.climbModel;
+        glideModel = b.glideModel;
         modernBlockPhysics = b.modernBlockPhysics;
         motYOnMovePacket = b.motYOnMovePacket;
         wireFloorX = b.wireFloorX;
@@ -96,6 +99,7 @@ public final class VelocityConfig {
     public FluidFlow.Model flowModel(VelocityContext ctx) { return FieldValue.resolve(flowModel, ctx, FluidFlow.Model.LEGACY); }
     public boolean flowLava(VelocityContext ctx) { return FieldValue.resolve(flowLava, ctx, true); }
     public ClimbModel climbModel(VelocityContext ctx) { return FieldValue.resolve(climbModel, ctx, ClimbModel.LEGACY); }
+    public GlideModel glideModel(VelocityContext ctx) { return FieldValue.resolve(glideModel, ctx, GlideModel.VANILLA); }
     public boolean modernBlockPhysics(VelocityContext ctx) { return FieldValue.resolve(modernBlockPhysics, ctx, false); }
     public boolean motYOnMovePacket(VelocityContext ctx) { return FieldValue.resolve(motYOnMovePacket, ctx, false); }
     public @Nullable Double wireFloorX(VelocityContext ctx) { return FieldValue.resolve(wireFloorX, ctx); }

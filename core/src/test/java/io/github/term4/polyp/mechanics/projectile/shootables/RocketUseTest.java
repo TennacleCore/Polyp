@@ -9,6 +9,7 @@ import io.github.term4.polyp.mechanics.projectile.types.FireworkRocket;
 import io.github.term4.polyp.presets.vanilla.Projectiles;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -107,6 +108,29 @@ class RocketUseTest extends HeadlessServerTest {
             assertTrue(f.velocityBt().y() > 0.1, "rises a little faster each tick: " + f.velocityBt().y());
             assertTrue(f.getPosition().y() > before);
             f.remove();
+        } finally {
+            p.remove();
+        }
+    }
+
+    @Test
+    void rideBoostsTracked() {
+        Player p = FakePlayer.connect(instance, new Pos(520.5, 70, 100.5, 45f, -10f), "RocketBoost").player;
+        Polyp.getInstance().profiles().setPlayer(p, MechanicsKeys.PROJECTILES, Projectiles.config());
+        ProjectileSystem system = new ProjectileSystem(Polyp.getInstance(), Projectiles.config());
+        try {
+            p.setFlyingWithElytra(true);
+            MotionTracker.push(p, new Vec(0.3, -0.1, 0.2));
+            p.setItemInMainHand(rocket(1));
+            rocketUse(system).call(new PlayerUseItemEvent(p, PlayerHand.MAIN, p.getItemInMainHand(), 0));
+            Vec before = MotionTracker.trackedMotion(p);
+            flying(p).tick(50L);
+            Vec look = p.getPosition().direction();
+            Vec want = before.add(look.mul(0.1).add(look.mul(1.5).sub(before).mul(0.5)));
+            Vec got = MotionTracker.trackedMotion(p);
+            assertEquals(want.x(), got.x(), 1e-9);
+            assertEquals(want.y(), got.y(), 1e-9);
+            assertEquals(want.z(), got.z(), 1e-9);
         } finally {
             p.remove();
         }

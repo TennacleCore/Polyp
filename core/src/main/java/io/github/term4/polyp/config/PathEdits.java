@@ -25,6 +25,7 @@ import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.DeathConfig;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
 import io.github.term4.polyp.mechanics.durability.DurabilityConfig;
+import io.github.term4.polyp.mechanics.glide.GlideConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.TntConfig;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfig;
@@ -197,6 +198,7 @@ public final class PathEdits {
         MEMBERS.put("player", new Member(MechanicsKeys.PLAYER, PlayerConfig.class));
         MEMBERS.put("item-damage", new Member(MechanicsKeys.ITEM_DAMAGE, ItemDamageConfig.class));
         MEMBERS.put("durability", new Member(MechanicsKeys.DURABILITY, DurabilityConfig.class));
+        MEMBERS.put("glide", new Member(MechanicsKeys.GLIDE, GlideConfig.class));
         MEMBERS.put("lightning", new Member(MechanicsKeys.LIGHTNING, LightningConfig.class));
         MEMBERS.put("compat", new Member(MechanicsKeys.COMPAT, CompatConfig.class));
 

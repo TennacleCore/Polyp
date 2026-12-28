@@ -128,7 +128,14 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public record Rocket(ToIntFunction<ItemStack> fuse, double radius,
                          ToDoubleFunction<ItemStack> damage,
                          DoubleUnaryOperator falloff, boolean lineOfSight,
-                         Predicate<ItemStack> burstsOnBlock, @Nullable Climb climb) {}
+                         Predicate<ItemStack> burstsOnBlock, @Nullable Climb climb, @Nullable Boost boost) {}
+
+    /** {@code FireworkRocketEntity.tick} on a gliding holder, each tick: {@code look * push + (look * speed - motion) * pull}. */
+    public record Boost(double push, double speed, double pull) {
+        public Vec of(Vec look, Vec motion) {
+            return look.mul(push).add(look.mul(speed).sub(motion).mul(pull));
+        }
+    }
 
     /** {@code FireworkRocketItem.useOn}: starts {@code faceOffset} off the clicked point, rising {@code startRise}
      *  with a triangle {@code spread} sideways; each tick the sideways motion grows by {@code accel}

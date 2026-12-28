@@ -138,7 +138,8 @@ public final class Projectiles {
                 .damage(0.0).entityHit(HitResponse.DESTROY).removeOnBlockHit(true)
                 .rocket(new ProjectileTypeConfig.Rocket(Projectiles::rocketFuse, 5.0, Projectiles::rocketDamage, Math::sqrt, true,
                         rocket -> rocketDamage(rocket) > 0,
-                        new ProjectileTypeConfig.Climb(0.15, 0.002297, 0.05, 1.15, 1.0, 0.04)))
+                        new ProjectileTypeConfig.Climb(0.15, 0.002297, 0.05, 1.15, 1.0, 0.04),
+                        new ProjectileTypeConfig.Boost(0.1, 1.5, 0.5)))
                 .build();
     }
 

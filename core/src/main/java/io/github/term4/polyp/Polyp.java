@@ -26,6 +26,7 @@ import io.github.term4.polyp.platform.player.InputOrder;
 import io.github.term4.polyp.tracking.AttackStrengthTracker;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.tracking.ClientProfile;
+import io.github.term4.polyp.mechanics.glide.Gliding;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.tracking.SprintTracker;
 import io.github.term4.polyp.tracking.Tracker;
@@ -194,6 +195,7 @@ public final class Polyp {
         // the one lib scoreboard team; features enroll, this cleans up on disconnect
         SharedTeam.install(this);
         SpectatorMode.install(this);
+        Gliding.install(this);
         EffectParticles.install(this); // the swirl other players see: vanilla mirrors effects into the metadata
         // inert unless AttackConfig.fakeHits or CompatConfig.fistRayHits
         FakeHits.install(this);

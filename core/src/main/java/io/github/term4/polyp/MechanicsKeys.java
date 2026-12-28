@@ -10,6 +10,7 @@ import io.github.term4.polyp.mechanics.consumable.ConsumableConfig;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.DeathConfig;
 import io.github.term4.polyp.mechanics.durability.DurabilityConfig;
+import io.github.term4.polyp.mechanics.glide.GlideConfig;
 import io.github.term4.polyp.fx.FxRegistry;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.hunger.HungerConfig;
@@ -46,6 +47,7 @@ public final class MechanicsKeys {
     public static final ConfigKey<TickScalingConfig> TICK_SCALING = ConfigKey.of("polyp:tick-scaling", TickScalingConfig.class);
     public static final ConfigKey<LightningConfig> LIGHTNING = ConfigKey.of("polyp:lightning", LightningConfig.class);
     public static final ConfigKey<DurabilityConfig> DURABILITY = ConfigKey.of("polyp:durability", DurabilityConfig.class);
+    public static final ConfigKey<GlideConfig> GLIDE = ConfigKey.of("polyp:glide", GlideConfig.class);
     public static final ConfigKey<HungerConfig> HUNGER = ConfigKey.of("polyp:hunger", HungerConfig.class);
     public static final ConfigKey<ConsumableConfig> CONSUMABLES = ConfigKey.of("polyp:consumables", ConsumableConfig.class);
     public static final ConfigKey<FxRegistry> FX = ConfigKey.of("polyp:fx", FxRegistry.class);

@@ -98,6 +98,12 @@ public interface VelocityRule {
         return c != null ? c.climbModel(ctx) : ClimbModel.LEGACY;
     }
 
+    /** {@code VANILLA} without a config. Read once per tick. */
+    static GlideModel glideModel(@Nullable VelocityRule rule, VelocityContext ctx) {
+        VelocityConfig c = configOf(rule);
+        return c != null ? c.glideModel(ctx) : GlideModel.VANILLA;
+    }
+
     /** Read once per tick. */
     static Aerodynamics aerodynamics(@Nullable VelocityRule rule, VelocityContext ctx) {
         return configFor(rule).aerodynamics(ctx);

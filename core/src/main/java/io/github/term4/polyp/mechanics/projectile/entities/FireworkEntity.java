@@ -12,6 +12,7 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.Proje
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ResolvedHit;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.collision.PhysicsResult;
 import net.minestom.server.coordinate.Pos;
@@ -64,7 +65,7 @@ public class FireworkEntity extends ManagedProjectile {
         if (getEntityMeta() instanceof FireworkRocketMeta meta) meta.setShotAtAngle(false);
     }
 
-    /** Rides {@code holder}: the holder's own client applies the elytra boost. Call before its first tick. */
+    /** Rides {@code holder}. Call before its first tick. */
     public void attachTo(LivingEntity holder) {
         this.holder = holder;
         if (getEntityMeta() instanceof FireworkRocketMeta meta) {
@@ -78,6 +79,11 @@ public class FireworkEntity extends ManagedProjectile {
     @Override
     protected void beforeStep() {
         if (holder != null) {
+            // the holder's client boosts itself; this keeps the server's copy of its motion in step
+            ProjectileTypeConfig.Boost boost = rocket != null ? rocket.boost() : null;
+            if (boost != null && holder.isFlyingWithElytra()) {
+                MotionTracker.push(holder, boost.of(holder.getPosition().direction(), MotionTracker.trackedMotion(holder)));
+            }
             refreshPosition(holder.getPosition().withView(getPosition()), false, false);
             return;
         }

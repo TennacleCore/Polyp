@@ -133,6 +133,12 @@ public final class FallDamage extends DamageType {
         return impulse != null ? impulse.y() : null;
     }
 
+    /** {@code checkFallDistanceAccumulation}. */
+    public static void capFallDistance(Entity entity, float max) {
+        Float v = entity.getTag(FALL_DISTANCE);
+        if (v != null && v > max) entity.setTag(FALL_DISTANCE, max);
+    }
+
     /** The entity's currently accumulated fall distance in blocks. */
     public static float fallDistance(Entity entity) {
         Float v = entity.getTag(FALL_DISTANCE);

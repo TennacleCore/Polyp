@@ -39,6 +39,7 @@ public final class Vanilla {
                 .set(MechanicsKeys.MOBS, Mobs.config())
                 .set(MechanicsKeys.FLUIDS, Fluids.config())
                 .set(MechanicsKeys.DURABILITY, Durability.config())
+                .set(MechanicsKeys.GLIDE, Glide.config())
                 .build();
     }
 }

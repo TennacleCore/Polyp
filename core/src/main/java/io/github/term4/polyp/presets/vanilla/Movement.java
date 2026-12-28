@@ -1,6 +1,7 @@
 package io.github.term4.polyp.presets.vanilla;
 
 import io.github.term4.polyp.tracking.motion.ClimbModel;
+import io.github.term4.polyp.tracking.motion.GlideModel;
 import io.github.term4.polyp.tracking.motion.FluidFlow;
 import io.github.term4.polyp.tracking.motion.VelocityConfig;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
@@ -18,6 +19,7 @@ public final class Movement {
         return VelocityRule.simulated(VelocityConfig.builder()
                 .flowModel(FluidFlow.Model.MODERN)
                 .climbModel(ClimbModel.MODERN)
+                .glideModel(GlideModel.VANILLA)
                 .modernBlockPhysics(true)
                 .build());
     }

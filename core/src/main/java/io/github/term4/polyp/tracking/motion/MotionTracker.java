@@ -79,6 +79,8 @@ public final class MotionTracker implements Tracker {
     /** Read lazily by {@link #frictionPerTick} for the in-water horizontal friction. */
     private static final Tag<FluidFlow.Model> FLOW_MODEL = Tag.Transient("polyp:flow-model");
     private static final Tag<Aerodynamics> AERO = Tag.Transient("polyp:aero");
+    /** Horizontal speed a glide lost to a wall last step, until taken. */
+    private static final Tag<Double> GLIDE_IMPACT = Tag.Transient("polyp:glide-impact");
 
     /**
      * Vanilla {@code motY}, forward-simulated per tick like {@code EntityLiving.m()}. Reproduces the emergent quirks
@@ -224,6 +226,7 @@ public final class MotionTracker implements Tracker {
             p.removeTag(VERT_SIM);
         }
         p.removeTag(ENV);
+        p.removeTag(GLIDE_IMPACT);
     }
 
     private void onMove(PlayerMoveEvent e) {
@@ -420,9 +423,13 @@ public final class MotionTracker implements Tracker {
                     VelocityRule.climbPhysicsEnabled(rule, vctx),
                     VelocityRule.webPhysicsEnabled(rule, vctx),
                     climbModel, modernBlocks));
+            // LivingEntity.travel: a fluid wins over the glide, a climbable drops it
+            boolean gliding = p.isFlyingWithElytra() && !p.isFlying() && (env == Env.NORMAL || env == Env.HONEY);
+            GlideModel glideModel = gliding ? VelocityRule.glideModel(rule, vctx) : null;
             // vanilla order: clamp, move, gravity, then entity push
             for (int i = 0; i < steps; i++) {
-                tickVertSim(p, env, climbModel, modernBlocks, flowModel);
+                if (glideModel != null) tickGlide(p, glideModel, physTicks(p) + i + 1, modernBlocks);
+                else tickVertSim(p, env, climbModel, modernBlocks, flowModel);
                 // web zeroes everything, push included
                 if (env == Env.WEB || !VelocityRule.entityPushEnabled(rule, vctx)) p.removeTag(ENTITY_PUSH);
                 else tickEntityPush(p);
@@ -502,6 +509,72 @@ public final class MotionTracker implements Tracker {
             default    -> { shift(sim.zeroed, airStep(p, c, g, s)); shift(sim.raw, airStep(p, r, g, s)); } // normal + ladder
         }
         sim.collided = collidedC;
+    }
+
+    /** 26 {@code travelFallFlying}: the whole motion steps at once, so the residual and motY are rewritten together. */
+    private static void tickGlide(Player p, GlideModel model, long at, boolean modernBlocks) {
+        synchronized (p) {
+            VertSim sim = p.getTag(VERT_SIM);
+            if (sim == null) p.setTag(VERT_SIM, sim = new VertSim());
+            if (p.getInstance() == null) return;
+            Vec h = trackedHorizontal(p);
+            double x = h.x(), y = sim.zeroed[0], z = h.z();
+            // aiStep's player floor
+            if (x * x + z * z < 9.0E-6) { x = 0; z = 0; }
+            if (Math.abs(y) < 0.003) y = 0;
+            double lastSpeed = Math.sqrt(x * x + z * z);
+            double g = aerodynamics(p).gravity();
+            if (y <= 0 && p.hasEffect(PotionEffect.SLOW_FALLING)) g = Math.min(g, SLOW_FALL_GRAVITY);
+            Pos pos = p.getPosition();
+            Vec motion = model.step(new Vec(x, y, z), pos.direction(), pos.pitch(), g);
+            PhysicsResult r = probe(p, motion);
+            double vy = !r.collisionY() ? motion.y()
+                    : r.isOnGround() ? landMotY(p, r.newPosition(), motion.y(), modernBlocks) : 0;
+            Vec after = new Vec(r.collisionX() ? 0 : motion.x(), vy, r.collisionZ() ? 0 : motion.z());
+            if (r.collisionX() || r.collisionZ()) {
+                p.setTag(GLIDE_IMPACT, lastSpeed - Math.sqrt(after.x() * after.x() + after.z() * after.z()));
+            }
+            p.setTag(MOT_H, new MotState(new Vec(after.x(), 0, after.z()), at, true));
+            p.removeTag(ENTITY_PUSH);
+            p.removeTag(FLOW_PUSH);
+            shift(sim.zeroed, after.y());
+            shift(sim.raw, after.y());
+            sim.collided = r.isOnGround();
+        }
+    }
+
+    /** Horizontal speed the last glide step lost to a wall, 0 if none; cleared by the read. */
+    public static double takeGlideImpact(Entity entity) {
+        if (!(entity instanceof Player p)) return 0;
+        Double lost = p.getTag(GLIDE_IMPACT);
+        if (lost == null) return 0;
+        p.removeTag(GLIDE_IMPACT);
+        return lost;
+    }
+
+    /** The server's whole tracked motion (b/t): what a fold reads, horizontal and vertical. */
+    public static Vec trackedMotion(Entity entity) {
+        if (!(entity instanceof Player p)) return positionDelta(entity);
+        synchronized (p) {
+            Vec h = trackedHorizontal(p);
+            VertSim sim = p.getTag(VERT_SIM);
+            return new Vec(h.x(), sim != null ? sim.zeroed[0] : 0, h.z());
+        }
+    }
+
+    /** {@code addDeltaMovement} on the tracked motion, which a client applies to itself (a ridden rocket's boost). */
+    public static void push(Entity entity, Vec bt) {
+        if (!(entity instanceof Player p)) return;
+        synchronized (p) {
+            Vec now = trackedMotion(p).add(bt);
+            p.setTag(MOT_H, new MotState(new Vec(now.x(), 0, now.z()), physTicks(p), !p.isOnGround()));
+            p.removeTag(ENTITY_PUSH);
+            p.removeTag(FLOW_PUSH);
+            VertSim sim = p.getTag(VERT_SIM);
+            if (sim == null) p.setTag(VERT_SIM, sim = new VertSim());
+            sim.zeroed[0] = now.y();
+            sim.raw[0] = now.y();
+        }
     }
 
     /** The pre-travel swim input ({@code bG()}): jump {@code +0.04} even when grounded; sneak-down is 26-only. */

@@ -12,6 +12,7 @@ import io.github.term4.polyp.mechanics.damage.types.cactus.CactusDamage;
 import io.github.term4.polyp.mechanics.damage.types.explosion.ExplosionDamage;
 import io.github.term4.polyp.mechanics.damage.types.explosion.FireworksDamage;
 import io.github.term4.polyp.mechanics.damage.types.lightning.LightningBoltDamage;
+import io.github.term4.polyp.mechanics.damage.types.fall.FlyIntoWallDamage;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.damage.types.generic.GenericDamage;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
@@ -115,6 +116,7 @@ public final class DamageTypeRegistry {
         register(FireworksDamage.INSTANCE);
         register(LightningBoltDamage.INSTANCE);
         register(FallDamage.INSTANCE);
+        register(FlyIntoWallDamage.INSTANCE);
         register(MobDamage.INSTANCE);
         register(InFireDamage.INSTANCE);
         register(BurningDamage.INSTANCE);
