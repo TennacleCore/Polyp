@@ -14,6 +14,7 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.item.PlayerCancelItemUseEvent;
+import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.property.ServerProperties;
@@ -25,6 +26,13 @@ public final class TridentThrow implements Shootable {
     @Override
     public void install(@NotNull EventNode<@NotNull Event> node, @NotNull ProjectileSystem system) {
         node.addListener(PlayerCancelItemUseEvent.class, e -> onRelease(e, system));
+        node.addListener(PlayerUseItemEvent.class, e -> {
+            ItemStack item = e.getItemStack();
+            if (item.material() == Material.TRIDENT && system.armed(ThrownTrident.KEY, e.getPlayer())
+                    && system.launcherSpent(e.getPlayer(), item, ProjectileSnapshot.of(e.getPlayer(), ThrownTrident.INSTANCE).withItem(item))) {
+                e.setCancelled(true);
+            }
+        });
     }
 
     private void onRelease(PlayerCancelItemUseEvent e, ProjectileSystem system) {
@@ -35,8 +43,11 @@ public final class TridentThrow implements Shootable {
         ProjectileSnapshot probe = ProjectileSnapshot.of(p, ThrownTrident.INSTANCE).withItem(item);
         float seconds = e.getUseDuration() / (float) ServerProperties.SERVER_TICKS_PER_SECOND.get();
         float power = system.resolveFlight(probe).drawPower().at(seconds);
-        if (power <= 0f) return;
-        ProjectileEntity proj = system.launch(probe.withPower(power));
+        if (power <= 0f || system.launcherSpent(p, item, probe)) return;
+        // the thrown trident carries the wear
+        system.wearLauncher(p, e.getHand(), probe);
+        item = p.getItemInHand(e.getHand());
+        ProjectileEntity proj = system.launch(probe.withItem(item).withPower(power));
         if (proj == null) return;
         boolean creative = p.getGameMode() == GameMode.CREATIVE;
         if (!creative) p.setItemInHand(e.getHand(), item.withAmount(item.amount() - 1));

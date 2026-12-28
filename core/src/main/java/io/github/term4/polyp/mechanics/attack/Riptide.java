@@ -15,6 +15,8 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.entity.EquipmentSlot;
+import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.item.PlayerCancelItemUseEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.item.ItemStack;
@@ -62,6 +64,10 @@ public final class Riptide {
         if (level <= 0 || event.getUseDuration() < config.minDrawTicks()) return;
         if (!config.canRelease().test(player, item)) return;
         event.setRiptideSpinAttack(true);
+        var durability = services.durability();
+        if (durability != null && config.wear() != 0) {
+            durability.damageWithoutBreaking(player, event.getHand() == PlayerHand.MAIN ? EquipmentSlot.MAIN_HAND : EquipmentSlot.OFF_HAND, config.wear());
+        }
         player.setTag(SPIN, new Spin((long) player.getAliveTicks() + config.spinTicks(), config.spinDamage(), config.onSpinHit()));
         SoundEvent sound = config.sound().apply(level);
         if (sound != null) Fx.play(services, Fx.RIPTIDE, FxContext.of(player).withDetail(sound));

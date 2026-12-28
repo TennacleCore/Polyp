@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.attack;
 
+import io.github.term4.polyp.Polyp;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.item.ItemStack;
@@ -18,9 +19,10 @@ import java.util.function.IntFunction;
  * @param minDrawTicks a shorter release does nothing
  * @param spinDamage   the spin hit's base, in place of the attack damage attribute
  * @param sound        by enchantment level; {@code null} = silent
+ * @param wear         on the trident per launch, never breaking it
  */
 public record RiptideConfig(Condition canDraw, Condition canRelease, int minDrawTicks, int spinTicks, float spinDamage,
-                            SpinHit onSpinHit, IntFunction<@Nullable SoundEvent> sound) {
+                            SpinHit onSpinHit, IntFunction<@Nullable SoundEvent> sound, int wear) {
 
     @FunctionalInterface
     public interface Condition {
@@ -29,6 +31,13 @@ public record RiptideConfig(Condition canDraw, Condition canRelease, int minDraw
         default Condition and(Condition other) { return (p, i) -> test(p, i) && other.test(p, i); }
         default Condition or(Condition other) { return (p, i) -> test(p, i) || other.test(p, i); }
         default Condition negate() { return (p, i) -> !test(p, i); }
+
+        /** Not one point from breaking ({@code nextDamageWillBreak}). */
+        Condition INTACT = (p, i) -> {
+            Polyp polyp = Polyp.getInstance();
+            var durability = polyp.isInitialized() ? polyp.services().durability() : null;
+            return durability == null || !durability.nextWillBreak(p, i);
+        };
     }
 
     /** The spinner touched {@code hit}; returns whether the spin ends. */
@@ -54,7 +63,7 @@ public record RiptideConfig(Condition canDraw, Condition canRelease, int minDraw
 
     public Builder toBuilder() {
         return new Builder().canDraw(canDraw).canRelease(canRelease).minDrawTicks(minDrawTicks).spinTicks(spinTicks)
-                .spinDamage(spinDamage).onSpinHit(onSpinHit).sound(sound);
+                .spinDamage(spinDamage).onSpinHit(onSpinHit).sound(sound).wear(wear);
     }
 
     public static final class Builder {
@@ -65,6 +74,7 @@ public record RiptideConfig(Condition canDraw, Condition canRelease, int minDraw
         private float spinDamage;
         private SpinHit onSpinHit = SpinHit.ATTACK;
         private IntFunction<@Nullable SoundEvent> sound = level -> null;
+        private int wear;
 
         private Builder() {}
 
@@ -75,9 +85,10 @@ public record RiptideConfig(Condition canDraw, Condition canRelease, int minDraw
         public Builder spinDamage(float v) { spinDamage = v; return this; }
         public Builder onSpinHit(SpinHit v) { onSpinHit = v; return this; }
         public Builder sound(IntFunction<@Nullable SoundEvent> v) { sound = v; return this; }
+        public Builder wear(int v) { wear = v; return this; }
 
         public RiptideConfig build() {
-            return new RiptideConfig(canDraw, canRelease, minDrawTicks, spinTicks, spinDamage, onSpinHit, sound);
+            return new RiptideConfig(canDraw, canRelease, minDrawTicks, spinTicks, spinDamage, onSpinHit, sound, wear);
         }
     }
 }

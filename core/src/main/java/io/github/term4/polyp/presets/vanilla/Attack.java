@@ -64,8 +64,9 @@ public final class Attack {
         Rain rain = new Rain(0.2F, Rain.Sky.MOTION_BLOCKING, Rain.Climate.biome(63));
         RiptideConfig.Condition wet = (player, trident) -> BlockContact.inWater(player) || rain.reaches(player);
         return RiptideConfig.builder()
-                .canDraw(wet)
-                .canRelease(wet.and((player, trident) -> player.getVehicle() == null))
+                .canDraw(wet.and(RiptideConfig.Condition.INTACT))
+                .canRelease(wet.and(RiptideConfig.Condition.INTACT).and((player, trident) -> player.getVehicle() == null))
+                .wear(1)
                 .minDrawTicks(10)
                 .spinTicks(20)
                 .spinDamage(8.0F)
@@ -115,6 +116,7 @@ public final class Attack {
             if (smash && target instanceof LivingEntity && event.attacker() instanceof LivingEntity attacker) {
                 MaceSmash.land(attacker, target, services);
             }
+            AttackSteps.wear(event, services);
             if (target instanceof LivingEntity living) hearts(event, living, healthBefore - living.getHealth());
         }
 

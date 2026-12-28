@@ -38,6 +38,7 @@ public final class Vanilla {
                 .set(MechanicsKeys.FX, Fx.modern())
                 .set(MechanicsKeys.MOBS, Mobs.config())
                 .set(MechanicsKeys.FLUIDS, Fluids.config())
+                .set(MechanicsKeys.DURABILITY, Durability.config())
                 .build();
     }
 }

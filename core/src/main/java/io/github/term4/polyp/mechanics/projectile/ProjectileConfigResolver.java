@@ -94,6 +94,7 @@ public final class ProjectileConfigResolver {
                 FieldValue.resolve(tc.speed, ctx, 1.5),
                 FieldValue.resolve(tc.launchPitchOffset, ctx, 0.0), // vanilla splash potion / XP bottle = -20
                 FieldValue.resolve(tc.spread, ctx, 0.0),
+                FieldValue.resolve(tc.spreadShape, ctx, io.github.term4.polyp.mechanics.projectile.SpreadShape.GAUSSIAN),
                 FieldValue.resolve(tc.spreadBias, ctx, 0.0), // MineMen arrows: the gaussian pinned to +1 (0.0075/axis)
                 FieldValue.resolve(tc.momentumHorizontal, ctx, 0.0), // vanilla 1.8 adds no shooter momentum (26.1 = 1.0)
                 FieldValue.resolve(tc.momentumVertical, ctx, 0.0),
@@ -162,6 +163,7 @@ public final class ProjectileConfigResolver {
             double speed,
             double launchPitchOffset,
             double spread,
+            SpreadShape spreadShape,
             double spreadBias,
             double momentumHorizontal,
             double momentumVertical,

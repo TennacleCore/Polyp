@@ -101,6 +101,9 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      * A rocket's burn and burst, each read off the rocket stack: it bursts after {@code fuse} ticks or on a hit, and
      * every living body within {@code radius} it can see takes {@code damage} scaled by {@code falloff((radius - d) / radius)}.
      */
+    /** Wear on the launching item per projectile; {@code keepsLastPoint}: never breaks it, and refuses one about to (the trident). */
+    public record LauncherWear(int amount, boolean keepsLastPoint) {}
+
     public record Rocket(java.util.function.ToIntFunction<net.minestom.server.item.ItemStack> fuse, double radius,
                          java.util.function.ToDoubleFunction<net.minestom.server.item.ItemStack> damage,
                          java.util.function.DoubleUnaryOperator falloff, boolean lineOfSight) {}
@@ -140,7 +143,9 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Double> speed;
     /** Degrees added to the aim pitch for the launch heading only (vanilla {@code shootFromRotation} shape - the horizontal keeps the un-offset pitch). Splash potion / XP bottle {@code -20}; {@code 0} = straight aim. */
     public final @Nullable FieldValue<ProjectileContext, Double> launchPitchOffset;
+    /** Scale of {@code spreadShape} on each axis of the normalized launch direction. */
     public final @Nullable FieldValue<ProjectileContext, Double> spread;
+    public final @Nullable FieldValue<ProjectileContext, io.github.term4.polyp.mechanics.projectile.SpreadShape> spreadShape;
     /** Constant added to EVERY launch-direction axis pre-scale - the vanilla spread term with the gaussian pinned
      *  to {@code +1} (MineMen arrows: {@code 0.0075}, deterministic). {@code 0} = off. */
     public final @Nullable FieldValue<ProjectileContext, Double> spreadBias;
@@ -269,6 +274,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     /** Per-axis motion scale after a landed hit when the projectile isn't removed (a trident's recoil). */
     public final @Nullable FieldValue<ProjectileContext, net.minestom.server.coordinate.Vec> hitRecoil;
     public final @Nullable FieldValue<ProjectileContext, Rocket> rocket;
+    public final @Nullable FieldValue<ProjectileContext, LauncherWear> launcherWear;
     /** The cloud a lingering potion leaves. */
     public final @Nullable FieldValue<ProjectileContext, io.github.term4.polyp.mechanics.projectile.cloud.CloudConfig> cloud;
     /** Return to the shooter after a hit; {@code null} = stays (trident only). */
@@ -291,6 +297,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         speed = b.speed;
         launchPitchOffset = b.launchPitchOffset;
         spread = b.spread;
+        spreadShape = b.spreadShape;
         spreadBias = b.spreadBias;
         momentumHorizontal = b.momentumHorizontal;
         momentumVertical = b.momentumVertical;
@@ -348,6 +355,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         hitRecoil = b.hitRecoil;
         homing = b.homing;
         rocket = b.rocket;
+        launcherWear = b.launcherWear;
         cloud = b.cloud;
     }
 

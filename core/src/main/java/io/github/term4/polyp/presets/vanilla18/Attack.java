@@ -41,6 +41,7 @@ public final class Attack {
                 AttackSteps.knockback(event, services, AttackSteps.knockbackLevel(event.attacker(), event.item()), null);
             }
             if (result.landed()) {
+                AttackSteps.wear(event, services);
                 AttackSteps.afterHit(event, AttackSteps.knockbackLevel(event.attacker(), event.item()) > 0 || sprintingForKb(event));
             }
         }

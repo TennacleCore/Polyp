@@ -22,6 +22,8 @@ import net.minestom.server.sound.SoundEvent;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.ThreadLocalRandom;
+import net.minestom.server.entity.Player;
+import net.minestom.server.coordinate.Point;
 import java.util.function.Predicate;
 
 /**
@@ -72,6 +74,8 @@ public final class Fx {
     /** Food finished. */
     public static final Key BURP = Key.key("polyp:burp");
     public static final Key ITEM_PICKUP = Key.key("polyp:item_pickup");
+    /** Detail: {@code DurabilitySystem.Broken}. */
+    public static final Key ITEM_BREAK = Key.key("polyp:item_break");
     /** A critical arrow's flight-trail particles. */
     public static final Key ARROW_CRIT = Key.key("polyp:arrow_crit");
     public static final Key THROW_SNOWBALL = Key.key("polyp:throw_snowball");
@@ -184,6 +188,9 @@ public final class Fx {
                 .register(BURP, ctx -> ctx.entitySound(SoundEvent.ENTITY_PLAYER_BURP, Sound.Source.PLAYER,
                         0.5f, ThreadLocalRandom.current().nextFloat() * 0.1f + 0.9f))
                 // 1.8 item pickup
+                // EntityLiving.renderBrokenItemStack: the particles never leave a 1.8 server
+                .register(ITEM_BREAK, ctx -> ctx.entitySound(SoundEvent.ENTITY_ITEM_BREAK, Sound.Source.PLAYER, 0.8f,
+                        0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f))
                 .register(ITEM_PICKUP, ctx -> ctx.entitySound(SoundEvent.ENTITY_ITEM_PICKUP, Sound.Source.PLAYER, 0.2f,
                         jitterPitch(0.7f) * 2.0f))
                 // 1.8 random.fizz 0.7F / 1.6F +- 0.4 dual-rand
@@ -301,6 +308,7 @@ public final class Fx {
                 .register(ATTACK_KNOCKBACK, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_KNOCKBACK))
                 .register(ATTACK_NODAMAGE, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_NODAMAGE))
                 .register(ATTACK_HEARTS, Fx::damageHearts)
+                .register(ITEM_BREAK, ctx -> ctx.emit(Recipients.SEEING, Fx::itemBreak))
                 .register(THROW_WIND_CHARGE, throwSound(SoundEvent.ENTITY_WIND_CHARGE_THROW, Sound.Source.NEUTRAL))
                 .register(CROSSBOW_LOADING, ctx -> {
                     SoundEvent sound = ctx.detail(SoundEvent.class);
@@ -374,6 +382,30 @@ public final class Fx {
         double dx = -Math.sin(yaw), dz = Math.cos(yaw);
         FxContext.at(ctx.world(), at.add(dx, ctx.source().getBoundingBox().height() * 0.5, dz), ctx.source())
                 .particle(Particle.SWEEP_ATTACK, 0, dx, 0.0, dz, 0f);
+    }
+
+    // onEquippedItemBroken: the client plays the item's break_sound and its particles; a legacy one knows no such event
+    private static void itemBreak(FxContext ctx, Player to, Point at, long seed) {
+        var broken = ctx.detail(io.github.term4.polyp.mechanics.durability.DurabilitySystem.Broken.class);
+        if (broken == null || ctx.source() == null) return;
+        var polyp = io.github.term4.polyp.Polyp.getInstance();
+        if (polyp.isInitialized() && polyp.clientInfo().isLegacy(to)) {
+            SoundEvent sound = broken.item().get(net.minestom.server.component.DataComponents.BREAK_SOUND, SoundEvent.ENTITY_ITEM_BREAK);
+            to.sendPacket(new net.minestom.server.network.packet.server.play.SoundEffectPacket(sound, Sound.Source.PLAYER, at, 0.8f,
+                    0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f, seed));
+            return;
+        }
+        int status = switch (broken.slot()) {
+            case MAIN_HAND -> 47;
+            case OFF_HAND -> 48;
+            case HELMET -> 49;
+            case CHESTPLATE -> 50;
+            case LEGGINGS -> 51;
+            case BOOTS -> 52;
+            case BODY -> 65;
+            case SADDLE -> 68;
+        };
+        to.sendPacket(new net.minestom.server.network.packet.server.play.EntityStatusPacket(ctx.source().getEntityId(), (byte) status));
     }
 
     /** 1.8 placed a bed through ItemBed, never ItemBlock: no place sound, landed or refused. */

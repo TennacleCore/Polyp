@@ -127,12 +127,13 @@ public final class Crossbow implements Shootable {
             direction = -direction;
             ProjectileType type = config.ammo().get(round.material());
             if (type == null || !system.armed(type.key(), p)) continue;
-            shoot(p, crossbow, round, type, angle, speed, i, system);
+            shoot(p, hand, crossbow, round, type, angle, speed, i, system);
+            if (p.getItemInHand(hand).isAir()) break;
         }
     }
 
-    private void shoot(Player p, ItemStack crossbow, ItemStack round, ProjectileType type, float angle, double speed,
-                       int index, ProjectileSystem system) {
+    private void shoot(Player p, PlayerHand hand, ItemStack crossbow, ItemStack round, ProjectileType type, float angle,
+                       double speed, int index, ProjectileSystem system) {
         ProjectileSnapshot probe = ProjectileSnapshot.of(p, type).withItem(crossbow).withAimTurn(angle);
         double base = system.resolveFlight(probe).speed();
         ProjectileEntity proj = system.launch(probe.withPower(base > 0 ? speed / base : 1.0));
@@ -147,6 +148,7 @@ public final class Crossbow implements Shootable {
             TippedArrows.apply(arrow, round);
         }
         if (proj instanceof FireworkEntity rocket) rocket.setRocket(round);
+        system.wearLauncher(p, hand, probe);
         Fx.play(system.services(), Fx.CROSSBOW_SHOOT, FxContext.of(p).withDetail(index));
         system.firstStep(proj);
     }

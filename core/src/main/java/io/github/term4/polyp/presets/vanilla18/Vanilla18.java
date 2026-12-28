@@ -49,6 +49,7 @@ public final class Vanilla18 {
                 .set(MechanicsKeys.FX, Fx.vanilla18())
                 .set(MechanicsKeys.MOBS, Mobs.config())
                 .set(MechanicsKeys.FLUIDS, Fluids.config())
+                .set(MechanicsKeys.DURABILITY, Durability.config())
                 .build();
     }
 

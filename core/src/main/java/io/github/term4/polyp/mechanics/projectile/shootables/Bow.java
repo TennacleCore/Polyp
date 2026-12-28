@@ -92,6 +92,7 @@ public final class Bow implements Shootable {
         ProjectileEntity proj = system.launch(snap);
         if (proj == null) return; // a refused launch costs no arrow and makes no sound
         if (!keepArrow && found != null) found.consume(p, 1);
+        system.wearLauncher(p, e.getHand(), snap);
         Fx.play(system.services(), Fx.BOW_SHOOT, FxContext.of(p));
         if (proj instanceof ArrowEntity arrow) {
             arrow.setCritical(power >= 1f && rollCrit(system.resolveFlight(snap).critChance()));

@@ -34,6 +34,7 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.sound.SoundEvent;
 import java.util.Map;
+import io.github.term4.polyp.mechanics.projectile.SpreadShape;
 import io.github.term4.polyp.mechanics.projectile.cloud.CloudConfig;
 import io.github.term4.polyp.mechanics.projectile.types.LingeringPotion;
 import java.util.concurrent.ThreadLocalRandom;
@@ -126,7 +127,8 @@ public final class Projectiles {
     public static ProjectileTypeConfig fireworkRocket() {
         return modernDeltas(ProjectileTypeConfig.builder(FireworkRocket.KEY))
                 .gravity(0.0).horizontalDrag(1.0).verticalDrag(1.0).waterDrag(1.0).waterPush(0.0)
-                .speed(1.6).spread(0.0172275)
+                .speed(1.6)
+                .launcherWear(new ProjectileTypeConfig.LauncherWear(3, false))
                 .spawnOffsetForward(0.0).spawnOffsetVertical(-0.15)
                 .damage(0.0).entityHit(HitResponse.DESTROY).removeOnBlockHit(true)
                 .rocket(new ProjectileTypeConfig.Rocket(Projectiles::rocketFuse, 5.0, Projectiles::rocketDamage, Math::sqrt, true))
@@ -149,7 +151,8 @@ public final class Projectiles {
     /** {@code TridentItem.releaseUsing}: 2.5 from the eye after 10 ticks; 8 flat; Loyalty homes per level. */
     public static ProjectileTypeConfig trident() {
         return ProjectileTypeConfig.builder(arrow()).key(ThrownTrident.KEY)
-                .speed(2.5).spread(0.0172275)
+                .speed(2.5)
+                .launcherWear(new ProjectileTypeConfig.LauncherWear(1, true))
                 .drawPower(DrawPower.heldFor(0.5f))
                 .waterDrag(0.99)
                 .damage(8.0).damageType(TridentDamage.INSTANCE)
@@ -172,7 +175,7 @@ public final class Projectiles {
     public static ProjectileTypeConfig windCharge() {
         return modernDeltas(ProjectileTypeConfig.builder(WindCharge.KEY))
                 .gravity(0.0).horizontalDrag(1.0).verticalDrag(1.0).waterDrag(1.0)
-                .speed(1.5).spread(0.0172275)
+                .speed(1.5)
                 .spawnOffsetForward(0.0).spawnOffsetVertical(0.0)
                 .damage(1.0)
                 .build();
@@ -224,6 +227,7 @@ public final class Projectiles {
         return b
                 .waterModel(ProjectileTypeConfig.WaterModel.MODERN) // fluid-height sensing: no 1.8 inset flicker
                 .spawnOffsetSideways(0.0)
+                .spreadShape(SpreadShape.TRIANGLE).spread(0.0172275)
                 .momentumHorizontal(1.0)
                 // momentum = the shooter's client motion, read at launch
                 .momentumVertical(ctx -> ctx.shooter().isOnGround() ? 0.0 : 1.0)

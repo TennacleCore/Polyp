@@ -1,5 +1,8 @@
 package io.github.term4.polyp.mechanics.projectile;
 
+import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.LauncherWear;
+import net.minestom.server.entity.EquipmentSlot;
+import net.minestom.server.entity.PlayerHand;
 import io.github.term4.polyp.entity.Corpses;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.MechanicsKeys;
@@ -132,6 +135,28 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
     public ResolvedFlight resolveFlight(ProjectileSnapshot snap) {
         ProjectileContext ctx = contextFor(snap);
         return ProjectileConfigResolver.resolveFlight(ctx.typeConfig(), ctx);
+    }
+
+    /** Wears the item in {@code hand} for one {@code snap} launched. */
+    public void wearLauncher(Player player, PlayerHand hand, ProjectileSnapshot snap) {
+        var durability = services.durability();
+        LauncherWear wear = launcherWear(snap);
+        if (durability == null || wear == null || wear.amount() == 0) return;
+        EquipmentSlot slot = hand == PlayerHand.MAIN ? EquipmentSlot.MAIN_HAND : EquipmentSlot.OFF_HAND;
+        if (wear.keepsLastPoint()) durability.damageWithoutBreaking(player, slot, wear.amount());
+        else durability.damage(player, slot, wear.amount());
+    }
+
+    /** {@code nextDamageWillBreak} on a launcher whose {@code snap} keeps its last point. */
+    public boolean launcherSpent(Player player, ItemStack launcher, ProjectileSnapshot snap) {
+        var durability = services.durability();
+        LauncherWear wear = launcherWear(snap);
+        return durability != null && wear != null && wear.keepsLastPoint() && durability.nextWillBreak(player, launcher);
+    }
+
+    private @Nullable LauncherWear launcherWear(ProjectileSnapshot snap) {
+        ProjectileContext ctx = contextFor(snap);
+        return FieldValue.resolve(ctx.typeConfig().launcherWear, ctx);
     }
 
     /** Whether hooks cast in {@code player}'s scope move through water as 1.8's do. */
@@ -327,7 +352,8 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
                 Vec dir = vel.div(len);
                 if (cfg.spread() > 0) {
                     ThreadLocalRandom r = ThreadLocalRandom.current();
-                    dir = dir.add(r.nextGaussian() * cfg.spread(), r.nextGaussian() * cfg.spread(), r.nextGaussian() * cfg.spread());
+                    SpreadShape shape = cfg.spreadShape();
+                    dir = dir.add(shape.sample(r) * cfg.spread(), shape.sample(r) * cfg.spread(), shape.sample(r) * cfg.spread());
                 }
                 if (bias != 0) dir = dir.add(bias, bias, bias);
                 vel = dir.mul(len);

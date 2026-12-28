@@ -94,6 +94,12 @@ public final class AttackSteps {
                 aim != null ? aim.direction() : null, config, extraLevel));
     }
 
+    /** {@code hurtEnemy}: the main-hand weapon wears for a hit that landed. */
+    public static void wear(AttackEvent event, Services services) {
+        var durability = services.durability();
+        if (durability != null && event.attacker() instanceof LivingEntity attacker) durability.attack(attacker, event.target());
+    }
+
     /** The attacker's own {@code fullHitScale} slowdown, when {@code slow}, and the sprint reset. */
     public static void afterHit(AttackEvent event, boolean slow) {
         if (!(event.attacker() instanceof LivingEntity le)) return;

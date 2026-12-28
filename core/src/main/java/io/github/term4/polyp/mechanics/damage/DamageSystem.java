@@ -448,6 +448,8 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
                 .build()
                 .merge(ctx.snap().bypass());
         MitigationRequest req = MitigationRequest.of(type.protectionCategories(), bypass, ThreadLocalRandom.current());
+        var durability = services.durability();
+        if (durability != null && !bypass.armorStage()) durability.armor(living, amount, type);
         return attrs.mitigate(living, amount, req);
     }
 

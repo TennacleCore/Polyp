@@ -128,6 +128,7 @@ public final class Projectiles {
                 // 1.8 tracker arrow row (64, 20, false): no velocity updates, the client predicts from spawn
                 .syncInterval(20).velocitySyncInterval(0)
                 .damage(2.0).damageType(ProjectileDamage.INSTANCE)
+                .launcherWear(new ProjectileTypeConfig.LauncherWear(1, false))
                 .removeOnEntityHit(true).removeOnBlockHit(false)
                 .invulnHit(ProjectileTypeConfig.HitResponse.DEFLECT, ProjectileTypeConfig.HitResponse.PASS_THROUGH)
                 .build();

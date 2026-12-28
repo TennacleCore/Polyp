@@ -3,20 +3,53 @@ package io.github.term4.polyp.mechanics.durability;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.config.SubjectContext;
+import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.EquipmentSlot;
+import net.minestom.server.instance.block.Block;
+import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-/** Per-scope item durability, via the {@code durability} profile member. */
+/** Per-scope item durability, via the {@code durability} profile member. Unset knobs resolve modern. */
 @GenerateBuilder
 public final class DurabilityConfig {
 
-    /** What a durability knob resolves against: the holder whose item wears. */
-    public record DurabilityContext(@Nullable Entity subject) implements SubjectContext {}
+    /**
+     * The holder whose item wears, and what wore it.
+     *
+     * @param block  the block a break wore it on, else null
+     * @param damage the damage an armor piece took, before armor; 0 elsewhere
+     */
+    public record DurabilityContext(@Nullable Entity subject, ItemStack item, @Nullable EquipmentSlot slot,
+                                    @Nullable Block block, float damage, @Nullable DamageType damageType)
+            implements SubjectContext {
+        public DurabilityContext(@Nullable Entity subject) { this(subject, ItemStack.AIR, null, null, 0, null); }
+    }
 
     /** Unset = active. */
     public final @Nullable FieldValue<DurabilityContext, Boolean> enabled;
+    /** Whether the holder's items wear at all; unset, a creative player's never do. */
+    public final @Nullable FieldValue<DurabilityContext, Boolean> wears;
+    /** The chance each point of wear is shrugged off; unset, Unbreaking's. */
+    public final @Nullable FieldValue<DurabilityContext, Double> ignoreChance;
+    /** 1.8 breaks an item one use past its max damage; modern at it. */
+    public final @Nullable FieldValue<DurabilityContext, Boolean> breaksPastMax;
+    /** Wear on the weapon for a hit that lands; unset, its {@code weapon} component's. */
+    public final @Nullable FieldValue<DurabilityContext, Integer> attackWear;
+    /** Wear on the main hand for a broken block; unset, {@code Item.mineBlock} with its {@code tool} component. */
+    public final @Nullable FieldValue<DurabilityContext, Integer> blockWear;
+    /** Wear on each armor piece for a hit armor applies to; unset, a player's {@code max(1, damage / 4)}. */
+    public final @Nullable FieldValue<DurabilityContext, Integer> armorWear;
 
-    private DurabilityConfig(Builder b) { this.enabled = b.enabled; }
+    private DurabilityConfig(Builder b) {
+        this.enabled = b.enabled;
+        this.wears = b.wears;
+        this.ignoreChance = b.ignoreChance;
+        this.breaksPastMax = b.breaksPastMax;
+        this.attackWear = b.attackWear;
+        this.blockWear = b.blockWear;
+        this.armorWear = b.armorWear;
+    }
 
     public DurabilityConfig fromBase(DurabilityConfig base) {
         Builder b = new Builder();
