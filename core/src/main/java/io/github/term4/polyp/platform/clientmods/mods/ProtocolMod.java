@@ -257,6 +257,8 @@ public final class ProtocolMod implements ClientMod {
                 buf.write(NetworkBuffer.STRING, game.family() == null ? "" : game.family().id());
                 buf.write(NetworkBuffer.STRING, game.family() == null ? "" : game.family().name());
             }
+            // after the list, so a mod that stops at its end still reads it
+            for (ModContext game : games) buf.write(NetworkBuffer.VAR_INT, game.color());
             byte[] out = new byte[(int) buf.writeIndex()];
             buf.copyTo(0, out, 0, out.length);
             player.sendPluginMessage(mod.games, out);
