@@ -13,9 +13,11 @@ import io.github.term4.polyp.mechanics.attribute.catalog.effect.InstantDamage;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.InstantHealth;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Invisibility;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.NightVision;
+import io.github.term4.polyp.mechanics.attribute.catalog.effect.Poison;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Regeneration;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Slowness;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Speed;
+import io.github.term4.polyp.mechanics.attribute.catalog.effect.Wither;
 
 /**
  * Vanilla attribute-{@link Source} bundles shared across presets - the version-agnostic enchants/effects both
@@ -33,6 +35,6 @@ public final class VanillaAttributes {
     public static Source[] effects() {
         return new Source[]{Speed.INSTANCE, Slowness.INSTANCE, Invisibility.INSTANCE, Regeneration.INSTANCE,
                 InstantHealth.INSTANCE, InstantDamage.INSTANCE, Blindness.INSTANCE, NightVision.INSTANCE,
-                Hunger.INSTANCE};
+                Hunger.INSTANCE, Poison.INSTANCE, Wither.INSTANCE};
     }
 }
