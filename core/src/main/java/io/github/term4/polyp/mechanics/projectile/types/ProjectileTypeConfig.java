@@ -268,6 +268,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Boolean> legacyPotionColors;
     /** 26.1 splash semantics (box-distance intensity, 2007 for instants); {@code false} (default) = the 1.8 model. Splash-potion only. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> modernSplash;
+    /** Fireball thrust along its heading each tick, independent of the launch speed; unset 0.1 (terminal ~1.9 under 0.95 drag). */
+    public final @Nullable FieldValue<ProjectileContext, Double> propulsion;
     /** Splash-potion reach; unset {@link Splash#VANILLA}, both eras. */
     public final @Nullable FieldValue<ProjectileContext, Splash> splash;
     /** Retrieve pull on the hooked entity ({@link RodPull}), resolved per hooked target; default 1.8. Fishing-bobber only. */
@@ -385,6 +387,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         hits = b.hits;
         blast = b.blast;
         splash = b.splash;
+        propulsion = b.propulsion;
         legacyPotionColors = b.legacyPotionColors;
         modernSplash = b.modernSplash;
         rodPull = b.rodPull;

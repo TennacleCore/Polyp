@@ -24,14 +24,12 @@ import org.jetbrains.annotations.Nullable;
  */
 public class FireballEntity extends ManagedProjectile {
 
-    /** Vanilla ghast thrust along the aim each tick ({@code mot += aim·0.1; mot *= 0.95} -> terminal ~1.9). Independent of the launch speed. */
-    private static final double SELF_PROPULSION = 0.1;
     /** The fireball's OWN collision box: a POINT (raytrace-like detonation), decoupled from its 1x1 hittable {@link #getBoundingBox()}. */
     private static final BoundingBox POINT = new BoundingBox(0, 0, 0);
 
     /** Vanilla ghast {@code yield = 1}; Hypixel 2. */
     private float explosionPower = 1.0f;
-    /** Latches {@link #SELF_PROPULSION} once propulsion begins (after any coast). */
+    /** Latches the propulsion once it begins (after any coast). */
     private boolean propelled;
     /** Moving ticks to coast at the launch velocity before igniting; {@code 0} = propel immediately (vanilla). */
     private int coastTicks;
@@ -46,6 +44,10 @@ public class FireballEntity extends ManagedProjectile {
     }
 
     public void setExplosionPower(float power) { this.explosionPower = power; }
+
+    private double propulsion() {
+        return FieldValue.resolve(typeConfig().propulsion, context(), 0.1);
+    }
 
     /** Coast at the launch velocity for {@code coastTicks} moving ticks, then snap to {@code cruiseSpeed} and start propulsion (Hypixel/MineMen fireball flight). */
     public void setIgnition(int coastTicks, double cruiseSpeed) {
@@ -70,7 +72,7 @@ public class FireballEntity extends ManagedProjectile {
         // vanilla EntityFireball.damageEntity / 26.1 AIM_DEFLECT: motion = the deflector's look, propulsion re-latches
         Vec look = deflector.getPosition().direction();
         redirect(look); // unit look = 1.0 b/t, like vanilla ap()
-        setAcceleration(look.mul(SELF_PROPULSION));
+        setAcceleration(look.mul(propulsion()));
         reassignShooter(deflector);
         rearmShooterImmunity(); // don't let the redirected fireball detonate on its new owner
         return true;
@@ -80,7 +82,7 @@ public class FireballEntity extends ManagedProjectile {
     protected void movementTick() {
         // propulsion latches only once flying under power (post-coast); coast() skips drag/accel so the hold stays exactly at launch speed
         if (!propelled && !coasting() && velocityBt().lengthSquared() > 1.0e-9) {
-            setAcceleration(velocityBt().normalize().mul(SELF_PROPULSION));
+            setAcceleration(velocityBt().normalize().mul(propulsion()));
             propelled = true;
         }
         boolean wasCoasting = coasting();

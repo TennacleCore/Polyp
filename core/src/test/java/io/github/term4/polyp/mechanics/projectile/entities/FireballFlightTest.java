@@ -20,8 +20,12 @@ class FireballFlightTest extends HeadlessServerTest {
 
     // a fireball flying +Z in open air above the floor (no collision), full 0.95 drag / no gravity
     private static FireballEntity fireball(int coastTicks, double cruise) {
+        return fireball(coastTicks, cruise, ProjectileTypeConfig.builder(Fireball.KEY).build());
+    }
+
+    private static FireballEntity fireball(int coastTicks, double cruise, ProjectileTypeConfig config) {
         ProjectileSnapshot snap = new ProjectileSnapshot(null, Fireball.INSTANCE, null, 1.0, null, null, null, null);
-        FireballEntity fb = new FireballEntity(null, EntityType.FIREBALL, snap, ProjectileTypeConfig.builder(Fireball.KEY).build());
+        FireballEntity fb = new FireballEntity(null, EntityType.FIREBALL, snap, config);
         fb.setAerodynamics(new Aerodynamics(0.0, DRAG, DRAG));
         fb.setIgnition(coastTicks, cruise);
         fb.setInstance(instance, new Pos(0.5, 100, 0.5)).join();
@@ -63,6 +67,12 @@ class FireballFlightTest extends HeadlessServerTest {
         assertEquals(LAUNCH, m[0], 1e-9, "tick 1 flies the launch velocity");
         assertEquals((LAUNCH + PROP) * DRAG, m[1], 1e-9, "tick 2 already propelled (no hold, vanilla)");
         assertEquals(((LAUNCH + PROP) * DRAG + PROP) * DRAG, m[2], 1e-9, "tick 3 keeps ramping");
+    }
+
+    @Test
+    void propulsionRule() {
+        double[] m = moves(fireball(0, 0, ProjectileTypeConfig.builder(Fireball.KEY).propulsion(0.3).build()), 2);
+        assertEquals((LAUNCH + 0.3) * DRAG, m[1], 1e-9);
     }
 
     /** Both eras: a fireball in a chunk nobody loaded is gone at once; other projectiles keep a grace. */
