@@ -153,7 +153,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         if (instance == null) return null;
 
         Pos spawnPos = working.spawnPos() != null ? working.spawnPos() : spawnPos(shooter, flight);
-        Vec velocity = working.velocity() != null ? working.velocity() : launchVelocity(shooter, flight, working.power());
+        Vec velocity = working.velocity() != null ? working.velocity() : launchVelocity(shooter, flight, working.power(), working.aimTurn());
 
         ProjectileEntity entity = working.type().createEntity(shooter, working, effectiveConfig);
         stampFlight(entity, flight, working);
@@ -312,11 +312,13 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
                 aim.z() * cfg.spawnOffsetForward() + right.z() * side);
     }
 
-    private Vec launchVelocity(Entity shooter, ResolvedFlight cfg, double power) {
+    private Vec launchVelocity(Entity shooter, ResolvedFlight cfg, double power, float aimTurn) {
         Pos view = shooter.getPosition();
         Vec aim = cfg.launchPitchOffset() != 0
                 ? Directions.headingWithPitchOffset(view.yaw(), view.pitch(), cfg.launchPitchOffset())
                 : view.direction();
+        // Entity.getUpVector: the view pitched 90 up
+        if (aimTurn != 0) aim = Directions.rotateAbout(aim, view.withPitch(view.pitch() - 90).direction(), aimTurn);
         Vec vel = aim.mul(cfg.speed() * power);
         double bias = cfg.spreadBias();
         if (cfg.spread() > 0 || bias != 0) {
@@ -369,9 +371,16 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         if (unmount != null) unmount.run();
     }
 
+    private final java.util.List<Runnable> teardown = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Run when this system is uninstalled: a launcher's work outside {@link #node()}. */
+    public void onUninstall(Runnable r) { teardown.add(r); }
+
     /** The types are singletons; the mounts are this system's, so a teardown unmounts them. */
     @Override public void uninstall() {
         for (Key key : java.util.List.copyOf(mounted.keySet())) disable(key);
+        for (Runnable r : teardown) r.run();
+        teardown.clear();
     }
 
     private void mount(ProjectileType type) {

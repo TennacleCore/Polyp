@@ -35,6 +35,12 @@ public final class Directions {
     }
 
     /** Rotates {@code v} around the Y axis by {@code degrees} (y untouched). */
+    /** Right-handed turn about a unit {@code axis} (Rodrigues; joml {@code Quaternionf.setAngleAxis}). */
+    public static Vec rotateAbout(Vec v, Vec axis, double degrees) {
+        double r = Math.toRadians(degrees), cos = Math.cos(r), sin = Math.sin(r);
+        return v.mul(cos).add(axis.cross(v).mul(sin)).add(axis.mul(axis.dot(v) * (1 - cos)));
+    }
+
     public static Vec rotateY(Vec v, double degrees) {
         double rad = Math.toRadians(degrees), cos = Math.cos(rad), sin = Math.sin(rad);
         return new Vec(v.x() * cos - v.z() * sin, v.y(), v.x() * sin + v.z() * cos);

@@ -169,7 +169,12 @@ public class ArrowEntity extends ManagedProjectile {
 
     protected net.kyori.adventure.key.Key hitSound() { return Fx.ARROW_HIT; }
 
-    protected net.kyori.adventure.key.Key groundSound() { return Fx.ARROW_HIT; }
+    private net.kyori.adventure.key.Key groundSound = Fx.ARROW_HIT;
+
+    /** A crossbow's arrows land with its own sound. */
+    public void setGroundSound(net.kyori.adventure.key.Key fx) { this.groundSound = fx; }
+
+    protected net.kyori.adventure.key.Key groundSound() { return groundSound; }
 
     @Override
     protected void onImpact(@Nullable Entity hitEntity) {
@@ -248,7 +253,7 @@ public class ArrowEntity extends ManagedProjectile {
 
     protected boolean mayCollect(Player p) { return true; }
 
-    protected Pickup pickup() { return pickup; }
+    public Pickup pickup() { return pickup; }
 
     protected ItemStack pickupItem() { return pickupItem; }
 

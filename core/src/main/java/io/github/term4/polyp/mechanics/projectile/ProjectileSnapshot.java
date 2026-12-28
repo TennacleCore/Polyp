@@ -18,19 +18,27 @@ import org.jetbrains.annotations.Nullable;
  * @param velocity override in b/t, or {@code null} to compute from aim + speed + spread
  * @param config   override, or {@code null} to resolve the scope chain (profile -&gt; install)
  * @param behavior override, or {@code null} to use the type config's {@code behavior} knob
+ * @param aimTurn  degrees about the shooter's up axis (a crossbow's side shots)
  */
 public record ProjectileSnapshot(Entity shooter, ProjectileType type, @Nullable ItemStack item, double power,
                                  @Nullable Pos spawnPos, @Nullable Vec velocity, @Nullable ProjectileConfig config,
-                                 @Nullable ProjectileBehavior behavior) {
+                                 @Nullable ProjectileBehavior behavior, float aimTurn) {
+
+    public ProjectileSnapshot(Entity shooter, ProjectileType type, @Nullable ItemStack item, double power,
+                              @Nullable Pos spawnPos, @Nullable Vec velocity, @Nullable ProjectileConfig config,
+                              @Nullable ProjectileBehavior behavior) {
+        this(shooter, type, item, power, spawnPos, velocity, config, behavior, 0f);
+    }
 
     public static ProjectileSnapshot of(Entity shooter, ProjectileType type) {
         return new ProjectileSnapshot(shooter, type, null, 1.0, null, null, null, null);
     }
 
-    public ProjectileSnapshot withItem(@Nullable ItemStack i) { return new ProjectileSnapshot(shooter, type, i, power, spawnPos, velocity, config, behavior); }
-    public ProjectileSnapshot withPower(double p) { return new ProjectileSnapshot(shooter, type, item, p, spawnPos, velocity, config, behavior); }
-    public ProjectileSnapshot withSpawnPos(@Nullable Pos p) { return new ProjectileSnapshot(shooter, type, item, power, p, velocity, config, behavior); }
-    public ProjectileSnapshot withVelocity(@Nullable Vec v) { return new ProjectileSnapshot(shooter, type, item, power, spawnPos, v, config, behavior); }
-    public ProjectileSnapshot withConfig(@Nullable ProjectileConfig c) { return new ProjectileSnapshot(shooter, type, item, power, spawnPos, velocity, c, behavior); }
-    public ProjectileSnapshot withBehavior(@Nullable ProjectileBehavior b) { return new ProjectileSnapshot(shooter, type, item, power, spawnPos, velocity, config, b); }
+    public ProjectileSnapshot withItem(@Nullable ItemStack i) { return new ProjectileSnapshot(shooter, type, i, power, spawnPos, velocity, config, behavior, aimTurn); }
+    public ProjectileSnapshot withPower(double p) { return new ProjectileSnapshot(shooter, type, item, p, spawnPos, velocity, config, behavior, aimTurn); }
+    public ProjectileSnapshot withSpawnPos(@Nullable Pos p) { return new ProjectileSnapshot(shooter, type, item, power, p, velocity, config, behavior, aimTurn); }
+    public ProjectileSnapshot withVelocity(@Nullable Vec v) { return new ProjectileSnapshot(shooter, type, item, power, spawnPos, v, config, behavior, aimTurn); }
+    public ProjectileSnapshot withConfig(@Nullable ProjectileConfig c) { return new ProjectileSnapshot(shooter, type, item, power, spawnPos, velocity, c, behavior, aimTurn); }
+    public ProjectileSnapshot withAimTurn(float degrees) { return new ProjectileSnapshot(shooter, type, item, power, spawnPos, velocity, config, behavior, degrees); }
+    public ProjectileSnapshot withBehavior(@Nullable ProjectileBehavior b) { return new ProjectileSnapshot(shooter, type, item, power, spawnPos, velocity, config, b, aimTurn); }
 }

@@ -24,6 +24,17 @@ import io.github.term4.polyp.mechanics.damage.types.projectile.TridentDamage;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Loyalty;
 import io.github.term4.polyp.item.Enchants;
 import net.minestom.server.coordinate.Vec;
+import io.github.term4.polyp.mechanics.projectile.shootables.Crossbow;
+import io.github.term4.polyp.mechanics.projectile.shootables.CrossbowConfig;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Multishot;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Piercing;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.QuickCharge;
+import net.minestom.server.entity.Player;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import net.minestom.server.sound.SoundEvent;
+import java.util.Map;
+import java.util.function.Predicate;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import net.minestom.server.potion.CustomPotionEffect;
 import net.minestom.server.potion.PotionEffect;
@@ -51,7 +62,7 @@ public final class Projectiles {
                         trident(),
                         splashPotion(),
                         fishingBobber())
-                .shootables(new Bow(), new FishingRod(), new TridentThrow())
+                .shootables(new Bow(), new FishingRod(), new TridentThrow(), new Crossbow(crossbow()))
                 .build();
     }
 
@@ -72,6 +83,33 @@ public final class Projectiles {
                 .physicsOrder(PhysicsOrder.DRAG_AFTER_MOVE) // 26.1 arrows kept the 1.8 order; only throwables flipped
                 .invulnHit(HitResponse.DEFLECT)
                 .deflect(-0.1, 0, -10, 10) // 26.3+ REVERSE at power 0.2 (26.1: 0.5)
+                .build();
+    }
+
+    private static final SoundEvent[] QUICK_CHARGE_STARTS = {SoundEvent.ITEM_CROSSBOW_QUICK_CHARGE_1,
+            SoundEvent.ITEM_CROSSBOW_QUICK_CHARGE_2, SoundEvent.ITEM_CROSSBOW_QUICK_CHARGE_3};
+
+    /** {@code CrossbowItem} with the quick_charge, multishot and piercing enchantment data. */
+    public static CrossbowConfig crossbow() {
+        Predicate<ItemStack> arrows = s -> s.material() == Material.ARROW || s.material() == Material.TIPPED_ARROW
+                || s.material() == Material.SPECTRAL_ARROW;
+        return CrossbowConfig.builder()
+                .chargeTicks(item -> (int) Math.floor((1.25f - 0.25f * Enchants.level(item, QuickCharge.KEY)) * 20.0f))
+                .projectiles(item -> 1 + 2 * Enchants.level(item, Multishot.KEY))
+                .spread(item -> 10.0 * Enchants.level(item, Multishot.KEY))
+                .pierce(item -> Enchants.level(item, Piercing.KEY))
+                .heldAmmo(arrows).storedAmmo(arrows)
+                .ammo(Map.of(Material.ARROW, Arrow.INSTANCE, Material.TIPPED_ARROW, Arrow.INSTANCE,
+                        Material.SPECTRAL_ARROW, SpectralArrow.INSTANCE))
+                .speed(load -> load.stream().anyMatch(s -> s.material() == Material.FIREWORK_ROCKET) ? 1.6 : 3.15)
+                .crits(shooter -> shooter instanceof Player)
+                .sounds(item -> {
+                    int quick = Enchants.level(item, QuickCharge.KEY);
+                    return quick > 0
+                            ? new CrossbowConfig.Sounds(QUICK_CHARGE_STARTS[Math.min(quick, 3) - 1], null, SoundEvent.ITEM_CROSSBOW_LOADING_END)
+                            : new CrossbowConfig.Sounds(SoundEvent.ITEM_CROSSBOW_LOADING_START,
+                                    SoundEvent.ITEM_CROSSBOW_LOADING_MIDDLE, SoundEvent.ITEM_CROSSBOW_LOADING_END);
+                })
                 .build();
     }
 

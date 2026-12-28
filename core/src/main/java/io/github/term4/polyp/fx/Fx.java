@@ -82,6 +82,13 @@ public final class Fx {
     public static final Key PEARL_TELEPORT = Key.key("polyp:pearl_teleport");
     /** Fire charge thrown from the hand. */
     public static final Key THROW_FIREBALL = Key.key("polyp:throw_fireball");
+    /** Detail: the stage's SoundEvent. */
+    public static final Key CROSSBOW_LOADING = Key.key("polyp:crossbow_loading");
+    /** Detail: the SoundEvent. */
+    public static final Key CROSSBOW_LOADED = Key.key("polyp:crossbow_loaded");
+    /** Detail: the shot's Integer index in the volley. */
+    public static final Key CROSSBOW_SHOOT = Key.key("polyp:crossbow_shoot");
+    public static final Key CROSSBOW_HIT = Key.key("polyp:crossbow_hit");
     public static final Key TRIDENT_THROW = Key.key("polyp:trident_throw");
     public static final Key TRIDENT_HIT = Key.key("polyp:trident_hit");
     public static final Key TRIDENT_HIT_GROUND = Key.key("polyp:trident_hit_ground");
@@ -294,6 +301,20 @@ public final class Fx {
                 .register(ATTACK_NODAMAGE, attackSound(SoundEvent.ENTITY_PLAYER_ATTACK_NODAMAGE))
                 .register(ATTACK_HEARTS, Fx::damageHearts)
                 .register(THROW_WIND_CHARGE, throwSound(SoundEvent.ENTITY_WIND_CHARGE_THROW, Sound.Source.NEUTRAL))
+                .register(CROSSBOW_LOADING, ctx -> {
+                    SoundEvent sound = ctx.detail(SoundEvent.class);
+                    if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 0.5f, 1.0f);
+                })
+                .register(CROSSBOW_LOADED, ctx -> {
+                    SoundEvent sound = ctx.detail(SoundEvent.class);
+                    if (sound != null) ctx.entitySound(sound, Sound.Source.PLAYER, 1.0f,
+                            1.0f / (ThreadLocalRandom.current().nextFloat() * 0.5f + 1.0f) + 0.2f);
+                })
+                .register(CROSSBOW_SHOOT, ctx -> {
+                    Integer index = ctx.detail(Integer.class);
+                    ctx.entitySound(SoundEvent.ITEM_CROSSBOW_SHOOT, Sound.Source.PLAYER, 1.0f, crossbowShotPitch(index != null ? index : 0));
+                })
+                .register(CROSSBOW_HIT, ctx -> ctx.entitySound(SoundEvent.ITEM_CROSSBOW_HIT, Sound.Source.NEUTRAL, 1.0f, arrowHitPitch()))
                 .register(TRIDENT_THROW, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_THROW, Sound.Source.PLAYER, 1.0f, 1.0f))
                 .register(TRIDENT_HIT, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_HIT, Sound.Source.NEUTRAL, 1.0f, 1.0f))
                 .register(TRIDENT_HIT_GROUND, ctx -> ctx.entitySound(SoundEvent.ITEM_TRIDENT_HIT_GROUND, Sound.Source.NEUTRAL, 1.0f, arrowHitPitch()))
@@ -413,5 +434,11 @@ public final class Fx {
     private static float bowPitch() { return 1.0f / (ThreadLocalRandom.current().nextFloat() * 0.4f + 1.2f) + 0.5f; }
 
     // vanilla AbstractArrow hit pitch
+    // CrossbowItem.getShotPitch: odd shots high, even low
+    private static float crossbowShotPitch(int index) {
+        if (index == 0) return 1.0f;
+        return 1.0f / (ThreadLocalRandom.current().nextFloat() * 0.5f + 1.8f) + ((index & 1) == 1 ? 0.63f : 0.43f);
+    }
+
     private static float arrowHitPitch() { return 1.2f / (ThreadLocalRandom.current().nextFloat() * 0.2f + 0.9f); }
 }

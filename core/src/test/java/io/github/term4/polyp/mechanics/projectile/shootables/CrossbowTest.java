@@ -1,0 +1,76 @@
+package io.github.term4.polyp.mechanics.projectile.shootables;
+
+import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
+import io.github.term4.polyp.mechanics.projectile.entities.arrow.ArrowEntity;
+import io.github.term4.polyp.presets.vanilla.Projectiles;
+import io.github.term4.polyp.testsupport.FakePlayer;
+import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.util.Directions;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.GameMode;
+import net.minestom.server.entity.Player;
+import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.entity.metadata.projectile.AbstractArrowMeta;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import net.minestom.server.item.component.EnchantmentList;
+import net.minestom.server.item.enchant.Enchantment;
+import org.junit.jupiter.api.Test;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CrossbowTest extends HeadlessServerTest {
+
+    private static ItemStack crossbow(Map<net.minestom.server.registry.RegistryKey<Enchantment>, Integer> enchants) {
+        return ItemStack.of(Material.CROSSBOW).with(DataComponents.ENCHANTMENTS, new EnchantmentList(enchants));
+    }
+
+    @Test
+    void quickChargeShortensCharge() {
+        CrossbowConfig c = Projectiles.crossbow();
+        assertEquals(25, c.chargeTicks().applyAsInt(ItemStack.of(Material.CROSSBOW)));
+        assertEquals(20, c.chargeTicks().applyAsInt(crossbow(Map.of(Enchantment.QUICK_CHARGE, 1))));
+        assertEquals(10, c.chargeTicks().applyAsInt(crossbow(Map.of(Enchantment.QUICK_CHARGE, 3))));
+    }
+
+    @Test
+    void multishotVolley() {
+        Player p = FakePlayer.connect(instance, new Pos(400.5, 65, 100.5, 0f, 0f), "XbowVolley").player;
+        p.setGameMode(GameMode.SURVIVAL);
+        Crossbow bow = new Crossbow(Projectiles.crossbow());
+        ProjectileSystem system = new ProjectileSystem(Polyp.getInstance(), Projectiles.config());
+        try {
+            p.setItemInMainHand(crossbow(Map.of(Enchantment.MULTISHOT, 1, Enchantment.PIERCING, 2)));
+            p.getInventory().setItemStack(9, ItemStack.of(Material.ARROW, 5));
+            assertTrue(bow.load(p, PlayerHand.MAIN, p.getItemInMainHand(), system));
+            List<ItemStack> load = p.getItemInMainHand().get(DataComponents.CHARGED_PROJECTILES, List.of());
+            assertEquals(3, load.size());
+            assertEquals(4, p.getInventory().getItemStack(9).amount(), "only the center round costs an arrow");
+
+            bow.fire(p, PlayerHand.MAIN, p.getItemInMainHand(), load, system);
+            assertTrue(p.getItemInMainHand().get(DataComponents.CHARGED_PROJECTILES, List.of()).isEmpty());
+            List<ArrowEntity> volley = instance.getEntities().stream()
+                    .filter(e -> e instanceof ArrowEntity a && a.getShooter() == p).map(e -> (ArrowEntity) e)
+                    .sorted(Comparator.comparingDouble(a -> Directions.yaw(a.velocityBt()))).toList();
+            assertEquals(3, volley.size());
+            float center = Directions.yaw(volley.get(1).velocityBt());
+            assertEquals(10f, center - Directions.yaw(volley.get(0).velocityBt()), 1.5f);
+            assertEquals(10f, Directions.yaw(volley.get(2).velocityBt()) - center, 1.5f);
+            for (ArrowEntity a : volley) {
+                assertTrue(((AbstractArrowMeta) a.getEntityMeta()).isCritical());
+                assertEquals(2, a.pierceLevel());
+            }
+            assertEquals(1, volley.stream().filter(a -> a.pickup() == ArrowEntity.Pickup.ALLOWED).count());
+            volley.forEach(ArrowEntity::remove);
+        } finally {
+            p.remove();
+        }
+    }
+}

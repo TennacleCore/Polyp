@@ -22,14 +22,19 @@ public final class Ammo {
     }
 
     public static @Nullable Found find(Player player, Predicate<ItemStack> fires) {
+        return find(player, fires, fires);
+    }
+
+    /** A crossbow takes a held rocket, never a stored one. */
+    public static @Nullable Found find(Player player, Predicate<ItemStack> held, Predicate<ItemStack> stored) {
         for (PlayerHand hand : new PlayerHand[]{PlayerHand.OFF, PlayerHand.MAIN}) {
-            ItemStack held = player.getItemInHand(hand);
-            if (!held.isAir() && fires.test(held)) return new Found(held, hand, -1);
+            ItemStack stack = player.getItemInHand(hand);
+            if (!stack.isAir() && held.test(stack)) return new Found(stack, hand, -1);
         }
         var inv = player.getInventory();
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack stack = inv.getItemStack(i);
-            if (!stack.isAir() && fires.test(stack)) return new Found(stack, null, i);
+            if (!stack.isAir() && stored.test(stack)) return new Found(stack, null, i);
         }
         return null;
     }
