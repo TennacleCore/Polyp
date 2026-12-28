@@ -63,6 +63,8 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final FieldValue<ExplosionContext, Integer> blockBreakDelayTicks;
     /** Scale on the radial falloff push ({@code impact · multiplier}); vanilla 1.0. */
     public final FieldValue<ExplosionContext, Double> knockbackMultiplier;
+    /** What the victim's gear takes off the push; default {@link PushReduction#NONE}. */
+    public final FieldValue<ExplosionContext, PushReduction> pushReduction;
     /** Damage-knockback on a fresh hit (before the push); {@code null} = the vanilla 1.8 {@code a()}. Only used when {@link #baseKnockback} is 0. */
     public final @Nullable KnockbackConfig damageKnockback;
     /** Client-applied push (an impulse behind the explosion packet) when the velocity path doesn't fire (default, vanilla); false = velocity-only, blocked hits get nothing (MineMen sends an all-zero packet). */
@@ -108,6 +110,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         breakRule = b.breakRule;
         blockBreakDelayTicks = b.blockBreakDelayTicks;
         knockbackMultiplier = b.knockbackMultiplier;
+        pushReduction = b.pushReduction;
         damageKnockback = b.damageKnockback;
         packetPush = b.packetPush;
         baseKnockback = b.baseKnockback;

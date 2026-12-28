@@ -4,6 +4,7 @@ import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
 import io.github.term4.polyp.mechanics.projectile.entities.FireballEntity;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionExposure;
+import io.github.term4.polyp.mechanics.explosion.PushReduction;
 
 /** Modern (26.1) explosion config: damage constant 7.0, unfloored (vs 1.8's 8.0, floored). */
 public final class Explosion {
@@ -16,6 +17,7 @@ public final class Explosion {
                 .damageConstant(7.0)
                 .floorDamage(false)
                 .knockbackMultiplier(1.0)
+                .pushReduction(PushReduction.MODERN)
                 .exposure(ExplosionExposure.Rays.MODERN)
                 // vanilla gates this per EXPLODER, not per world: a fireball is incendiary, TNT never is
                 // (1.8 EntityLargeFireball passes its mobGriefing flag as BOTH fire and blockDamage; 26.1

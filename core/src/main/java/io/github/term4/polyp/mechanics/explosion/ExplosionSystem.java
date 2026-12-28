@@ -256,7 +256,6 @@ public final class ExplosionSystem implements MechanicsModule {
             Point eyeOrigin = entity.getPosition().add(0, headHeight, 0);
             // players keep intact-geometry rays: their blast KB was fitted on those, the crater read is measured on TNT only
             float exposure = resolved.exposure().of(world, center, entity, living ? null : cleared, resolved.exposureGrid());
-            // TODO knockback reduction (Blast Protection / KB resistance) via the attribute layer
             ExplosionCalculator.Hit hit = ExplosionCalculator.compute(center, power, eyeOrigin, distance, exposure,
                     resolved.damageConstant(), resolved.floorDamage(), resolved.knockbackMultiplier());
             if (hit == null) continue;
@@ -265,10 +264,17 @@ public final class ExplosionSystem implements MechanicsModule {
             float damage = entity instanceof ItemEntity ? hit.damage() : !living ? 0f
                     : resolved.damageModel().amount(
                             new DamageModel.Hit(entity, distance, exposure, hit.damage()));
-            Vec push = kbTarget ? hit.knockback() : null; // a non-KB target (mob) still takes damage, no push
+            Vec push = kbTarget ? reduced(hit.knockback(), entity, distance, power, exposure, resolved) : null; // a non-KB target (mob) still takes damage, no push
             targets.add(new ExplosionEvent.Target(entity, distance, exposure, push, damage));
         }
         return targets;
+    }
+
+    private static @Nullable Vec reduced(@Nullable Vec push, Entity entity, double distance, float power, float exposure,
+                                         ResolvedExplosionConfig resolved) {
+        double impact = ExplosionCalculator.impact(distance, power, exposure);
+        if (push == null || impact <= 0) return push;
+        return push.mul(resolved.pushReduction().reduce(impact, entity) / impact);
     }
 
     /** Default explosion-KB targeting: players + non-living physics entities (TNT, falling blocks, items).
