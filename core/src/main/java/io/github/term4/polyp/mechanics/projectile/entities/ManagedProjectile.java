@@ -172,6 +172,10 @@ public class ManagedProjectile extends ProjectileEntity {
         behavior.onDeflect(this, hitEntity);
     }
 
+    protected final ProjectileTypeConfig typeConfig() { return effectiveConfig; }
+
+    protected final ProjectileContext context() { return ProjectileContext.of(snap, services()); }
+
     @Override
     protected boolean canHit(@NotNull Entity entity) {
         if (!behavior.canHit(this, entity)) return false;

@@ -4,6 +4,7 @@ import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.entity.DroppedItemEntity;
+import io.github.term4.polyp.entity.EndCrystalEntity;
 import net.minestom.server.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,6 +33,10 @@ public final class VriConfig {
     public final @Nullable FieldValue<VriContext, Boolean> endCrystals;
     /** Charging respawn anchors, and their blast outside the Nether; setting a spawn is not. Default off. */
     public final @Nullable FieldValue<VriContext, Boolean> respawnAnchors;
+    /** Read from the placer. Unset = {@link EndCrystalEntity#VANILLA}. */
+    public final @Nullable FieldValue<VriContext, EndCrystalEntity.Rules> endCrystalRules;
+    /** Unset = {@link RespawnAnchorRules#VANILLA}. */
+    public final @Nullable FieldValue<VriContext, RespawnAnchorRules> respawnAnchorRules;
 
     private VriConfig(Builder b) {
         blockBreakProgress = b.blockBreakProgress;
@@ -43,6 +48,8 @@ public final class VriConfig {
         tntIgnite = b.tntIgnite;
         endCrystals = b.endCrystals;
         respawnAnchors = b.respawnAnchors;
+        endCrystalRules = b.endCrystalRules;
+        respawnAnchorRules = b.respawnAnchorRules;
     }
 
     /** A boolean toggle for {@code actor}; unset is off. */

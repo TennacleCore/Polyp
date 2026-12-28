@@ -1,6 +1,8 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
 import io.github.term4.polyp.Services;
+import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.mechanics.explosion.Blast;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
@@ -114,7 +116,10 @@ public class FireballEntity extends ManagedProjectile {
     public void detonate(@NotNull Instance instance, @NotNull Point center, @Nullable Entity hitEntity) {
         Services s = services();
         ExplosionSystem explosion = s != null ? s.explosion() : null;
-        if (explosion != null) explosion.explode(MechanicsWorld.of(this, instance), center, explosionPower, this, hitEntity);
+        if (explosion == null) return;
+        Blast blast = FieldValue.resolve(typeConfig().blast, context());
+        if (blast != null) explosion.explode(MechanicsWorld.of(this, instance), center, explosionPower, this, hitEntity, blast);
+        else explosion.explode(MechanicsWorld.of(this, instance), center, explosionPower, this, hitEntity);
     }
 
     // both eras: a fireball in a chunk nobody loaded is gone at once (1.8 EntityFireball, 26.2 AbstractHurtingProjectile)

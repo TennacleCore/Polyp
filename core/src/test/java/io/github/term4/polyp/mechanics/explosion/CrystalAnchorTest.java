@@ -1,11 +1,13 @@
 package io.github.term4.polyp.mechanics.explosion;
 
+import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.api.event.explosion.ExplosionEvent;
 import io.github.term4.polyp.entity.EndCrystalEntity;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
 import io.github.term4.polyp.presets.vanilla.Vanilla;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.vri.RespawnAnchorRules;
 import io.github.term4.polyp.vri.Vri;
 import io.github.term4.polyp.vri.VriConfig;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -91,7 +93,7 @@ class CrystalAnchorTest extends HeadlessServerTest {
         List<ExplosionEvent> blasts = watch(() -> services.damage().apply(
                 MeleeDamage.INSTANCE.snapshot(hitter.player, hit, false, null, services)));
         assertEquals(1, blasts.size());
-        assertEquals(EndCrystalEntity.POWER, blasts.getFirst().power());
+        assertEquals(EndCrystalEntity.VANILLA.power(), blasts.getFirst().power());
         assertTrue(hit.isRemoved());
         assertTrue(near.isRemoved());
         assertTrue(hitter.player.getHealth() < 20f);
@@ -112,5 +114,38 @@ class CrystalAnchorTest extends HeadlessServerTest {
         assertEquals(5.0F, blasts.getFirst().power());
         assertTrue(blasts.getFirst().fire());
         assertFalse(inst.getBlock(at).compare(Block.RESPAWN_ANCHOR));
+    }
+
+    @Test
+    void crystalRulesChain() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer hitter = FakePlayer.connect(inst, new Pos(8.5, 64, 6.5), "CrChain");
+        var rules = new EndCrystalEntity.Rules(EndCrystalEntity.VANILLA.base(), 3.0F, null, true);
+        EndCrystalEntity hit = new EndCrystalEntity(rules);
+        EndCrystalEntity near = new EndCrystalEntity(rules);
+        MechanicsWorld world = MechanicsWorld.of(inst);
+        world.spawn(hit, new Pos(8.5, 64, 8.5));
+        world.spawn(near, new Pos(9.5, 64, 8.5));
+        List<ExplosionEvent> blasts = watch(() -> services.damage().apply(
+                MeleeDamage.INSTANCE.snapshot(hitter.player, hit, false, null, services)));
+        assertEquals(2, blasts.size());
+        assertEquals(3.0F, blasts.getFirst().power());
+    }
+
+    @Test
+    void anchorRules() {
+        var rules = new RespawnAnchorRules(RespawnAnchorRules.VANILLA.charger(), 1, world -> true, 5.0F, Blast.BURNING);
+        Instance inst = flatInstance(Vanilla.profile().toBuilder()
+                .set(MechanicsKeys.VRI, VriConfig.all().toBuilder().respawnAnchorRules(rules).build()).build());
+        FakePlayer p = FakePlayer.connect(inst, new Pos(4.5, 64, 4.5), "AnRules");
+        BlockVec at = new BlockVec(8, 64, 8);
+        inst.setBlock(at, Block.RESPAWN_ANCHOR);
+        p.player.setItemInMainHand(ItemStack.of(Material.GLOWSTONE, 2));
+        use(p, inst, at);
+        use(p, inst, at);
+        assertEquals("1", inst.getBlock(at).getProperty("charges"));
+        assertEquals(1, p.player.getItemInMainHand().amount());
+        p.player.setItemInMainHand(ItemStack.AIR);
+        assertTrue(watch(() -> use(p, inst, at)).isEmpty());
     }
 }

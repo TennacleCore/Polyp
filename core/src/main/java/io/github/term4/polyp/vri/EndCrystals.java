@@ -1,5 +1,6 @@
 package io.github.term4.polyp.vri;
 
+import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.entity.EndCrystalEntity;
 import io.github.term4.polyp.util.HeldItems;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -11,7 +12,6 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerBlockInteractEvent;
 import net.minestom.server.event.trait.PlayerEvent;
-import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.Material;
 
 /** {@code EndCrystalItem.useOn}: on obsidian or bedrock, with air above and nothing in the two blocks over it. */
@@ -26,12 +26,14 @@ final class EndCrystals {
     private static void onInteract(PlayerBlockInteractEvent e, Vri system) {
         Player p = e.getPlayer();
         if (p.getItemInHand(e.getHand()).material() != Material.END_CRYSTAL) return;
-        if (!e.getBlock().compare(Block.OBSIDIAN) && !e.getBlock().compare(Block.BEDROCK)) return;
-        if (!VriConfig.on(system.configFor(p).endCrystals, p)) return;
+        VriConfig cfg = system.configFor(p);
+        if (!VriConfig.on(cfg.endCrystals, p)) return;
+        EndCrystalEntity.Rules rules = FieldValue.resolve(cfg.endCrystalRules, new VriConfig.VriContext(p), EndCrystalEntity.VANILLA);
+        if (!rules.base().test(e.getBlock())) return;
         MechanicsWorld world = MechanicsWorld.of(p);
         Point above = e.getBlockPosition().add(0, 1, 0);
         if (!world.getBlock(above).registry().isAir() || occupied(world, above)) return;
-        world.spawn(new EndCrystalEntity(), new Pos(above.blockX() + 0.5, above.blockY(), above.blockZ() + 0.5));
+        world.spawn(new EndCrystalEntity(rules), new Pos(above.blockX() + 0.5, above.blockY(), above.blockZ() + 0.5));
         HeldItems.consumeOne(p, e.getHand());
         e.setBlockingItemUse(true);
     }

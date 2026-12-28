@@ -5,6 +5,7 @@ import io.github.term4.polyp.config.TypeConfig;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
+import io.github.term4.polyp.mechanics.explosion.Blast;
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ProjectileContext;
@@ -216,7 +217,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Double> stickPullback;
     /** Pickup cooldown (ticks) after a collectable projectile sticks (vanilla arrow {@code shake} = {@code 7}); arrow-only. */
     public final @Nullable FieldValue<ProjectileContext, Integer> shakeTicks;
-    /** Explosion power on detonation (fireball-only); vanilla ghast {@code 1.0}, Hypixel {@code 2.0}. */
+    /** Explosion power on detonation; vanilla ghast fireball {@code 1.0}, Hypixel {@code 2.0}, wind charge {@code 1.2}. */
     public final @Nullable FieldValue<ProjectileContext, Double> explosionPower;
     /** Moving ticks a fireball coasts at its launch speed before igniting; {@code 0} (default) = propel at once. Fireball-only. */
     public final @Nullable FieldValue<ProjectileContext, Integer> coastTicks;
@@ -239,6 +240,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     /** Whether it may hit the context's target; a null answer keeps the defaults (live bodies, primed TNT), a true
      *  one admits even what they refuse, such as dropped items. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> hits;
+    /** What an exploding projectile's blast decides over the scope's explosion config; unset = the type's own. */
+    public final @Nullable FieldValue<ProjectileContext, Blast> blast;
     /** Splash-potion particle palette for MODERN viewers: {@code true} = the 1.8 liquid colors, {@code false} (default) = modern. Legacy viewers always get the raw 1.8 potion value (their client picks its own colors). */
     public final @Nullable FieldValue<ProjectileContext, Boolean> legacyPotionColors;
     /** 26.1 splash semantics (box-distance intensity, 2007 for instants); {@code false} (default) = the 1.8 model. Splash-potion only. */
@@ -350,6 +353,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         teleportDamage = b.teleportDamage;
         behavior = b.behavior;
         hits = b.hits;
+        blast = b.blast;
         legacyPotionColors = b.legacyPotionColors;
         modernSplash = b.modernSplash;
         rodPull = b.rodPull;

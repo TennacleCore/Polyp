@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.entity.EndCrystalEntity;
 import io.github.term4.polyp.mechanics.explosion.Blast;
@@ -20,6 +21,10 @@ public class WindChargeEntity extends ManagedProjectile {
 
     public static final float POWER = 1.2F;
 
+    private float power() {
+        return FieldValue.resolve(typeConfig().explosionPower, context(), (double) POWER).floatValue();
+    }
+
     public WindChargeEntity(@Nullable Entity shooter, @NotNull EntityType entityType,
                             ProjectileSnapshot snap, ProjectileTypeConfig effectiveConfig) {
         super(shooter, entityType, snap, effectiveConfig);
@@ -36,14 +41,15 @@ public class WindChargeEntity extends ManagedProjectile {
         Services s = services();
         ExplosionSystem explosion = s != null ? s.explosion() : null;
         if (explosion == null || getInstance() == null) return;
-        explosion.explode(MechanicsWorld.of(this), burstAt(hitEntity), POWER, this, hitEntity, Blast.WIND_CHARGE);
+        explosion.explode(MechanicsWorld.of(this), burstAt(hitEntity), power(), this, hitEntity,
+                FieldValue.resolve(typeConfig().blast, context(), Blast.WIND_CHARGE));
     }
 
     // onHitBlock bursts a quarter block off the face it struck
     private Point burstAt(@Nullable Entity hitEntity) {
         BlockFace face = impactFace();
         if (hitEntity != null || face == null) return getPosition();
-        Vec normal = Vec.fromPoint(face.toDirection().vec());
+        Vec normal = face.toDirection().vec();
         return getPosition().add(normal.mul(0.25));
     }
 
