@@ -143,6 +143,25 @@ class VriFeaturesTest extends HeadlessServerTest {
     }
 
     @Test
+    void tossRule() {
+        try {
+            polyp.profiles().setPlayer(miner.player, MechanicsProfile.builder().set(MechanicsKeys.VRI, VriConfig.builder()
+                    .itemDrop(true).tossRules(new TossRules(1.0, 0.0, 0.0, 0.0, 0)).build()).build());
+            miner.player.teleport(miner.player.getPosition().withView(0f, 0f)).join();
+            EventDispatcher.call(new ItemDropEvent(miner.player, ItemStack.of(Material.BIRCH_PLANKS)));
+            tickEnd();
+            var drop = dropOf(Material.BIRCH_PLANKS);
+            assertTrue(drop.isPickable(), "no pickup delay");
+            assertEquals(0, drop.getVelocity().x(), 1e-9);
+            assertEquals(0, drop.getVelocity().y(), 1e-9);
+            assertTrue(drop.getVelocity().z() > 0, "straight along the look");
+            drop.remove();
+        } finally {
+            polyp.profiles().setPlayer(miner.player, null);
+        }
+    }
+
+    @Test
     void toolGateBlocksBareHandStone() {
         long before = instance.getEntities().stream().filter(e -> e instanceof ItemEntity).count();
         EventDispatcher.call(breakEvent(Block.STONE)); // requiresTool, bare hand -> vanilla drops nothing

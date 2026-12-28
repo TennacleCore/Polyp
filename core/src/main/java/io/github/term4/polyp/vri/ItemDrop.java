@@ -28,8 +28,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class ItemDrop {
 
-    private static final int PICKUP_DELAY_TICKS = 40;
-    private static final double THROW_SPEED = 0.3;
 
     private ItemDrop() {}
 
@@ -77,21 +75,23 @@ public final class ItemDrop {
             VriConfig cfg = vri.configFor(player);
             if (instance == null || !VriConfig.on(cfg.itemDrop, player)) return;
 
+            VriConfig.VriContext ctx = new VriConfig.VriContext(player);
+            TossRules toss = FieldValue.resolve(cfg.tossRules, ctx, TossRules.VANILLA);
             double yaw = Math.toRadians(player.getPosition().yaw()), pitch = Math.toRadians(player.getPosition().pitch());
             var rnd = ThreadLocalRandom.current();
-            double vx = -Math.sin(yaw) * Math.cos(pitch) * THROW_SPEED;
-            double vz = Math.cos(yaw) * Math.cos(pitch) * THROW_SPEED;
-            double vy = -Math.sin(pitch) * THROW_SPEED + 0.1;
+            double vx = -Math.sin(yaw) * Math.cos(pitch) * toss.speed();
+            double vz = Math.cos(yaw) * Math.cos(pitch) * toss.speed();
+            double vy = -Math.sin(pitch) * toss.speed() + toss.lift();
             double angle = rnd.nextFloat() * Math.PI * 2;
-            double scatter = 0.02 * rnd.nextFloat();
+            double scatter = toss.scatter() * rnd.nextFloat();
             vx += Math.cos(angle) * scatter;
-            vy += (rnd.nextFloat() - rnd.nextFloat()) * 0.1f;
+            vy += (rnd.nextFloat() - rnd.nextFloat()) * toss.wobble();
             vz += Math.sin(angle) * scatter;
 
             DroppedItemEntity.spawn(instance,
                     player.getPosition().add(0, player.getEyeHeight() - 0.30000001192092896, 0),
-                    new Vec(vx, vy, vz), e.getItemStack(), FieldValue.resolve(cfg.itemPhysics, new VriConfig.VriContext(player)),
-                    PICKUP_DELAY_TICKS, ItemSpawnEvent.Cause.PLAYER_DROP, player);
+                    new Vec(vx, vy, vz), e.getItemStack(), FieldValue.resolve(cfg.itemPhysics, ctx),
+                    toss.pickupDelay(), ItemSpawnEvent.Cause.PLAYER_DROP, player);
         }));
     }
 }

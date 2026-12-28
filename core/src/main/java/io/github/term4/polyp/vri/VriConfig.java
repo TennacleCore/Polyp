@@ -37,6 +37,8 @@ public final class VriConfig {
     public final @Nullable FieldValue<VriContext, EndCrystalEntity.Rules> endCrystalRules;
     /** Unset = {@link RespawnAnchorRules#VANILLA}. */
     public final @Nullable FieldValue<VriContext, RespawnAnchorRules> respawnAnchorRules;
+    /** Unset {@link TossRules#VANILLA}, both eras. */
+    public final @Nullable FieldValue<VriContext, TossRules> tossRules;
 
     private VriConfig(Builder b) {
         blockBreakProgress = b.blockBreakProgress;
@@ -50,6 +52,7 @@ public final class VriConfig {
         respawnAnchors = b.respawnAnchors;
         endCrystalRules = b.endCrystalRules;
         respawnAnchorRules = b.respawnAnchorRules;
+        tossRules = b.tossRules;
     }
 
     /** A boolean toggle for {@code actor}; unset is off. */
