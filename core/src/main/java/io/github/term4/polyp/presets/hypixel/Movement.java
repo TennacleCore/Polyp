@@ -5,7 +5,11 @@ import io.github.term4.polyp.tracking.motion.FluidFlow;
 import io.github.term4.polyp.tracking.motion.VelocityConfig;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 
-/** Hypixel's simulated-arc velocity rule; set ONCE on a {@code MechanicsProfile.velocity(...)} scope. */
+/**
+ * Hypixel's simulated-arc velocity rule; set ONCE on a {@code MechanicsProfile.velocity(...)} scope.
+ * Needs testing and verification against Hypixel: slime block bounces and walking, and piston pushes (the tracker
+ * models no piston at all).
+ */
 public final class Movement {
 
     private Movement() {}
