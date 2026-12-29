@@ -33,6 +33,7 @@ import net.minestom.server.event.item.PlayerFinishItemUseEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.item.ItemStack;
+import io.github.term4.polyp.mechanics.cooldown.CooldownSystem;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.server.play.EntityStatusPacket;
 import net.minestom.server.utils.inventory.PlayerInventoryUtils;
@@ -84,7 +85,7 @@ public final class ConsumableSystem extends ScopedSystem<ConsumableConfig> {
         Consumable c = cfg.typeForMaterial(item.material());
         if (c == null) c = registry.forMaterial(item.material());
         if (c == null) {
-            if (Boolean.FALSE.equals(cfg.componentFoods()) || item.get(DataComponents.FOOD) == null) return null;
+            if (Boolean.FALSE.equals(cfg.componentFoods()) || !componentConsumable(cfg, item)) return null;
             c = ComponentFood.TYPE;
         }
         ConsumableContext ctx = new ConsumableContext(player, item, hand, c, services);
@@ -93,10 +94,20 @@ public final class ConsumableSystem extends ScopedSystem<ConsumableConfig> {
 
     private record Resolution(ConsumableContext ctx, ResolvedConsumable resolved) {}
 
+    private static boolean componentConsumable(ConsumableConfig cfg, ItemStack item) {
+        if (item.get(DataComponents.FOOD) != null) return true;
+        return cfg.consumeEffects() != null && item.get(DataComponents.CONSUMABLE) != null;
+    }
+
     private void onUse(PlayerUseItemEvent e) {
         Player p = e.getPlayer();
         Resolution r = resolve(p, e.getHand(), e.getItemStack());
         if (r == null || !r.resolved.enabled()) return;
+        CooldownSystem cooldowns = services.cooldowns();
+        if (cooldowns != null && cooldowns.isOnCooldown(p, e.getItemStack().material())) {
+            e.setItemUseTime(0);
+            return;
+        }
         if (PRE_CONSUME.hasListener()) {
             PreConsumeEvent pre = new PreConsumeEvent(r.ctx, services);
             EventDispatcher.call(pre);
@@ -143,6 +154,10 @@ public final class ConsumableSystem extends ScopedSystem<ConsumableConfig> {
         // food update, the client counted the food twice until the next health packet
         if (legacy) p.sendPacket(new EntityStatusPacket(p.getEntityId(), (byte) EntityStatuses.Player.MARK_ITEM_FINISHED));
         (consume.behavior() != null ? consume.behavior() : r.resolved.behavior()).onFinish(consume.finalSnap());
+        ConsumeEffects effects = configFor(p).consumeEffects();
+        if (effects != null && r.ctx.consumable() == ComponentFood.TYPE) effects.run(consume.finalSnap());
+        CooldownSystem cooldowns = services.cooldowns();
+        if (cooldowns != null) cooldowns.arm(p, item.material());
         // food burps on finish (vanilla ItemFood.onFoodEaten), drinks don't; the chew sound + eating particles are
         // client-driven off the hand-active metadata
         if (item.get(DataComponents.FOOD) != null) Fx.play(services, Fx.BURP, FxContext.of(p));

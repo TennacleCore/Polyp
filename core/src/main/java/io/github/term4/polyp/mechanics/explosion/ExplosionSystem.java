@@ -37,6 +37,7 @@ import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import io.github.term4.polyp.api.event.explosion.TntPrimeEvent;
 import io.github.term4.polyp.entity.PrimedTnt;
+import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.platform.player.HitHold;
 import io.github.term4.polyp.platform.player.PacketDelay;
 import io.github.term4.polyp.platform.player.PolypPlayer;
@@ -364,6 +365,16 @@ public final class ExplosionSystem implements MechanicsModule {
             // vanilla ADDS the push; the ~0.7 seen on a landed TNT is its own ground friction, not a scale
             entity.setVelocity(entity.getVelocity().add(perSecond(push)));
         }
+        if (entity instanceof ProjectileEntity shot && resolved.redirects() != null && resolved.redirects().test(entity)) {
+            shot.reassignShooter(owner(source));
+        }
+    }
+
+    // the blast's damage-source entity: a shot's shooter, a TNT's igniter
+    private static @Nullable Entity owner(@Nullable Entity source) {
+        if (source instanceof ProjectileEntity shot) return shot.getShooter();
+        if (source instanceof PrimedTnt tnt) return tnt.igniter();
+        return source;
     }
 
     /** {@code BLOCKED} for a non-living target or no damage. */

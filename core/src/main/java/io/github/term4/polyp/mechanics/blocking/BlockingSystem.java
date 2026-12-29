@@ -123,7 +123,7 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
      */
     public Block reduce(LivingEntity victim, DamageContext damage, float amount) {
         Block none = new Block(amount, null, true);
-        if (amount <= 0 || !(victim instanceof Player p) || !p.isUsingItem()) return none;
+        if (amount < 0 || !(victim instanceof Player p) || !p.isUsingItem()) return none;
         PlayerHand hand = p.getItemUseHand();
         if (hand == null) return none;
         ItemStack item = p.getItemInHand(hand);
@@ -133,6 +133,11 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
         BlockingContext ctx = new BlockingContext(p, item, hand, damage, services);
         ResolvedBlocking r = BlockingConfigResolver.resolve(cfg, ctx);
         if (!r.enabled()) return none;
+        // LivingEntity.applyItemBlocking: would it block a 1, then take the 0 whole
+        if (amount == 0) {
+            if (!r.blocksZeroDamage() || r.behavior().apply(ctx, r, 1f) >= 1f) return none;
+            return new Block(0f, item, r.fullBlockLands());
+        }
 
         float reduced = r.behavior().apply(ctx, r, amount);
         if (reduced >= amount) return none;

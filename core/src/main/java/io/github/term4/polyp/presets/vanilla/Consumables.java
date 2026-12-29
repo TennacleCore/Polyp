@@ -4,6 +4,7 @@ import io.github.term4.polyp.mechanics.consumable.ComponentFood;
 import io.github.term4.polyp.mechanics.consumable.ConsumableConfig;
 import io.github.term4.polyp.mechanics.consumable.ConsumableTypeConfig;
 import io.github.term4.polyp.mechanics.consumable.catalog.VanillaConsumables;
+import io.github.term4.polyp.mechanics.consumable.catalog.VanillaConsumeEffects;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.potion.PotionEffect;
 
@@ -47,6 +48,7 @@ public final class Consumables {
                                 .canConsume(ctx -> VanillaConsumables.modernCanEat(ctx, ComponentFood.alwaysEdible(ctx.item())))
                                 .build())
                 .types(VanillaConsumables.types())
+                .consumeEffects(VanillaConsumeEffects.VANILLA)
                 .build();
     }
 

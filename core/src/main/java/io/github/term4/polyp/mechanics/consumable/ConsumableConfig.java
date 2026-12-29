@@ -31,6 +31,8 @@ public final class ConsumableConfig extends Config<ConsumableContext, Consumable
     private volatile @Nullable Map<Material, Consumable> materialIndex;
     /** The {@link ComponentFood} floor: unregistered items with a {@code food} component consume with their registry values (unset = on). */
     public final @Nullable Boolean componentFoods;
+    /** What the floor does with an item's {@code consume_effects}; {@code null} = nothing. Registered types run only their own behavior. */
+    public final @Nullable ConsumeEffects consumeEffects;
 
     private ConsumableConfig(Builder b) {
         super(b.subConfig);
@@ -38,11 +40,14 @@ public final class ConsumableConfig extends Config<ConsumableContext, Consumable
         this.typeConfigs = Map.copyOf(b.typeConfigs);
         this.types = List.copyOf(b.types);
         this.componentFoods = b.componentFoods;
+        this.consumeEffects = b.consumeEffects;
     }
 
     public @Nullable ConsumableTypeConfig defaults() { return defaults; }
 
     public @Nullable Boolean componentFoods() { return componentFoods; }
+
+    public @Nullable ConsumeEffects consumeEffects() { return consumeEffects; }
 
     public @Nullable ConsumableTypeConfig typeConfig(Key key) { return typeConfigs.get(key); }
 
@@ -76,6 +81,7 @@ public final class ConsumableConfig extends Config<ConsumableContext, Consumable
                 .typeConfigs(merged)
                 .types(mergedTypes)
                 .componentFoods(componentFoods != null ? componentFoods : base.componentFoods)
+                .consumeEffects(consumeEffects != null ? consumeEffects : base.consumeEffects)
                 .build();
     }
 
@@ -89,16 +95,19 @@ public final class ConsumableConfig extends Config<ConsumableContext, Consumable
         private final Map<Key, ConsumableTypeConfig> typeConfigs = new LinkedHashMap<>();
         private final List<Consumable> types = new ArrayList<>();
         private @Nullable Boolean componentFoods;
+        private @Nullable ConsumeEffects consumeEffects;
 
         Builder() {}
         Builder(ConsumableConfig c) {
             subConfig = c.subConfig; defaults = c.defaults; typeConfigs.putAll(c.typeConfigs); types.addAll(c.types);
             componentFoods = c.componentFoods;
+            consumeEffects = c.consumeEffects;
         }
 
         public Builder subConfig(Function<ConsumableContext, ConsumableConfig> fn) { subConfig = fn; return this; }
         public Builder defaults(@Nullable ConsumableTypeConfig generic) { this.defaults = generic; return this; }
         public Builder componentFoods(@Nullable Boolean v) { this.componentFoods = v; return this; }
+        public Builder consumeEffects(@Nullable ConsumeEffects v) { this.consumeEffects = v; return this; }
 
         /** Each keyed by its {@link ConsumableTypeConfig#key()}. */
         public Builder typeConfigs(ConsumableTypeConfig... cfgs) {

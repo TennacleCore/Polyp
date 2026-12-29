@@ -44,6 +44,8 @@ public abstract class ThrowableItemType extends ProjectileType {
     /** Whether viewers see the throw swing, as vanilla's item would; a profile's {@code suppressThrowSwing} still wins. */
     protected boolean swings() { return true; }
 
+    public Material material() { return material; }
+
     protected ThrowableItemType(Key key, String name, EntityType entityType, Material material) {
         this(key, name, entityType, material, false);
     }

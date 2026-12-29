@@ -1,6 +1,14 @@
 package io.github.term4.polyp.presets.vanilla;
 
 import net.minestom.server.entity.damage.DamageType;
+import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
+import io.github.term4.polyp.mechanics.projectile.entities.ManagedProjectile;
+import net.minestom.server.entity.Player;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import net.minestom.server.item.MaterialTags;
+import net.minestom.server.registry.RegistryTag;
+import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 import net.minestom.server.registry.RegistryKey;
 import net.minestom.server.sound.SoundEvent;
@@ -53,9 +61,25 @@ public final class Damage {
                         drownDamage(),
                         suffocationDamage(),
                         starvationDamage(),
-                        playerAttackDamage()
+                        playerAttackDamage(),
+                        thrownDamage()
                 )
                 .build();
+    }
+
+    /** 26.4 {@code Player.hurtServer}: a 0-damage hit lands on a player only from a {@code #knocks_back_players_even_with_zero_damage} item. */
+    private static DamageTypeConfig thrownDamage() {
+        return DamageTypeConfig.builder(ProjectileDamage.KEY)
+                .triggersInvul(ctx -> !(ctx.snap().target() instanceof Player) || knocksBackAtZero(ctx.snap().detail()))
+                .build();
+    }
+
+    private static final RegistryTag<Material> ZERO_DAMAGE_KNOCKBACK =
+            Material.staticRegistry().getTag(MaterialTags.KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE);
+
+    private static boolean knocksBackAtZero(@Nullable Object detail) {
+        ItemStack item = detail instanceof ManagedProjectile shot ? shot.item() : null;
+        return item != null && ZERO_DAMAGE_KNOCKBACK != null && ZERO_DAMAGE_KNOCKBACK.contains(item.material());
     }
 
     /** Produced by the hunger food tick; starve is in BYPASSES_ARMOR and charges no exhaustion. */

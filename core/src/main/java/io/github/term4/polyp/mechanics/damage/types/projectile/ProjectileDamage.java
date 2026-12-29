@@ -19,7 +19,7 @@ public final class ProjectileDamage extends DamageType {
     public static final ProjectileDamage INSTANCE = new ProjectileDamage();
 
     private ProjectileDamage() {
-        super(KEY, "Thrown", VanillaTypes.GENERIC,
+        super(KEY, "Thrown", VanillaTypes.THROWN,
                 DamageTypeConfig.builder(KEY).baseAmount(0.0).build());
     }
 

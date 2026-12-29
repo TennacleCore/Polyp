@@ -96,6 +96,8 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final FieldValue<ExplosionContext, Boolean> affectsSource;
     /** Which entities the explosion knocks back. {@code null} = players + non-living physics entities (TNT etc.); e.g. {@code e -> e instanceof Player} restores player-only. */
     public final @Nullable Predicate<Entity> knockbackTargets;
+    /** Projectiles the blast hands to its source's owner (vanilla {@code #redirectable_projectile}); {@code null} = none. */
+    public final @Nullable Predicate<Entity> redirects;
     /** Per-victim eye height for the push direction (living entities only); {@code null} = the standing registry eye (Hypixel pushes from 1.62 even sneaking; vanilla/MineMen use the sneak-aware head height). */
     public final @Nullable Function<Entity, Double> pushEye;
 
@@ -127,6 +129,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         fireScope = b.fireScope;
         affectsSource = b.affectsSource;
         knockbackTargets = b.knockbackTargets;
+        redirects = b.redirects;
         pushEye = b.pushEye;
     }
 
@@ -142,6 +145,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
                 .baseScaleUnderFeet(baseScaleUnderFeet != null ? baseScaleUnderFeet : base.baseScaleUnderFeet)
                 .damageKnockback(damageKnockback != null ? damageKnockback : base.damageKnockback)
                 .knockbackTargets(knockbackTargets != null ? knockbackTargets : base.knockbackTargets)
+                .redirects(redirects != null ? redirects : base.redirects)
                 .pushEye(pushEye != null ? pushEye : base.pushEye)
                 .build();
     }
@@ -164,6 +168,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         private RadialScale baseScaleUnderFeet;
         private KnockbackConfig damageKnockback;
         private Predicate<Entity> knockbackTargets;
+        private Predicate<Entity> redirects;
         private Function<Entity, Double> pushEye;
 
         Builder() {}
@@ -177,6 +182,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
             baseScaleUnderFeet = c.baseScaleUnderFeet;
             damageKnockback = c.damageKnockback;
             knockbackTargets = c.knockbackTargets;
+            redirects = c.redirects;
             pushEye = c.pushEye;
         }
 
@@ -187,6 +193,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         public Builder baseScaleUnderFeet(RadialScale v) { baseScaleUnderFeet = v; return this; }
         public Builder damageKnockback(KnockbackConfig v) { damageKnockback = v; return this; }
         public Builder knockbackTargets(Predicate<Entity> v) { knockbackTargets = v; return this; }
+        public Builder redirects(Predicate<Entity> v) { redirects = v; return this; }
         public Builder pushEye(Function<Entity, Double> v) { pushEye = v; return this; }
 
         public ExplosionConfig build() { return new ExplosionConfig(this); }

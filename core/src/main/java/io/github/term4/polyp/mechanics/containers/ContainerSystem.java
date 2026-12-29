@@ -28,6 +28,7 @@ import net.minestom.server.event.inventory.InventoryItemChangeEvent;
 import net.minestom.server.event.inventory.InventoryPreClickEvent;
 import net.minestom.server.event.player.PlayerBlockBreakEvent;
 import net.minestom.server.event.player.PlayerBlockInteractEvent;
+import net.minestom.server.event.player.PlayerBlockPlaceEvent;
 import net.minestom.server.event.player.PlayerDisconnectEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.inventory.AbstractInventory;
@@ -74,10 +75,18 @@ public final class ContainerSystem extends ScopedSystem<ContainersConfig> {
         node.addListener(InventoryItemChangeEvent.class, this::onChange);
         node.addListener(InventoryPreClickEvent.class, this::onClick);
         node.addListener(InventoryCloseEvent.class, this::onClose);
-        node.addListener(PlayerBlockBreakEvent.class, e -> MinecraftServer.getSchedulerManager().scheduleEndOfTick(() -> {
-            if (!e.isCancelled()) broken(MechanicsWorld.viewed(e.getPlayer()), e.getBlockPosition(), e.getBlock(), e.getPlayer());
-        }));
+        node.addListener(PlayerBlockBreakEvent.class, e -> {
+            MechanicsWorld world = MechanicsWorld.viewed(e.getPlayer());
+            BlockVec cell = e.getBlockPosition().asBlockVec();
+            // staged now: the drop rule's own end-of-tick task may run before ours
+            stagePack(world, cell, e.getBlock(), e.getPlayer());
+            MinecraftServer.getSchedulerManager().scheduleEndOfTick(() -> {
+                if (e.isCancelled()) packing.remove(cell);
+                else broken(world, cell, e.getBlock(), e.getPlayer());
+            });
+        });
         node.addListener(ItemSpawnEvent.class, this::onItemSpawn);
+        node.addListener(PlayerBlockPlaceEvent.class, this::onPlace);
         // Player.remove pulls the viewer with no close event, so the lid would stay open and the window listed
         node.addListener(PlayerDisconnectEvent.class, e -> {
             AbstractInventory inventory = e.getPlayer().getOpenInventory();
@@ -387,6 +396,30 @@ public final class ContainerSystem extends ScopedSystem<ContainersConfig> {
             }
             default -> {}
         }
+    }
+
+    private void stagePack(MechanicsWorld world, BlockVec cell, Block block, Player by) {
+        ResolvedContainer kind = kindAt(world, cell, block, by);
+        ContainerStore store = ContainerStore.existing(world);
+        if (kind == null || kind.spill() != Spill.PACK || store == null) return;
+        String key = kind.key().of(context(world, cell, block, by));
+        ItemStack[] slots = key == null ? null : store.holdings.get(key);
+        if (slots != null) packing.put(cell, slots.clone());
+    }
+
+    // PACK's other half; the hand is read now, before the place spends it
+    private void onPlace(PlayerBlockPlaceEvent e) {
+        List<ItemStack> held = e.getPlayer().getItemInHand(e.getHand()).get(DataComponents.CONTAINER);
+        if (held == null || held.isEmpty()) return;
+        MechanicsWorld world = MechanicsWorld.viewed(e.getPlayer());
+        BlockVec cell = e.getBlockPosition().asBlockVec();
+        MinecraftServer.getSchedulerManager().scheduleEndOfTick(() -> {
+            if (e.isCancelled()) return;
+            ResolvedContainer kind = kindAt(world, cell, world.getBlock(cell), e.getPlayer());
+            if (kind == null || kind.spill() != Spill.PACK) return;
+            String key = kind.key().of(context(world, cell, world.getBlock(cell), e.getPlayer()));
+            if (key != null) restore(world, key, held.toArray(ItemStack[]::new));
+        });
     }
 
     // PACK: the block's own dropped item, spawned by whichever drop rule runs, carries the contents

@@ -5,11 +5,17 @@ import io.github.term4.polyp.mechanics.projectile.entities.FireballEntity;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionExposure;
 import io.github.term4.polyp.mechanics.explosion.PushReduction;
+import net.minestom.server.entity.EntityType;
+
+import java.util.Set;
 
 /** Modern (26.1) explosion config: damage constant 7.0, unfloored (vs 1.8's 8.0, floored). */
 public final class Explosion {
 
     private Explosion() {}
+
+    /** {@code #redirectable_projectile}. */
+    public static final Set<EntityType> REDIRECTABLE = Set.of(EntityType.FIREBALL, EntityType.WIND_CHARGE, EntityType.BREEZE_WIND_CHARGE);
 
     public static ExplosionConfig config() {
         return ExplosionConfig.builder()
@@ -19,6 +25,7 @@ public final class Explosion {
                 .knockbackMultiplier(1.0)
                 .pushReduction(PushReduction.MODERN)
                 .exposure(ExplosionExposure.Rays.MODERN)
+                .redirects(e -> REDIRECTABLE.contains(e.getEntityType()))
                 // vanilla gates this per EXPLODER, not per world: a fireball is incendiary, TNT never is
                 // (1.8 EntityLargeFireball passes its mobGriefing flag as BOTH fire and blockDamage; 26.1
                 // LargeFireball passes it as the fire arg). polyp has no gamerules, so the split lives here.

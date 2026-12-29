@@ -65,6 +65,7 @@ public final class ExplosionConfigResolver {
                 FieldValue.resolve(cfg != null ? cfg.fireScope : null, ctx, ExplosionConfig.FireScope.SELECTED),
                 FieldValue.resolve(cfg != null ? cfg.affectsSource : null, ctx, false),
                 cfg != null ? cfg.knockbackTargets : null,
+                cfg != null ? cfg.redirects : null,
                 cfg != null ? cfg.pushEye : null,
                 breaking,
                 FieldValue.resolve(cfg != null ? cfg.blockBreakDelayTicks : null, ctx, 0),
@@ -95,6 +96,7 @@ public final class ExplosionConfigResolver {
             ExplosionConfig.FireScope fireScope,
             boolean affectsSource,
             @Nullable Predicate<Entity> knockbackTargets,
+            @Nullable Predicate<Entity> redirects,
             @Nullable Function<Entity, Double> pushEye,
             @Nullable BlockBreaking blockBreaking,
             int blockBreakDelayTicks,
@@ -105,7 +107,7 @@ public final class ExplosionConfigResolver {
             return new ResolvedExplosionConfig(power, damageConstant, floorDamage, damageModel, itemDamage, damageBypass,
                     knockbackMultiplier * blast.knockbackScale(), pushReduction, damageKnockback, packetPush, baseKnockback,
                     baseHeight, baseScale, baseScaleOverAir, baseScaleUnderFeet, exposure, knockbackImpactFloor,
-                    blast.fire() != null ? blast.fire() : fire, fireScope, affectsSource, knockbackTargets, pushEye,
+                    blast.fire() != null ? blast.fire() : fire, fireScope, affectsSource, knockbackTargets, redirects, pushEye,
                     blast.breaksBlocks() ? blockBreaking : null, blockBreakDelayTicks, exposureAfterBreak, exposureGrid);
         }
     }

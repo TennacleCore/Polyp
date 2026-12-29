@@ -48,4 +48,27 @@ class WindChargeTest extends HeadlessServerTest {
         assertEquals(20f, near.player.getHealth());
         assertNotNull(FallDamage.impulseImpactY(near.player));
     }
+
+    @Test
+    void burstRedirectsCharges() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer first = FakePlayer.connect(inst, new Pos(2.5, 64, 2.5), "WcFirst");
+        FakePlayer second = FakePlayer.connect(inst, new Pos(14.5, 64, 14.5), "WcSecond");
+        WindChargeEntity drifting = charge(first, inst, new Pos(9.5, 65, 8.5));
+        drifting.setVelocityBt(Vec.ZERO);
+        WindChargeEntity burst = charge(second, inst, new Pos(8.5, 66, 8.5));
+        burst.setVelocityBt(new Vec(0, -1.5, 0));
+        for (int i = 0; i < 5 && !burst.isRemoved(); i++) burst.tick(i);
+        assertTrue(burst.isRemoved());
+        assertEquals(second.player, drifting.getShooter(), "handed to the burst's owner");
+        assertTrue(drifting.velocityBt().x() > 0, "pushed away");
+    }
+
+    private static WindChargeEntity charge(FakePlayer owner, Instance inst, Pos at) {
+        ProjectileSnapshot snap = new ProjectileSnapshot(owner.player, WindCharge.INSTANCE, null, 1.0, null, null, null, null);
+        WindChargeEntity charge = new WindChargeEntity(owner.player, EntityType.WIND_CHARGE, snap, Projectiles.windCharge());
+        charge.setAerodynamics(new Aerodynamics(0.0, 1.0, 1.0));
+        charge.setInstance(inst, at).join();
+        return charge;
+    }
 }

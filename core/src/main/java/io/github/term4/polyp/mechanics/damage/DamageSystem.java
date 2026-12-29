@@ -325,11 +325,12 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         }
         // Blocking (sword/shield): vanilla reduces a blocked hit BEFORE armor (1.8 EntityHuman.damageEntity). The
         // BlockingSystem owns the decision entirely (is the player blocking, the behavior, what's blockable).
+        boolean triggersInvul = typeCfg.triggersInvul(typeCtx);
+        if (amount == 0f && !triggersInvul) return DamageOutcome.BLOCKED; // refused before a shield sees it
         BlockingSystem blocking = services.blocking();
         BlockingSystem.Block block = blocking != null ? blocking.reduce(living, typeCtx, amount) : null;
         boolean blocked = block != null && block.blocked();
         if (block != null) amount = block.amount();
-        boolean triggersInvul = typeCfg.triggersInvul(typeCtx);
         if (block != null && block.endsHit()) {
             // 26.4 hurtServer: no damage, no knockback, but the cooldown opens on lastHurt = 0
             if (!replacement && claimWindow(living, invulWindow(living, typeCfg, typeCtx, resolved, triggersInvul), bypassInvul)) {

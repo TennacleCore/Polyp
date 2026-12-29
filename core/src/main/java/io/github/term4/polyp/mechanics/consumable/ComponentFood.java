@@ -39,9 +39,9 @@ public final class ComponentFood {
         return c != null ? c.consumeTicks() : Consumable.VANILLA_CONSUME_TICKS;
     }
 
-    /** The {@code alwaysEdible} input for the canConsume gates. */
+    /** The {@code alwaysEdible} input for the canConsume gates; a drink with no {@code food} always goes down. */
     public static boolean alwaysEdible(ItemStack item) {
         Food f = item.get(DataComponents.FOOD);
-        return f != null && f.canAlwaysEat();
+        return f == null || f.canAlwaysEat();
     }
 }

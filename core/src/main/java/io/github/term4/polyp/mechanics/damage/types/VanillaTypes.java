@@ -13,6 +13,7 @@ public final class VanillaTypes {
 
     public static final RegistryKey<DamageType> PLAYER_ATTACK = DamageType.PLAYER_ATTACK;
     public static final RegistryKey<DamageType> GENERIC = DamageType.GENERIC;
+    public static final RegistryKey<DamageType> THROWN = DamageType.THROWN;
     public static final RegistryKey<DamageType> FALL = DamageType.FALL;
     public static final RegistryKey<DamageType> FLY_INTO_WALL = DamageType.FLY_INTO_WALL;
     public static final RegistryKey<DamageType> IN_FIRE = DamageType.IN_FIRE;

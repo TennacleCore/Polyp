@@ -31,12 +31,14 @@ import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.Proje
 import io.github.term4.polyp.world.WorldPolicy;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ResolvedHit;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
+import io.github.term4.polyp.mechanics.projectile.types.ThrowableItemType;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.util.Directions;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -249,6 +251,12 @@ public class ManagedProjectile extends ProjectileEntity {
     public void remove() {
         if (!isRemoved()) behavior.onRemove(this); // once, before Minestom tears the entity down
         super.remove();
+    }
+
+    /** The stack it was launched from; a throwable launched without one carries its own item, as vanilla's default. */
+    public @Nullable ItemStack item() {
+        if (snap.item() != null) return snap.item();
+        return snap.type() instanceof ThrowableItemType throwable ? ItemStack.of(throwable.material()) : null;
     }
 
     /** Damage for an entity hit; arrows override with vanilla velocity-based damage ({@code ceil(speed * 2) + crit}). */

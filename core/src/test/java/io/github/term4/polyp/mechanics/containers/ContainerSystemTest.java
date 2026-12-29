@@ -5,6 +5,8 @@ import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.api.event.container.ContainerInsertEvent;
 import io.github.term4.polyp.api.event.container.ContainerOpenEvent;
 import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
+import io.github.term4.polyp.entity.DroppedItemEntity;
+import net.minestom.server.event.player.PlayerBlockPlaceEvent;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.presets.vanilla18.Containers;
 import io.github.term4.polyp.testsupport.FakePlayer;
@@ -395,6 +397,39 @@ class ContainerSystemTest extends HeadlessServerTest {
             containers.undeclare(world, box);
             instance.setBlock(box, Block.AIR);
             instance.setBlock(chest, Block.AIR);
+            p.player.remove();
+        }
+    }
+
+    @Test
+    void shulkerKeepsContents() {
+        BlockVec pos = new BlockVec(86, Y, Z);
+        FakePlayer p = FakePlayer.connect(instance, new Pos(86.5, Y, Z + 2.5), "ShulkerKeeper");
+        try {
+            containers.declare(world, pos, io.github.term4.polyp.presets.vanilla.Containers.config().typeConfig(Block.BLUE_SHULKER_BOX));
+            p.player.setItemInMainHand(ItemStack.of(Material.BLUE_SHULKER_BOX)
+                    .with(DataComponents.CONTAINER, List.of(ItemStack.of(Material.STICK), ItemStack.of(Material.DIAMOND, 3))));
+            EventDispatcher.call(new PlayerBlockPlaceEvent(p.player, instance, Block.BLUE_SHULKER_BOX, BlockFace.TOP,
+                    pos, new Pos(0.5, 1, 0.5), PlayerHand.MAIN));
+            instance.setBlock(pos, Block.BLUE_SHULKER_BOX);
+            MinecraftServer.getSchedulerManager().processTickEnd();
+            ItemStack[] placed = containers.contents(world, key(pos));
+            assertNotNull(placed);
+            assertEquals(Material.DIAMOND, placed[1].material());
+
+            // a drop rule whose end-of-tick task runs before the system's
+            EventDispatcher.call(new PlayerBlockBreakEvent(p.player, instance, Block.BLUE_SHULKER_BOX, Block.AIR, pos, BlockFace.TOP));
+            var drop = DroppedItemEntity.spawn(world, pos.add(0.5, 0.5, 0.5).asPos(), Vec.ZERO,
+                    ItemStack.of(Material.BLUE_SHULKER_BOX), null, 10, ItemSpawnEvent.Cause.BLOCK_DROP, p.player);
+            MinecraftServer.getSchedulerManager().processTickEnd();
+            assertNotNull(drop);
+            List<ItemStack> packed = drop.getItemStack().get(DataComponents.CONTAINER);
+            assertNotNull(packed);
+            assertEquals(3, packed.get(1).amount());
+            assertNull(containers.contents(world, key(pos)));
+            drop.remove();
+        } finally {
+            instance.setBlock(pos, Block.AIR);
             p.player.remove();
         }
     }
