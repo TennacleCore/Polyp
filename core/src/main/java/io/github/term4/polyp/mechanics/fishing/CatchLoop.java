@@ -110,6 +110,7 @@ public final class CatchLoop {
     }
 
     private static boolean water(MechanicsWorld world, Vec at) {
+        if (!world.isChunkLoaded(at)) return false;
         return world.getBlock((int) Math.floor(at.x()), (int) Math.floor(at.y()) - 1, (int) Math.floor(at.z())).compare(Block.WATER);
     }
 
@@ -138,6 +139,7 @@ public final class CatchLoop {
         Layer seen = null;
         for (int x = cx - 2; x <= cx + 2; x++) {
             for (int z = cz - 2; z <= cz + 2; z++) {
+                if (!world.isChunkLoaded(x >> 4, z >> 4)) return Layer.INVALID;
                 Block b = world.getBlock(x, y, z);
                 Layer l = b.registry().isAir() || b.compare(Block.LILY_PAD) ? Layer.ABOVE
                         : b.compare(Block.WATER) && "0".equals(b.getProperty("level")) ? Layer.INSIDE : Layer.INVALID;

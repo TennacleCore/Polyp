@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.fishing;
 
+import io.github.term4.polyp.mechanics.enchanting.RandomEnchanting;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
@@ -62,8 +63,8 @@ public final class FishingLoot {
             new Entry(1, (r, e) -> e.enchant(ItemStack.of(Material.BOOK), 30, r)),
             item(1, Material.NAUTILUS_SHELL));
 
-    public static final FishLoot LEGACY = legacy(Enchanter.NONE);
-    public static final FishLoot MODERN = modern(Enchanter.NONE);
+    public static final FishLoot LEGACY = legacy(RandomEnchanting.LEGACY::enchant);
+    public static final FishLoot MODERN = modern(RandomEnchanting.MODERN::enchant);
 
     private FishingLoot() {}
 
