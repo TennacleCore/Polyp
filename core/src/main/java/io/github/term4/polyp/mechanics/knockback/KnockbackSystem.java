@@ -23,6 +23,7 @@ import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.ListenerHandle;
+import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,6 +61,25 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
 
     public void apply(KnockbackSnapshot snap) {
         apply(snap, null);
+    }
+
+    private static final Tag<Pull> PULL = Tag.Transient("polyp:pull");
+    private record Pull(Vec push, long tick) {}
+
+    /** Knockback this tick's next hit folds in first, with no packet of its own (vanilla {@code blockedByItem}). {@code push} in b/t. */
+    public void pullFirst(Entity target, Vec push) {
+        target.setTag(PULL, new Pull(push, target.getAliveTicks()));
+    }
+
+    // LivingEntity.knockback on the motion the hit's own knockback then folds
+    static Vec foldPull(Entity target, Vec vel) {
+        Pull pull = target.getTag(PULL);
+        if (pull == null) return vel;
+        target.removeTag(PULL);
+        if (pull.tick() != target.getAliveTicks()) return vel;
+        Vec p = pull.push();
+        double y = MotionTracker.onGround(target) ? Math.min(0.4, vel.y() / 2 + p.length()) : vel.y();
+        return new Vec(vel.x() / 2 - p.x(), y, vel.z() / 2 - p.z());
     }
 
     /**

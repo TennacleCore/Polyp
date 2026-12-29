@@ -91,7 +91,7 @@ class ShieldTest extends HeadlessServerTest {
 
     // attacker at z 8.5, defender at 10.5: the pull is -z, the hit's own push +z after it
     @Test
-    void partialBlockPullsThenPushes() {
+    void partialBlockSoftensThePush() {
         BlocksAttacks whole = ItemStack.of(Material.SHIELD).get(DataComponents.BLOCKS_ATTACKS);
         ItemStack half = ItemStack.of(Material.SHIELD).with(DataComponents.BLOCKS_ATTACKS, new BlocksAttacks(
                 whole.blockDelaySeconds(), whole.disableCooldownScale(),
@@ -101,9 +101,8 @@ class ShieldTest extends HeadlessServerTest {
             assertTrue(d.player.getHealth() < 20f);
             List<EntityVelocityPacket> sent = d.sent(EntityVelocityPacket.class).stream()
                     .filter(v -> v.entityId() == d.player.getEntityId()).toList();
-            assertEquals(2, sent.size());
-            assertTrue(sent.getFirst().velocity().z() < 0);
-            assertTrue(sent.getLast().velocity().z() > 0);
+            assertEquals(1, sent.size());
+            assertEquals(0.15, sent.getFirst().velocity().z(), 1e-6);
         });
     }
 

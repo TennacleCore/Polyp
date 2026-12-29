@@ -91,7 +91,7 @@ public final class KnockbackCalculator {
 
         // threaded onto the state ctx so every stage/component reads the same velocity
         VelocityRule velRule = KnockbackConfigResolver.effectiveVelocity(cfg.velocity(), t, services);
-        Vec vel = velRule.estimate(VelocityContext.of(t, services.sprintTracker()));
+        Vec vel = KnockbackSystem.foldPull(t, velRule.estimate(VelocityContext.of(t, services.sprintTracker())));
 
         var state = new KnockbackPipeline.State(ctx.withVelocity(velRule), cfg, vel, kb, kbe, extraLevel);
         Vec kbVec = KnockbackPipeline.run(cfg.stages(), state);
