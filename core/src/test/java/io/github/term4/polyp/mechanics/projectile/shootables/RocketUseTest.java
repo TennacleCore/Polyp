@@ -137,6 +137,27 @@ class RocketUseTest extends HeadlessServerTest {
     }
 
     @Test
+    void ridingIntoABodyBursts() {
+        Player p = FakePlayer.connect(instance, new Pos(540.5, 70, 100.5, 0f, 0f), "RocketRam").player;
+        Polyp.getInstance().profiles().setPlayer(p, MechanicsKeys.PROJECTILES, Projectiles.config());
+        ProjectileSystem system = new ProjectileSystem(Polyp.getInstance(), Projectiles.config());
+        LivingEntity target = zombie(new Pos(540.5, 69.5, 101.6));
+        try {
+            p.setFlyingWithElytra(true);
+            p.setItemInMainHand(rocket(1));
+            rocketUse(system).call(new PlayerUseItemEvent(p, PlayerHand.MAIN, p.getItemInMainHand(), 0));
+            FireworkEntity f = flying(p);
+            assertTrue(f.fuse() > 3);
+            f.tick(50L);
+            assertTrue(f.isRemoved(), "the boost carries the ray into the zombie");
+            assertTrue(target.getHealth() < 20f);
+        } finally {
+            target.remove();
+            p.remove();
+        }
+    }
+
+    @Test
     void elytraRideBurstsOnHolder() {
         Player p = FakePlayer.connect(instance, new Pos(500.5, 70, 100.5), "RocketRide").player;
         Polyp.getInstance().profiles().setPlayer(p, MechanicsKeys.PROJECTILES, Projectiles.config());

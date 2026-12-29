@@ -15,6 +15,9 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.collision.PhysicsResult;
+import net.minestom.server.event.entity.projectile.ProjectileCollideWithEntityEvent;
+import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.collision.EntityCollisionResult;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
@@ -96,10 +99,32 @@ public class FireworkEntity extends ManagedProjectile {
         flight = velocityBt;
     }
 
-    // vanilla casts a ridden rocket's hit ray along the holder's motion; not modeled, so riding into a body never bursts it
     @Override
     protected void movementTick() {
         if (holder == null) super.movementTick();
+        else ridingRay(holder);
+    }
+
+    // ridden, the rocket never moves itself: the hit ray runs along the holder's motion, which never leaves the holder
+    private void ridingRay(LivingEntity holder) {
+        MechanicsWorld world = MechanicsWorld.of(this);
+        Pos from = getPosition();
+        Vec motion = MotionTracker.trackedMotion(holder);
+        if (motion.isZero()) return;
+        PhysicsResult blocks = world.sweepLoaded(collisionBox(), from, motion, null, true);
+        double margin = entityHitMargin();
+        for (EntityCollisionResult hit : world.sweepEntities(collisionBox().growSymmetrically(margin, margin, margin),
+                from, motion, 3, e -> e != this && e != holder && canHit(e), blocks)) {
+            if (!contacts(hit.entity(), from, motion)) continue;
+            var event = new ProjectileCollideWithEntityEvent(this, hit.collisionPoint().asPos(), hit.entity());
+            EventDispatcher.call(event);
+            if (!event.isCancelled()) {
+                onHit(hit.entity());
+                burst();
+                return;
+            }
+        }
+        if (blocks.hasCollision() && stickOnBlockContact()) burst();
     }
 
     @Override
