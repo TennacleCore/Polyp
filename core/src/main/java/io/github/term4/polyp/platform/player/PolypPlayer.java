@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.player;
 
+import net.minestom.server.network.packet.server.play.DestroyEntitiesPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
 import io.github.term4.polyp.tracking.SprintTracker;
 import net.minestom.server.network.packet.server.play.RespawnPacket;
@@ -458,6 +459,8 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         // a silent hit swallows its own health echo here rather than from PlayerPacketOutEvent: one listener on
         // that event costs the server an extract, an allocation and a dispatch for EVERY outgoing packet
         if (HurtSuppression.swallows(this, packet)) return;
+        // Minestom's setSkin destroys the player on their own client: ViaRewind then drops their own metadata until a world change
+        if (packet instanceof DestroyEntitiesPacket(List<Integer> gone) && gone.equals(List.of(getEntityId()))) return;
         if (packet instanceof EntityAttributesPacket attr && attr.entityId() == getEntityId()) remember(attr);
         // holds the client's food gate shut against ANY server re-send (eat, regen, exhaustion) while the gate is held
         if (compat.sprintGate() == CompatConfig.SprintGate.FOOD
