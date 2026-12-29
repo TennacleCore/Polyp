@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import io.github.term4.polyp.mechanics.fishing.FishingRules;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
@@ -114,6 +115,7 @@ public final class Projectiles {
                 // captured on minemen, hypixel and scrims: the line never catches its own thrower
                 .selfHit(ProjectileTypeConfig.HitResponse.PASS_THROUGH)
                 .invulnHit(ProjectileTypeConfig.HitResponse.PASS_THROUGH)
+                .fishing(FishingRules.LEGACY)
                 .build();
     }
 

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile.types;
 
+import io.github.term4.polyp.mechanics.fishing.FishingRules;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.config.TypeConfig;
 import io.github.term4.polyp.config.FieldValue;
@@ -96,8 +97,9 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     }
 
     /** Rod durability cost on retrieve: a hooked {@code entity} or dropped {@code item}, or stuck in {@code ground}. */
-    public record RodDurability(int entity, int ground, int item) {
+    public record RodDurability(int entity, int ground, int item, int fish) {
         public RodDurability(int entity, int ground) { this(entity, ground, entity); }
+        public RodDurability(int entity, int ground, int item) { this(entity, ground, item, 1); }
 
         public static final RodDurability VANILLA_1_8 = new RodDurability(3, 2);
         public static final RodDurability MODERN = new RodDurability(5, 2, 3);
@@ -274,6 +276,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Integer> groundLife;
     /** Whether a landed hit runs the victim's armor on-hurt enchants (Thorns) against the shooter; unset false. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> postAttack;
+    /** A bobber's catch loop; unset, it catches nothing. */
+    public final @Nullable FieldValue<ProjectileContext, FishingRules> fishing;
     /** Splash-potion reach; unset {@link Splash#VANILLA}, both eras. */
     public final @Nullable FieldValue<ProjectileContext, Splash> splash;
     /** Retrieve pull on the hooked entity ({@link RodPull}), resolved per hooked target; default 1.8. Fishing-bobber only. */
@@ -394,6 +398,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         propulsion = b.propulsion;
         groundLife = b.groundLife;
         postAttack = b.postAttack;
+        fishing = b.fishing;
         legacyPotionColors = b.legacyPotionColors;
         modernSplash = b.modernSplash;
         rodPull = b.rodPull;

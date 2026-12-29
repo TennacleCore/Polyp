@@ -162,6 +162,12 @@ public final class Fx {
     public static final Key XP_PICKUP = Key.key("polyp:xp_pickup");
     /** Every fifth level; the new level rides {@code detail}. */
     public static final Key LEVEL_UP = Key.key("polyp:level_up");
+    /** A fish takes the bobber (the source). */
+    public static final Key FISH_BITE = Key.key("polyp:fish_bite");
+    /** The wake of a fish swimming in, at its position; its heading (sin, 0, cos) rides {@code detail}. */
+    public static final Key FISH_APPROACH = Key.key("polyp:fish_approach");
+    /** A splash near the bobber while the wait runs out. */
+    public static final Key FISH_TEASE = Key.key("polyp:fish_tease");
     /** Souls off a Soul Speed walker; the move delta rides {@code detail}. */
     public static final Key SOUL_SPEED = Key.key("polyp:soul_speed");
     /** A thorns proc, at the attacker. 26 has none: its thorns hurt sound comes from the damage type. */
@@ -245,6 +251,9 @@ public final class Fx {
                 // EntityLivingBase.fall: the landed-on block's STEP sound
                 .register(FALL, fallSound(BlockSoundSet::stepSound))
                 .register(THORNS, ctx -> ctx.viewerSound(SoundEvent.ENCHANT_THORNS_HIT, Sound.Source.PLAYER, 0.5f, 1.0f))
+                .register(FISH_BITE, fishBite(true))
+                .register(FISH_APPROACH, fishApproach())
+                .register(FISH_TEASE, fishTease())
                 .register(XP_PICKUP, ctx -> ctx.sound(SoundEvent.ENTITY_EXPERIENCE_ORB_PICKUP, Sound.Source.PLAYER, 0.1f,
                         0.5f * ((ThreadLocalRandom.current().nextFloat() - ThreadLocalRandom.current().nextFloat()) * 0.7f + 1.8f)))
                 .register(LEVEL_UP, levelUp())
@@ -291,6 +300,44 @@ public final class Fx {
             Integer level = ctx.detail(Integer.class);
             if (level != null) ctx.sound(SoundEvent.ENTITY_PLAYER_LEVELUP, Sound.Source.PLAYER, Math.min(1f, level / 30f) * 0.75f, 1f);
         };
+    }
+
+    // 1.8 bursts at the water's block top, 26 half a block over the bobber
+    private static @NotNull FxHandler fishBite(boolean legacy) {
+        return ctx -> {
+            var source = ctx.source();
+            if (source == null) return;
+            var random = ThreadLocalRandom.current();
+            ctx.sound(SoundEvent.ENTITY_FISHING_BOBBER_SPLASH, Sound.Source.NEUTRAL, 0.25f,
+                    1.0f + (random.nextFloat() - random.nextFloat()) * 0.4f);
+            Pos at = source.getPosition();
+            double y = legacy ? Math.floor(at.y()) + 1 : at.y() + 0.5;
+            float w = (float) source.getBoundingBox().width();
+            int count = (int) (1 + w * 20);
+            ctx.emit(Recipients.WATCHERS, (c, to, pos, seed) -> {
+                to.sendPacket(new ParticlePacket(Particle.BUBBLE, at.x(), y, at.z(), w, 0f, w, 0.2f, count));
+                to.sendPacket(new ParticlePacket(Particle.FISHING, at.x(), y, at.z(), w, 0f, w, 0.2f, count));
+            });
+        };
+    }
+
+    private static @NotNull FxHandler fishApproach() {
+        return ctx -> {
+            net.minestom.server.coordinate.Vec heading = ctx.detail(net.minestom.server.coordinate.Vec.class);
+            if (heading == null) return;
+            var at = ctx.position();
+            float sin = (float) heading.x(), cos = (float) heading.z();
+            boolean bubble = ThreadLocalRandom.current().nextFloat() < 0.15f;
+            ctx.emit(Recipients.WATCHERS, (c, to, pos, seed) -> {
+                if (bubble) to.sendPacket(new ParticlePacket(Particle.BUBBLE, at.x(), at.y() - 0.1, at.z(), sin, 0.1f, cos, 0f, 1));
+                to.sendPacket(new ParticlePacket(Particle.FISHING, at.x(), at.y(), at.z(), cos * 0.04f, 0.01f, -sin * 0.04f, 1f, 0));
+                to.sendPacket(new ParticlePacket(Particle.FISHING, at.x(), at.y(), at.z(), -cos * 0.04f, 0.01f, sin * 0.04f, 1f, 0));
+            });
+        };
+    }
+
+    private static @NotNull FxHandler fishTease() {
+        return ctx -> ctx.particle(Particle.SPLASH, 2 + ThreadLocalRandom.current().nextInt(2), 0.1, 0, 0.1, 0f);
     }
 
     // soul_speed.json tick effects: one soul from inside the box against the move, and a 35% escape sound
@@ -409,6 +456,9 @@ public final class Fx {
                 .register(FALL, fallSound(BlockSoundSet::fallSound))
                 .register(FLY_INTO_WALL, fallSound(BlockSoundSet::fallSound))
                 .register(SOUL_SPEED, soulSpeed())
+                .register(FISH_BITE, fishBite(false))
+                .register(FISH_APPROACH, fishApproach())
+                .register(FISH_TEASE, fishTease())
                 .register(LEVEL_UP, levelUp())
                 // ThrownEnderpearl.playSound: positional at the destination, PLAYERS category
                 .register(PEARL_TELEPORT, pearlTeleport())

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.vanilla;
 
+import io.github.term4.polyp.mechanics.fishing.FishingRules;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.shootables.Bow;
 import io.github.term4.polyp.mechanics.projectile.shootables.FishingRod;
@@ -229,6 +230,7 @@ public final class Projectiles {
                 .spread(0.0103365)
                 .rodPull(RodPull.MODERN)
                 .rodDurability(RodDurability.MODERN)
+                .fishing(FishingRules.MODERN)
                 .hookedMetadata(true) // native 26.1: the glued-bobber hooked visual
                 // FishingHook.onHitEntity hooks with no hurt and no push; 1.8 hooks only on a landed 0-damage hit
                 .entityHit(HitResponse.IMPACT)

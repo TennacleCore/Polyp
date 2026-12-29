@@ -1,5 +1,13 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import io.github.term4.polyp.mechanics.fishing.CatchLoop;
+import io.github.term4.polyp.mechanics.fishing.FishingRules;
+import io.github.term4.polyp.item.Enchants;
+import io.github.term4.polyp.entity.DroppedItemEntity;
+import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.enchant.Enchantment;
+import net.minestom.server.entity.ExperienceOrb;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -81,6 +89,10 @@ public class FishingBobberEntity extends ManagedProjectile {
     private @Nullable Entity hooked;
     /** 26.1 BOBBING: latched on water entry, never leaves (out-of-water bobbing just regains gravity). */
     private boolean bobbing;
+    private final @Nullable CatchLoop catchLoop;
+    private Water catchWater = Water.NONE;
+
+    private enum Water { NONE, ABOVE, IN }
     private long groundTicks;
     /** 1.8 ground contact last tick: apply the vanilla {@code rand*0.2} damp before this tick's physics. */
     private boolean contactPending;
@@ -110,6 +122,15 @@ public class FishingBobberEntity extends ManagedProjectile {
         this.hookWater = FieldValue.resolve(effectiveConfig.hookWater, ctx, Boolean.TRUE);
 
         this.hookStick = FieldValue.resolve(effectiveConfig.hookStick, ctx, Boolean.FALSE);
+        FishingRules fishing = FieldValue.resolve(effectiveConfig.fishing, ctx, null);
+        ItemStack rod = shooter instanceof LivingEntity le ? rod(le) : ItemStack.AIR;
+        this.catchLoop = fishing == null ? null : new CatchLoop(fishing,
+                Enchants.level(rod, Enchantment.LUCK_OF_THE_SEA.key()), Enchants.level(rod, Enchantment.LURE.key()));
+    }
+
+    private static ItemStack rod(LivingEntity holder) {
+        ItemStack main = holder.getItemInMainHand();
+        return main.material() == Material.FISHING_ROD ? main : holder.getItemInOffHand();
     }
 
     /** Unset = the physics order's truth: 26.1 halts (deltaMovement ZERO on HOOKED_IN_ENTITY), 1.8 flies through. */
@@ -137,6 +158,7 @@ public class FishingBobberEntity extends ManagedProjectile {
 
     @Override
     protected void movementTick() {
+        catchWater = Water.NONE;
         if (hooked != null) {
             if (hookedValid()) return; // no physics while hooked; the pin lands in updateProjectile
             setHookedEntity(null);
@@ -181,6 +203,7 @@ public class FishingBobberEntity extends ManagedProjectile {
             f2 = (float) (f2 * 0.9);
             verticalExtra = 0.8;
         }
+        catchWater = wet ? Water.IN : Water.NONE;
         setAcceleration(new Vec(0, gravityBt * (2 * coverage - 1), 0));
         setAerodynamics(new Aerodynamics(0, f2, verticalExtra * f2));
     }
@@ -198,6 +221,7 @@ public class FishingBobberEntity extends ManagedProjectile {
             bobbing = true;
             return true;
         }
+        if (bobbing) catchWater = inWater ? Water.IN : Water.ABOVE;
         if (bobbing && inWater) {
             double force = pos.y() + velocityBt.y() - (blockY + liquidHeight);
             if (Math.abs(force) < 0.01) force += Math.signum(force) * 0.1;
@@ -336,6 +360,8 @@ public class FishingBobberEntity extends ManagedProjectile {
         // ahead by its latency, so the pin must ride the SAME tick as the hook or it reads as a fly-through
         if (hooked != null && hookedValid()) {
             pinTo(hooked.getPosition().add(0, hooked.getBoundingBox().height() * 0.8, 0));
+        } else if (catchLoop != null && catchWater != Water.NONE) {
+            catchLoop.tick(catchHook(), catchWater == Water.IN);
         }
         // COMPAT display fix, not preset wire: a silent wire only breaks for viewers whose generation cannot
         // predict THIS hook's water physics (1.8 EntityFishHook buoys client-side, MCP-919 l.476; 26.1 latches
@@ -385,10 +411,45 @@ public class FishingBobberEntity extends ManagedProjectile {
         if (hookedValid()) {
             pullHooked();
             cost = hooked instanceof ItemEntity ? rodDurability.item() : rodDurability.entity();
+        } else if (catchLoop != null && catchLoop.biting()) {
+            landCatch();
+            cost = rodDurability.fish();
         }
         if (isStuck() || isOnGround()) cost = rodDurability.ground();
         remove();
         return cost;
+    }
+
+    private CatchLoop.Hook catchHook() {
+        return new CatchLoop.Hook() {
+            @Override public Entity entity() { return FishingBobberEntity.this; }
+            @Override public void addVelocityY(double dy) { setBt(velocityBt.add(0, dy, 0)); }
+            @Override public void setVelocityY(double y) { setBt(velocityBt.withY(y)); }
+            @Override public void catchable(boolean biting) { ((FishingHookMeta) getEntityMeta()).setCatchable(biting); }
+        };
+    }
+
+    private void setBt(Vec bt) {
+        velocityBt = bt;
+        this.velocity = bt.mul(ServerProperties.SERVER_TICKS_PER_SECOND.get());
+    }
+
+    // FishingHook.retrieve: each catch flies at the angler, an orb lands on them
+    private void landCatch() {
+        Entity owner = getShooter();
+        if (owner == null || catchLoop == null || getInstance() == null) return;
+        FishingRules rules = catchLoop.rules();
+        MechanicsWorld world = MechanicsWorld.of(this);
+        Pos pos = getPosition();
+        var random = ThreadLocalRandom.current();
+        for (ItemStack stack : rules.loot().roll(catchLoop.caught(owner, this), random)) {
+            Vec toAngler = owner.getPosition().sub(pos).asVec();
+            Vec fling = toAngler.mul(0.1).add(0, Math.sqrt(toAngler.length()) * 0.08, 0);
+            DroppedItemEntity.spawn(world, pos, fling, stack, null, 0, ItemSpawnEvent.Cause.SERVER,
+                    owner instanceof Player p ? p : null);
+            int xp = rules.xpMin() + random.nextInt(Math.max(1, rules.xpMax() - rules.xpMin() + 1));
+            if (xp > 0) MechanicsWorld.of(owner).spawn(new ExperienceOrb((short) xp), owner.getPosition().add(0, 0.5, 0.5));
+        }
     }
 
     private void pullHooked() {
