@@ -89,6 +89,8 @@ public final class Fx {
     public static final Key THROW_SNOWBALL = Key.key("polyp:throw_snowball");
     public static final Key THROW_WIND_CHARGE = Key.key("polyp:throw_wind_charge");
     public static final Key THROW_EGG = Key.key("polyp:throw_egg");
+    public static final Key THROW_ICE_BALL = Key.key("polyp:throw_ice_ball");
+    public static final Key ICE_BALL_BREAK = Key.key("polyp:ice_ball_break");
     public static final Key THROW_PEARL = Key.key("polyp:throw_pearl");
     /** Pearl landed and moved its thrower. 1.8 has no pearl sound, so {@link #vanilla18()} leaves it unregistered. */
     public static final Key PEARL_TELEPORT = Key.key("polyp:pearl_teleport");
@@ -229,6 +231,8 @@ public final class Fx {
                 .register(FIRE_DOUSE, ctx -> ctx.emit(Recipients.BLOCK_VIEWERS, FxEffect.worldEvent(FireSupport.FIZZ, 0)))
                 .register(THROW_SNOWBALL, throwSound(SoundEvent.ENTITY_SNOWBALL_THROW, Sound.Source.NEUTRAL))
                 .register(THROW_EGG, throwSound(SoundEvent.ENTITY_EGG_THROW, Sound.Source.PLAYER))
+                .register(THROW_ICE_BALL, throwSound(SoundEvent.ENTITY_ICE_BALL_THROW, Sound.Source.PLAYER))
+                .register(ICE_BALL_BREAK, throwSound(SoundEvent.ENTITY_ICE_BALL_BREAK, Sound.Source.NEUTRAL))
                 .register(THROW_PEARL, throwSound(SoundEvent.ENTITY_ENDER_PEARL_THROW, Sound.Source.NEUTRAL))
                 // vanilla fire-charge / ghast-shoot pitch
                 .register(THROW_FIREBALL, ctx -> ctx.entitySound(SoundEvent.ENTITY_GHAST_SHOOT, Sound.Source.NEUTRAL, 1.0f, jitterPitch(0.2f)))

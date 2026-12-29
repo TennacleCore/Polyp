@@ -5,6 +5,7 @@ import io.github.term4.polyp.mechanics.blocking.BlockingSystem;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.mechanics.projectile.types.Egg;
+import io.github.term4.polyp.mechanics.projectile.types.IceBall;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
 import io.github.term4.polyp.presets.vanilla.Projectiles;
@@ -27,8 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 26.4: a 0-damage throw lands on a player only from a {@code #knocks_back_players_even_with_zero_damage} item. */
-class ZeroDamageKnockbackTest extends HeadlessServerTest {
+/** 26.4 throws at players: a 0-damage one lands only from a {@code #knocks_back_players_even_with_zero_damage} item. */
+class ThrownHitTest extends HeadlessServerTest {
 
     private static final AtomicInteger IDS = new AtomicInteger();
 
@@ -78,5 +79,12 @@ class ZeroDamageKnockbackTest extends HeadlessServerTest {
         Hit hit = throwAt(Snowball.INSTANCE, true);
         assertFalse(hit.pushed());
         assertEquals(20f, hit.victim().player.getHealth());
+    }
+
+    @Test
+    void iceBallHurts() {
+        Hit hit = throwAt(IceBall.INSTANCE, false);
+        assertTrue(hit.pushed());
+        assertEquals(18f, hit.victim().player.getHealth()); // ceil(~1.5 b/t x 1.3)
     }
 }

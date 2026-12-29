@@ -16,6 +16,7 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.Rod
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.RodPull;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.WireGrid;
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
+import io.github.term4.polyp.mechanics.projectile.types.IceBall;
 import io.github.term4.polyp.mechanics.projectile.types.SpectralArrow;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Channeling;
@@ -67,6 +68,7 @@ public final class Projectiles {
                 .typeConfigs(
                         ProjectileTypeConfig.builder(Snowball.KEY).build(),
                         ProjectileTypeConfig.builder(Egg.KEY).build(),
+                        ProjectileTypeConfig.builder(IceBall.KEY).damage(1.3).build(),
                         ProjectileTypeConfig.builder(Pearl.KEY).selfHit(HitResponse.PASS_THROUGH).build(),
                         windCharge(),
                         arrow(),

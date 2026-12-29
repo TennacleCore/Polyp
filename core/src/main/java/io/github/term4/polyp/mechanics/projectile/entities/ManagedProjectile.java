@@ -226,6 +226,9 @@ public class ManagedProjectile extends ProjectileEntity {
                 VanillaPotions.addEffect(living, new Potion(e.id(), e.amplifier(), e.duration(), VanillaPotions.flags(e)));
             }
         }
+        if (snap.type() instanceof ThrowableItemType throwable && throwable.hitSound() != null) {
+            Fx.play(services(), throwable.hitSound(), FxContext.of(this));
+        }
         onImpact(hit);
         behavior.onImpact(this, hit);
     }
@@ -260,7 +263,17 @@ public class ManagedProjectile extends ProjectileEntity {
     }
 
     /** Damage for an entity hit; arrows override with vanilla velocity-based damage ({@code ceil(speed * 2) + crit}). */
-    protected float hitDamage(ResolvedHit hit, @NotNull Entity target) { return (float) hit.damage(); }
+    protected float hitDamage(ResolvedHit hit, @NotNull Entity target) {
+        double damage = hit.damage() + damageBonus(hit);
+        Boolean scales = hit.damageScalesWithSpeed();
+        if (!(scales != null ? scales : scalesWithSpeed())) return (float) damage;
+        return Math.max(0, (int) Math.ceil(clientSpeed() * damage));
+    }
+
+    /** Added before the speed scaling. */
+    protected double damageBonus(ResolvedHit hit) { return 0; }
+
+    protected boolean scalesWithSpeed() { return getEntityType() == EntityType.ICE_BALL; }
 
     /** Bounces off an entity it may not damage: apply the {@link ProjectileTypeConfig.Deflect}, then re-arm shooter
      *  immunity so the bounced arrow can't instantly re-hit the shooter. */

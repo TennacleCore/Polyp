@@ -35,6 +35,7 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileType;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.PhysicsOrder;
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
+import io.github.term4.polyp.mechanics.projectile.types.IceBall;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
@@ -431,6 +432,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
     /** Registers the built-in vanilla projectile types (data only; not enabled). */
     public ProjectileSystem registerVanillaDefaults() {
         register(Snowball.INSTANCE);
+        register(IceBall.INSTANCE);
         register(Egg.INSTANCE);
         register(Pearl.INSTANCE);
         register(Arrow.INSTANCE);

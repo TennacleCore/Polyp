@@ -329,6 +329,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Boolean> bounceOffPlayers;
     /** Added to an arrow's damage for its launcher's Power; unset = vanilla {@code 0.5 × level + 0.5}. */
     public final @Nullable FieldValue<ProjectileContext, Double> powerBonus;
+    /** Damage is {@code ceil(speed × damage)}; unset = the entity's own (arrows and ice balls scale). */
+    public final @Nullable FieldValue<ProjectileContext, Boolean> damageScalesWithSpeed;
     /** Burn a flaming projectile sets on what it hits; unset = 100, Flame's 5 seconds. */
     public final @Nullable FieldValue<ProjectileContext, Integer> burnTicks;
     /** How a {@link HitResponse#DEFLECT} transforms the velocity ({@link Deflect}). 1.8 = {@code deflect(-0.1)}, 26.1 = {@code deflect(-0.5, 0, -10, 10)}. Default {@code deflect(-0.1)}. */
@@ -424,6 +426,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         invulnHit = b.invulnHit;
         bounceOffPlayers = b.bounceOffPlayers;
         powerBonus = b.powerBonus;
+        damageScalesWithSpeed = b.damageScalesWithSpeed;
         burnTicks = b.burnTicks;
         deflect = b.deflect;
         pickupBox = b.pickupBox;

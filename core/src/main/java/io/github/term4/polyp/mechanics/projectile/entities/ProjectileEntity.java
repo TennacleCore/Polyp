@@ -301,6 +301,12 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
 
     /** Vanilla model: N native steps per server tick instead of one stretched step. The two must NEVER mix -
      *  sub-stepping takes its speed from the step COUNT, so a scaled velocity on top multiplies it again. */
+    /** Speed at the client's rate: a coarse scope stores the server step, which is scaled. */
+    protected double clientSpeed() {
+        return subStepping() ? velocityBt.length()
+                : velocityBt.length() / Math.max(1.0e-6, TickScaler.stepsPerTick(scopeSubject()));
+    }
+
     protected boolean subStepping() {
         return TickScaler.stepsPerTick(scopeSubject()) > 1.0;
     }
@@ -1042,6 +1048,10 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
         int count;
         if (type == EntityType.SNOWBALL) {
             particle = Particle.ITEM.withItem(ItemStack.of(Material.SNOWBALL));
+            offset = 0f;
+            count = 8;
+        } else if (type == EntityType.ICE_BALL) {
+            particle = Particle.ITEM.withItem(ItemStack.of(Material.ICE_BALL));
             offset = 0f;
             count = 8;
         } else if (type == EntityType.EGG) {

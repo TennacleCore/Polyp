@@ -46,6 +46,9 @@ public abstract class ThrowableItemType extends ProjectileType {
 
     public Material material() { return material; }
 
+    /** Played where it hits; {@code null} = none. */
+    public @Nullable Key hitSound() { return null; }
+
     protected ThrowableItemType(Key key, String name, EntityType entityType, Material material) {
         this(key, name, entityType, material, false);
     }

@@ -144,7 +144,8 @@ public final class ProjectileConfigResolver {
                 FieldValue.resolve(tc.deflect, ctx, ProjectileTypeConfig.Deflect.of(-0.1)),
                 FieldValue.resolve(tc.bounceOffPlayers, ctx), // nullable: unset leaves it to the shooter's client
                 FieldValue.resolve(tc.powerBonus, ctx),
-                FieldValue.resolve(tc.burnTicks, ctx, Flame.FIRE_TICKS));
+                FieldValue.resolve(tc.burnTicks, ctx, Flame.FIRE_TICKS),
+                FieldValue.resolve(tc.damageScalesWithSpeed, ctx));
     }
 
     /** Zero-size box: collision points resolve exactly on block boundaries. */
@@ -213,6 +214,7 @@ public final class ProjectileConfigResolver {
             ProjectileTypeConfig.Deflect deflect,
             @Nullable Boolean bounceOffPlayers,
             @Nullable Double powerBonus,
-            int burnTicks
+            int burnTicks,
+            @Nullable Boolean damageScalesWithSpeed
     ) {}
 }
