@@ -158,6 +158,10 @@ public final class Fx {
     public static final Key FALL = Key.key("polyp:fall");
     /** An elytra flight into a wall; {@link Fall} rides {@code detail}. Server-only in 26, so the glider never hears it. */
     public static final Key FLY_INTO_WALL = Key.key("polyp:fly_into_wall");
+    /** An orb picked up; the modern client plays its own off the collect packet. */
+    public static final Key XP_PICKUP = Key.key("polyp:xp_pickup");
+    /** Every fifth level; the new level rides {@code detail}. */
+    public static final Key LEVEL_UP = Key.key("polyp:level_up");
     /** Souls off a Soul Speed walker; the move delta rides {@code detail}. */
     public static final Key SOUL_SPEED = Key.key("polyp:soul_speed");
     /** A thorns proc, at the attacker. 26 has none: its thorns hurt sound comes from the damage type. */
@@ -241,6 +245,9 @@ public final class Fx {
                 // EntityLivingBase.fall: the landed-on block's STEP sound
                 .register(FALL, fallSound(BlockSoundSet::stepSound))
                 .register(THORNS, ctx -> ctx.viewerSound(SoundEvent.ENCHANT_THORNS_HIT, Sound.Source.PLAYER, 0.5f, 1.0f))
+                .register(XP_PICKUP, ctx -> ctx.sound(SoundEvent.ENTITY_EXPERIENCE_ORB_PICKUP, Sound.Source.PLAYER, 0.1f,
+                        0.5f * ((ThreadLocalRandom.current().nextFloat() - ThreadLocalRandom.current().nextFloat()) * 0.7f + 1.8f)))
+                .register(LEVEL_UP, levelUp())
                 .register(BLOCK_PLACE, placeSound(ITEM_BLOCK_18))
                 .register(BLOCK_PLACE_REFUSED, placeSound(ITEM_BLOCK_18))
                 .register(BLOCK_BREAK, breakEffect())
@@ -279,6 +286,13 @@ public final class Fx {
     }
 
     // 1.8 spawnParticle(BLOCK_CRACK, ...): one particle thrown sideways at up to 2 b/t, 0.5 up
+    private static @NotNull FxHandler levelUp() {
+        return ctx -> {
+            Integer level = ctx.detail(Integer.class);
+            if (level != null) ctx.sound(SoundEvent.ENTITY_PLAYER_LEVELUP, Sound.Source.PLAYER, Math.min(1f, level / 30f) * 0.75f, 1f);
+        };
+    }
+
     // soul_speed.json tick effects: one soul from inside the box against the move, and a 35% escape sound
     private static @NotNull FxHandler soulSpeed() {
         return ctx -> {
@@ -395,6 +409,7 @@ public final class Fx {
                 .register(FALL, fallSound(BlockSoundSet::fallSound))
                 .register(FLY_INTO_WALL, fallSound(BlockSoundSet::fallSound))
                 .register(SOUL_SPEED, soulSpeed())
+                .register(LEVEL_UP, levelUp())
                 // ThrownEnderpearl.playSound: positional at the destination, PLAYERS category
                 .register(PEARL_TELEPORT, pearlTeleport())
                 .register(FLUID_MIX, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.LAVA_FIZZ.id(), 0)))

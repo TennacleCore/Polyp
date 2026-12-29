@@ -199,6 +199,7 @@ public final class PathEdits {
         MEMBERS.put("item-damage", new Member(MechanicsKeys.ITEM_DAMAGE, ItemDamageConfig.class));
         MEMBERS.put("durability", new Member(MechanicsKeys.DURABILITY, DurabilityConfig.class));
         MEMBERS.put("glide", new Member(MechanicsKeys.GLIDE, GlideConfig.class));
+        MEMBERS.put("experience", new Member(MechanicsKeys.EXPERIENCE, io.github.term4.polyp.mechanics.experience.ExperienceConfig.class));
         MEMBERS.put("lightning", new Member(MechanicsKeys.LIGHTNING, LightningConfig.class));
         MEMBERS.put("compat", new Member(MechanicsKeys.COMPAT, CompatConfig.class));
 

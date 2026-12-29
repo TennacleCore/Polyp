@@ -1,5 +1,6 @@
 package io.github.term4.polyp;
 
+import io.github.term4.polyp.mechanics.experience.Experience;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.compatibility.SpectatorHud;
 import io.github.term4.polyp.platform.compatibility.SpectatorMode;
@@ -196,6 +197,7 @@ public final class Polyp {
         SharedTeam.install(this);
         SpectatorMode.install(this);
         Gliding.install(this);
+        Experience.install(this);
         EffectParticles.install(this); // the swirl other players see: vanilla mirrors effects into the metadata
         // inert unless AttackConfig.fakeHits or CompatConfig.fistRayHits
         FakeHits.install(this);

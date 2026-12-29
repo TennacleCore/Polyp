@@ -1,5 +1,6 @@
 package io.github.term4.polyp;
 
+import io.github.term4.polyp.mechanics.experience.ExperienceConfig;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attribute.AttributeConfig;
 import io.github.term4.polyp.mechanics.blocking.BlockingConfig;
@@ -48,6 +49,7 @@ public final class MechanicsKeys {
     public static final ConfigKey<LightningConfig> LIGHTNING = ConfigKey.of("polyp:lightning", LightningConfig.class);
     public static final ConfigKey<DurabilityConfig> DURABILITY = ConfigKey.of("polyp:durability", DurabilityConfig.class);
     public static final ConfigKey<GlideConfig> GLIDE = ConfigKey.of("polyp:glide", GlideConfig.class);
+    public static final ConfigKey<ExperienceConfig> EXPERIENCE = ConfigKey.of("polyp:experience", ExperienceConfig.class);
     public static final ConfigKey<HungerConfig> HUNGER = ConfigKey.of("polyp:hunger", HungerConfig.class);
     public static final ConfigKey<ConsumableConfig> CONSUMABLES = ConfigKey.of("polyp:consumables", ConsumableConfig.class);
     public static final ConfigKey<FxRegistry> FX = ConfigKey.of("polyp:fx", FxRegistry.class);

@@ -153,6 +153,8 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         });
         // vanilla scans item pickups every tick; Minestom's default 5-tick cooldown adds up to 250ms of pickup lag
         this.itemPickupCooldown = new Cooldown(Duration.ZERO);
+        // Minestom's 10-tick orb gate; the experience config holds vanilla's 2
+        this.experiencePickupCooldown = new Cooldown(Duration.ZERO);
         // slot refreshes must reach sendPacket bare or the per-client item rewrite skips them (see PerViewerInventory)
         this.inventory = new PerViewerInventory();
         // Minestom keep-alives on the tick a player joins; a 1.7 client that gets one inside the tick it switches to

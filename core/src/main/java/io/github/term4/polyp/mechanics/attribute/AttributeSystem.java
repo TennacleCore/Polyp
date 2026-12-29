@@ -376,6 +376,11 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
         return s != null ? s : registry.entitySource(effectKey);
     }
 
+    /** The item source {@code subject}'s scope answers {@code enchantKey} with, or null. */
+    public @Nullable ItemSource itemSourceFor(LivingEntity subject, Key enchantKey) {
+        return itemSource(subject, enchantKey);
+    }
+
     private @Nullable ItemSource itemSource(LivingEntity subject, Key enchantKey) {
         ItemSource s = configFor(subject).sourceIndex().itemSource(enchantKey);
         return s != null ? s : registry.itemSource(enchantKey);
