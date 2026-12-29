@@ -1,5 +1,10 @@
 package io.github.term4.polyp.mechanics.blocking;
 
+import net.minestom.server.property.ServerProperties;
+import net.minestom.server.entity.attribute.Attribute;
+import net.minestom.server.coordinate.Vec;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
+import io.github.term4.polyp.mechanics.knockback.KnockbackSystem;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.ScopedSystem;
 import io.github.term4.polyp.Polyp;
@@ -149,8 +154,24 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
         if (!damage.snap().type().protectionCategories().contains(ProtectionCategory.PROJECTILE)
                 && damage.snap().source() instanceof LivingEntity attacker) {
             disable(p, item, attacker);
+            if (reduced > 0 && r.partialBlockPush() != null) pushTowards(p, attacker, r.partialBlockPush());
         }
         return new Block(reduced, item, r.fullBlockLands());
+    }
+
+    // LivingEntity.knockback(power, defender - attacker): its minus sign pulls the defender in
+    private void pushTowards(Player defender, LivingEntity attacker, double power) {
+        KnockbackSystem knockback = services.knockback();
+        power *= 1.0 - defender.getAttributeValue(Attribute.KNOCKBACK_RESISTANCE);
+        if (knockback == null || power <= 0) return;
+        double dx = defender.getPosition().x() - attacker.getPosition().x();
+        double dz = defender.getPosition().z() - attacker.getPosition().z();
+        if (dx * dx + dz * dz < 1.0E-5) return;
+        Vec dir = new Vec(dx, 0, dz).normalize().mul(power);
+        Vec v = MotionTracker.trackedMotion(defender);
+        Vec pushed = new Vec(v.x() / 2 - dir.x(), MotionTracker.onGround(defender) ? Math.min(0.4, v.y() / 2 + power) : v.y(),
+                v.z() / 2 - dir.z());
+        knockback.deliver(defender, pushed.mul(ServerProperties.SERVER_TICKS_PER_SECOND.get()));
     }
 
     // BlocksAttacks.hurtBlockingItem

@@ -16,6 +16,7 @@ public final class Blocking {
                         .behavior(BlockingBehavior.COMPONENT)
                         .fullBlockLands(false)
                         .blocksZeroDamage(true)
+                        .partialBlockPush(0.5)
                         .build())
                 .materials(Material.SHIELD)
                 .build();

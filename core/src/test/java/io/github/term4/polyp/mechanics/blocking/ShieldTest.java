@@ -6,7 +6,9 @@ import io.github.term4.polyp.mechanics.cooldown.CooldownSystem;
 import io.github.term4.polyp.presets.vanilla.Vanilla;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.component.DataComponents;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.item.component.BlocksAttacks;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.item.ItemStack;
@@ -15,6 +17,7 @@ import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
@@ -37,13 +40,17 @@ class ShieldTest extends HeadlessServerTest {
 
     /** The attacker at z 8.5 swings at a shield raised for {@code raisedTicks}, its holder facing {@code yaw}. */
     private static void swing(float yaw, int raisedTicks, Material weapon, BiConsumer<FakePlayer, FakePlayer> check) {
+        swing(yaw, raisedTicks, weapon, ItemStack.of(Material.SHIELD), check);
+    }
+
+    private static void swing(float yaw, int raisedTicks, Material weapon, ItemStack shield, BiConsumer<FakePlayer, FakePlayer> check) {
         Instance inst = flatInstance(Vanilla.profile());
         int id = IDS.incrementAndGet();
         FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "Sa" + id);
         FakePlayer defender = FakePlayer.connect(inst, new Pos(8.5, 64, 10.5, yaw, 0f), "Sd" + id);
         try {
             attacker.player.setItemInMainHand(ItemStack.of(weapon));
-            defender.player.setItemInHand(PlayerHand.OFF, ItemStack.of(Material.SHIELD));
+            defender.player.setItemInHand(PlayerHand.OFF, shield);
             defender.player.refreshItemUse(PlayerHand.OFF, 72000);
             for (int i = 0; i < raisedTicks; i++) defender.player.tick(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
             defender.sent.clear();
@@ -79,6 +86,24 @@ class ShieldTest extends HeadlessServerTest {
         swing(0f, 6, Material.IRON_SWORD, (a, d) -> {
             assertTrue(d.player.getHealth() < 20f);
             assertTrue(pushed(d));
+        });
+    }
+
+    // attacker at z 8.5, defender at 10.5: the pull is -z, the hit's own push +z after it
+    @Test
+    void partialBlockPullsThenPushes() {
+        BlocksAttacks whole = ItemStack.of(Material.SHIELD).get(DataComponents.BLOCKS_ATTACKS);
+        ItemStack half = ItemStack.of(Material.SHIELD).with(DataComponents.BLOCKS_ATTACKS, new BlocksAttacks(
+                whole.blockDelaySeconds(), whole.disableCooldownScale(),
+                List.of(new BlocksAttacks.DamageReduction(90f, null, 0f, 0.5f)),
+                whole.itemDamage(), whole.bypassedBy(), whole.blockSound(), whole.disableSound()));
+        swing(180f, 6, Material.IRON_SWORD, half, (a, d) -> {
+            assertTrue(d.player.getHealth() < 20f);
+            List<EntityVelocityPacket> sent = d.sent(EntityVelocityPacket.class).stream()
+                    .filter(v -> v.entityId() == d.player.getEntityId()).toList();
+            assertEquals(2, sent.size());
+            assertTrue(sent.getFirst().velocity().z() < 0);
+            assertTrue(sent.getLast().velocity().z() > 0);
         });
     }
 

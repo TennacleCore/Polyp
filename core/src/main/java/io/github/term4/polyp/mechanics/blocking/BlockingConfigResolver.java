@@ -89,10 +89,11 @@ public final class BlockingConfigResolver {
                 FieldValue.resolve(tc.blockingAngle, ctx),
                 FieldValue.resolve(tc.bypassedTypes, ctx, Set.of()),
                 FieldValue.resolve(tc.fullBlockLands, ctx, Boolean.TRUE),
-                FieldValue.resolve(tc.blocksZeroDamage, ctx, Boolean.FALSE));
+                FieldValue.resolve(tc.blocksZeroDamage, ctx, Boolean.FALSE),
+                FieldValue.resolve(tc.partialBlockPush, ctx));
     }
 
     public record ResolvedBlocking(boolean enabled, BlockingBehavior behavior, double reductionBase, double reductionFactor,
                                    int blockDelayTicks, @Nullable Double blockingAngle, Set<Key> bypassedTypes,
-                                   boolean fullBlockLands, boolean blocksZeroDamage) {}
+                                   boolean fullBlockLands, boolean blocksZeroDamage, @Nullable Double partialBlockPush) {}
 }
