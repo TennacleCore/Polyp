@@ -42,7 +42,8 @@ public final class AttackConfigResolver {
                 FieldValue.resolve(cfg.charge, ctx, false),
                 FieldValue.resolve(cfg.weaponUses, ctx, false),
                 FieldValue.resolve(cfg.riptide, ctx),
-                FieldValue.resolve(cfg.mace, ctx)
+                FieldValue.resolve(cfg.mace, ctx),
+                FieldValue.resolve(cfg.lunge, ctx)
         );
     }
 
@@ -58,7 +59,8 @@ public final class AttackConfigResolver {
             boolean charge,
             boolean weaponUses,
             @Nullable RiptideConfig riptide,
-            @Nullable MaceConfig mace
+            @Nullable MaceConfig mace,
+            @Nullable LungeConfig lunge
     ) {
         public static ResolvedAttackConfig defaults() {
             return new ResolvedAttackConfig(
@@ -72,6 +74,7 @@ public final class AttackConfigResolver {
                     false,
                     false,
                     false,
+                    null,
                     null,
                     null
             );

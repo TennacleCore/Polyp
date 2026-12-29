@@ -64,6 +64,8 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     public final @Nullable FieldValue<AttackContext, RiptideConfig> riptide;
     /** {@code null} = smashing weapons hit plainly. */
     public final @Nullable FieldValue<AttackContext, MaceConfig> mace;
+    /** {@code null} = no enchantment throws the attacker after a swing. */
+    public final @Nullable FieldValue<AttackContext, LungeConfig> lunge;
 
     private AttackConfig(Builder b) {
         super(b.subConfig);
@@ -80,6 +82,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         weaponUses = b.weaponUses;
         riptide = b.riptide;
         mace = b.mace;
+        lunge = b.lunge;
     }
 
     /** Merges this config over base. */

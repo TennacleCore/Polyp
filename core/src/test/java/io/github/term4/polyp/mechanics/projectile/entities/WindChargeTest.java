@@ -1,7 +1,9 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
+import io.github.term4.polyp.mechanics.explosion.Blast;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.types.WindCharge;
 import io.github.term4.polyp.presets.vanilla.Projectiles;
@@ -46,6 +48,11 @@ class WindChargeTest extends HeadlessServerTest {
         assertEquals(Particle.GUST_EMITTER_SMALL, burst.particle());
         assertFalse(near.sent(EntityImpulsePacket.class).isEmpty());
         assertEquals(20f, near.player.getHealth());
+        assertNotNull(FallDamage.impulseImpactY(near.player));
+        assertTrue(FallDamage.inImpulseGrace(near.player));
+        // ServerPlayer.onExplosionHit: any other blast ends the grace, the impact height stays
+        polyp.module(ExplosionSystem.class).explode(MechanicsWorld.of(near.player), new Pos(8.5, 64, 10.5), 1f, null, null, Blast.PLAIN);
+        assertFalse(FallDamage.inImpulseGrace(near.player));
         assertNotNull(FallDamage.impulseImpactY(near.player));
     }
 

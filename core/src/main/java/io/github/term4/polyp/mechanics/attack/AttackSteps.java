@@ -20,6 +20,8 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.item.ItemStack;
+import net.minestom.server.registry.RegistryKey;
+import net.minestom.server.entity.damage.DamageType;
 import org.jetbrains.annotations.Nullable;
 
 /** The pieces both eras' melee rulesets are built from. */
@@ -55,10 +57,17 @@ public final class AttackSteps {
     }
 
     public static DamageOutcome damage(AttackEvent event, Services services, float itemBonus, @Nullable Float base) {
+        return damage(event, services, itemBonus, base, null);
+    }
+
+    /** {@code vanillaType}: in place of the item's own, as a mace smash. */
+    public static DamageOutcome damage(AttackEvent event, Services services, float itemBonus, @Nullable Float base,
+                                       @Nullable RegistryKey<DamageType> vanillaType) {
         DamageSystem dmg = services.damage();
         if (dmg == null || event.target() == null) return DamageOutcome.FRESH_DAMAGE;
-        return dmg.apply(MeleeDamage.INSTANCE.snapshot(
-                event.attacker(), event.target(), event.critical(), event.item(), services, event.strength(), itemBonus, base));
+        DamageSnapshot snap = MeleeDamage.INSTANCE.snapshot(
+                event.attacker(), event.target(), event.critical(), event.item(), services, event.strength(), itemBonus, base);
+        return dmg.apply(vanillaType != null ? snap.withVanillaType(vanillaType) : snap);
     }
 
     /** The crit and enchantment sparkles, each on its own. */

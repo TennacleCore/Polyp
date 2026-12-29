@@ -6,6 +6,8 @@ import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.mechanics.attack.AttackSteps;
+import io.github.term4.polyp.mechanics.attack.AttackSystem;
+import io.github.term4.polyp.mechanics.attack.Lunge;
 import io.github.term4.polyp.mechanics.attribute.Attribute;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.mechanics.attribute.combat.CombatFacts;
@@ -74,6 +76,9 @@ final class Spears {
             hit |= stab(player, item, target, amount, true, weapon.dealsKnockback(), services);
         }
         AttackStrengthTracker.reset(player);
+        AttackSystem attacks = services.attack();
+        var resolved = attacks != null ? attacks.resolvedFor(player) : null;
+        if (resolved != null) Lunge.after(player, item, resolved.lunge(), services);
         if (hit && weapon.hitSound() != null) Fx.play(services, Fx.SPEAR_SOUND, FxContext.of(player).withDetail(weapon.hitSound()));
         if (weapon.sound() != null) Fx.play(services, Fx.SPEAR_SOUND, FxContext.of(player).withDetail(weapon.sound()));
         HeldItems.useSwing(player, PlayerHand.MAIN);
@@ -132,7 +137,8 @@ final class Spears {
         float healthBefore = target instanceof LivingEntity living ? living.getHealth() : 0f;
         DamageSystem dmg = services.damage();
         DamageOutcome result = !dealsDamage ? DamageOutcome.BLOCKED : dmg == null ? DamageOutcome.FRESH_DAMAGE
-                : dmg.apply(DamageSnapshot.of(target, MeleeDamage.INSTANCE).withSource(attacker).withItem(item).withAmount(amount));
+                : dmg.apply(DamageSnapshot.of(target, MeleeDamage.INSTANCE).withSource(attacker).withItem(item).withAmount(amount)
+                .withVanillaType(MeleeDamage.itemType(item)));
         if (dealsKnockback && target instanceof LivingEntity) push(attacker, target, item, result, services);
         if (!result.landed() && !dealsKnockback) return false;
         if (magic > 0) Fx.play(services, Fx.MAGIC_CRIT, FxContext.of(attacker, target));
@@ -144,14 +150,16 @@ final class Spears {
         return true;
     }
 
-    // a fixed 0.4 push along the yaw (with the hurt push on a fresh hit), then the item's Knockback level
+    // a fixed 0.4 push along the yaw, then the item's Knockback level; the hurt push only for a type outside #no_knockback
     private static void push(Player attacker, Entity target, ItemStack item, DamageOutcome result, Services services) {
         KnockbackSystem kb = services.knockback();
         KnockbackConfig scoped = services.profiles().resolve(target, MechanicsKeys.KNOCKBACK);
         if (kb == null || scoped == null) return;
         KnockbackConfig fixed = Knockback.sweep(scoped);
+        var type = MeleeDamage.itemType(item);
+        boolean hurtPush = result == DamageOutcome.FRESH_DAMAGE && !DamageSnapshot.noKnockback(type != null ? type : MeleeDamage.INSTANCE.minecraftType());
         kb.apply(new KnockbackSnapshot(target, true, attacker, null, null,
-                result == DamageOutcome.FRESH_DAMAGE ? fixed : Knockback.secondPushOnly(fixed), 1));
+                hurtPush ? fixed : Knockback.secondPushOnly(fixed), 1));
         double level = AttackSteps.knockbackLevel(attacker, item);
         if (level > 0) kb.apply(new KnockbackSnapshot(target, true, attacker, null, null, Knockback.secondPushOnly(scoped), level));
         MotionTracker.scaleHorizontalResidual(attacker, 0.6);
@@ -192,13 +200,26 @@ final class Spears {
         for (Entity entity : world.nearbyEntities(eye, range.effectiveMaxReach(attacker) + forward + margin + 2.0)) {
             if (!canHit(attacker, entity)) continue;
             Aabb box = Aabb.of(entity.getBoundingBox(), entity.getPosition(), 0);
-            if (box.rayDistance(from.x(), from.y(), from.z(), segment.x(), segment.y(), segment.z(), length) >= 0
-                    || margin > 0 && Aabb.of(entity.getBoundingBox(), entity.getPosition(), margin)
-                    .rayDistance(from.x(), from.y(), from.z(), segment.x(), segment.y(), segment.z(), length) >= 0) {
+            if (box.rayDistance(from.x(), from.y(), from.z(), segment.x(), segment.y(), segment.z(), length) >= 0) {
                 hits.add(entity);
+                continue;
             }
+            if (margin <= 0) continue;
+            double entry = Aabb.of(entity.getBoundingBox(), entity.getPosition(), margin)
+                    .rayDistance(from.x(), from.y(), from.z(), segment.x(), segment.y(), segment.z(), length);
+            if (entry >= 0 && reachesFromMargin(world, box, from.add(segment.normalize().mul(entry)))) hits.add(entity);
         }
         return hits;
+    }
+
+    // a margin hit only counts where the line from it to the body's center meets the body before a block
+    private static boolean reachesFromMargin(MechanicsWorld world, Aabb box, Vec at) {
+        Vec center = new Vec((box.minX() + box.maxX()) / 2, (box.minY() + box.maxY()) / 2, (box.minZ() + box.maxZ()) / 2);
+        Vec toward = center.sub(at);
+        PhysicsResult wall = world.sweep(POINT, new Pos(at.x(), at.y(), at.z()), toward, null, false);
+        if (wall.hasCollision()) toward = Vec.fromPoint(wall.newPosition()).sub(at);
+        double reach = toward.length();
+        return reach > 1e-9 && box.rayDistance(at.x(), at.y(), at.z(), toward.x(), toward.y(), toward.z(), reach) >= 0;
     }
 
     // PiercingWeapon.canHitEntity

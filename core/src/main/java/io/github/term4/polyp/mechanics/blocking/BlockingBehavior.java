@@ -54,7 +54,7 @@ public interface BlockingBehavior {
     BlockingBehavior COMPONENT = (ctx, cfg, amount) -> {
         BlocksAttacks block = ctx.item().get(DataComponents.BLOCKS_ATTACKS);
         if (block == null || ctx.useTicks() < Math.round(block.blockDelaySeconds() * 20.0F)) return amount;
-        var type = ctx.type().minecraftType();
+        var type = ctx.damage().snap().minecraftType();
         var types = MinecraftServer.getRegistries().damageType();
         if (block.bypassedBy() != null && block.bypassedBy().contains(types, type)) return amount;
         double angle = ctx.attackerAngleDegrees();

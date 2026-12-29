@@ -6,6 +6,7 @@ import io.github.term4.polyp.mechanics.attribute.catalog.VanillaPotions;
 import io.github.term4.polyp.mechanics.damage.DeathConfig.DeathContext;
 import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import net.kyori.adventure.key.Key;
+import net.minestom.server.registry.RegistryKey;
 import net.kyori.adventure.sound.Sound;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.component.DataComponents;
@@ -31,8 +32,9 @@ final class DeathProtections {
 
     private static final Key BYPASSES = Key.key("minecraft:bypasses_invulnerability");
 
-    static boolean save(LivingEntity living, DamageType type, DeathConfig death, DeathContext ctx) {
-        if (bypasses(type)) return false;
+    static boolean save(LivingEntity living, DamageSnapshot snap, DeathConfig death, DeathContext ctx) {
+        if (bypasses(snap.minecraftType())) return false;
+        DamageType type = snap.type();
         for (PlayerHand hand : PlayerHand.values()) {
             ItemStack held = living.getItemInHand(hand);
             DeathProtection protection = held.get(DataComponents.DEATH_PROTECTION);
@@ -54,10 +56,10 @@ final class DeathProtections {
         return false;
     }
 
-    private static boolean bypasses(DamageType type) {
+    private static boolean bypasses(RegistryKey<net.minestom.server.entity.damage.DamageType> type) {
         var registry = MinecraftServer.getRegistries().damageType();
         var tag = registry.getTag(BYPASSES);
-        return tag != null && tag.contains(type.minecraftType());
+        return tag != null && tag.contains(type);
     }
 
     private static void apply(LivingEntity living, ConsumeEffect effect, KeySet clears) {

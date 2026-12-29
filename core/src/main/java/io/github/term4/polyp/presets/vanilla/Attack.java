@@ -8,6 +8,8 @@ import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attack.AttackSteps;
+import io.github.term4.polyp.mechanics.attack.Lunge;
+import io.github.term4.polyp.mechanics.attack.LungeConfig;
 import io.github.term4.polyp.mechanics.attack.MaceSmash;
 import io.github.term4.polyp.mechanics.attack.MaceConfig;
 import io.github.term4.polyp.mechanics.attack.Riptide;
@@ -40,6 +42,7 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.registry.RegistryTag;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
 
 /** 26.x melee ({@code Player.attack}): the charge, the full-strength sprint hit, sweeps, and two-step knockback. */
 public final class Attack {
@@ -55,6 +58,7 @@ public final class Attack {
                 .weaponUses(true)
                 .riptide(riptide())
                 .mace(mace())
+                .lunge(lunge())
                 .deadHitTicks(AttackConfig.MODERN_DEAD_HIT_TICKS)
                 .build();
     }
@@ -66,6 +70,12 @@ public final class Attack {
             int density = Enchants.level(weapon, MaceSmash.DENSITY);
             return (float) (damage + (density > 0 ? 0.5 * density * fall : 0.0));
         }, 5.0F, 3.5, 0.7, true, Blast::windBurst, 3.5);
+    }
+
+    /** {@code enchantment/lunge.json}. */
+    public static LungeConfig lunge() {
+        return new LungeConfig(Key.key("minecraft:lunge"), level -> 0.458 * level, level -> 4.0 * level, 1, 7, 10,
+                List.of(SoundEvent.ITEM_SPEAR_LUNGE_1, SoundEvent.ITEM_SPEAR_LUNGE_2, SoundEvent.ITEM_SPEAR_LUNGE_3));
     }
 
     private static final SoundEvent[] RIPTIDE_SOUNDS = {
@@ -110,14 +120,16 @@ public final class Attack {
             if (sprintHit) Fx.play(services, Fx.ATTACK_KNOCKBACK, FxContext.of(event.attacker()));
             float healthBefore = target instanceof LivingEntity living ? living.getHealth() : 0f;
             MaceSmash.Smash smash = MaceSmash.smash(event.attacker(), target, event.item(), event.resolvedConfig().mace());
+            var vanillaType = smash != null ? net.minestom.server.entity.damage.DamageType.MACE_SMASH : MeleeDamage.itemType(event.item());
             DamageOutcome result = AttackSteps.damage(event, services, smash != null ? smash.bonus() : 0f,
-                    Riptide.spinDamage(event.attacker()));
+                    Riptide.spinDamage(event.attacker()), vanillaType);
             if (!result.landed()) {
                 Fx.play(services, Fx.ATTACK_NODAMAGE, FxContext.of(event.attacker()));
+                lunge(event);
                 return;
             }
             double level = AttackSteps.knockbackLevel(event.attacker(), event.item()) + (sprintHit ? 1 : 0);
-            push(event, target, result, level, null);
+            push(event, target, vanillaType != null && DamageSnapshot.noKnockback(vanillaType) ? DamageOutcome.OVERDAMAGE : result, level, null);
             if (level > 0) AttackSteps.afterHit(event, true);
             boolean sweep = sweeps(event, sprintHit);
             if (sweep) sweep(event);
@@ -131,6 +143,13 @@ public final class Attack {
             AttackSteps.wear(event, services);
             AttributeSystem.postAttack(services, target, event.attacker());
             if (target instanceof LivingEntity living) hearts(event, living, healthBefore - living.getHealth());
+            lunge(event);
+        }
+
+        private void lunge(AttackEvent event) {
+            if (event.attacker() instanceof LivingEntity attacker && event.item() != null) {
+                Lunge.after(attacker, event.item(), event.resolvedConfig().lunge(), services);
+            }
         }
 
         private void hearts(AttackEvent event, LivingEntity victim, float taken) {

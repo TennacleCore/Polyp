@@ -120,7 +120,7 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
         return resolved != null && resolved.enabled() ? resolved.riptide() : null;
     }
 
-    private AttackConfigResolver.@Nullable ResolvedAttackConfig resolvedFor(Player player) {
+    public AttackConfigResolver.@Nullable ResolvedAttackConfig resolvedFor(Player player) {
         AttackConfig scoped = profiles.resolve(player, MechanicsKeys.ATTACK);
         AttackConfig effective = scoped != null ? scoped : config;
         if (effective == null) return null;

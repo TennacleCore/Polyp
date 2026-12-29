@@ -37,6 +37,10 @@ import net.minestom.server.network.packet.server.play.ExplosionPacket;
 import net.minestom.server.network.packet.server.play.ParticlePacket;
 import net.minestom.server.particle.Particle;
 import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
+import io.github.term4.polyp.api.event.damage.DamageAppliedEvent;
+import net.minestom.server.entity.damage.DamageType;
+import net.minestom.server.registry.RegistryKey;
+import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
@@ -430,5 +434,113 @@ class ModernAttackTest extends HeadlessServerTest {
             attacker.player.remove();
             target.remove();
         }
+    }
+
+    private static RegistryKey<DamageType> typeOf(Runnable hit) {
+        AtomicReference<RegistryKey<DamageType>> type = new AtomicReference<>();
+        EventNode<Event> node = EventNode.all("ma-type");
+        node.addListener(DamageAppliedEvent.class, e -> type.set(e.snapshot().minecraftType()));
+        MinecraftServer.getGlobalEventHandler().addChild(node);
+        try {
+            hit.run();
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
+        }
+        return type.get();
+    }
+
+    @Test
+    void spearHitIsTheSpearType() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), "MaSpType");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 11.0)).join();
+        target.setHealth(20f);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.IRON_SPEAR));
+            assertEquals(DamageType.SPEAR, typeOf(() -> EventDispatcher.call(new PlayerStabEvent(attacker.player))));
+            // #no_knockback: no hurt push, only the 0.4 along the yaw
+            assertEquals(0.4, target.getVelocity().z() / ServerFlag.SERVER_TICKS_PER_SECOND, 1e-6);
+        } finally {
+            attacker.player.remove();
+            target.remove();
+        }
+    }
+
+    @Test
+    void maceSmashIsItsType() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 65, 8.5, 0f, 0f), "MaMcType");
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(8.5, 64, 10.5)).join();
+        target.getAttribute(Attribute.MAX_HEALTH).setBaseValue(100);
+        target.setHealth(100f);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.MACE));
+            assertEquals(DamageType.PLAYER_ATTACK, typeOf(() -> polyp.module(AttackSystem.class)
+                    .apply(new AttackSnapshot(attacker.player, target, null))), "no fall, no smash");
+            AttackStrengthTracker.reset(attacker.player);
+            attacker.player.addPacketToQueue(new ClientTeleportConfirmPacket(attacker.player.getLastSentTeleportId(), attacker.player.getPosition()));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 70, 8.5), (byte) 0));
+            attacker.player.addPacketToQueue(new ClientPlayerPositionPacket(new Pos(8.5, 66, 8.5), (byte) 0));
+            attacker.player.interpretPacketQueue();
+            for (int i = 0; i < 40; i++) attacker.player.tick(i);
+            assertEquals(DamageType.MACE_SMASH, typeOf(() -> polyp.module(AttackSystem.class)
+                    .apply(new AttackSnapshot(attacker.player, target, null))));
+        } finally {
+            attacker.player.remove();
+            target.remove();
+        }
+    }
+
+    private static Vec lungeOf(int food, String name) {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.5, 64, 8.5, 0f, 0f), name);
+        try {
+            attacker.player.setFood(food);
+            attacker.player.setItemInMainHand(ItemStack.of(Material.IRON_SPEAR).with(DataComponents.ENCHANTMENTS,
+                    new EnchantmentList(Enchantment.LUNGE, 2)));
+            attacker.sent.clear();
+            EventDispatcher.call(new PlayerStabEvent(attacker.player));
+            return attacker.sent(EntityVelocityPacket.class).stream()
+                    .filter(p -> p.entityId() == attacker.player.getEntityId())
+                    .map(EntityVelocityPacket::velocity).reduce((a, b) -> b).orElse(null);
+        } finally {
+            attacker.player.remove();
+        }
+    }
+
+    @Test
+    void lungeThrowsTheJabber() {
+        Vec thrown = lungeOf(20, "MaLunge");
+        assertTrue(thrown != null, "a velocity to the jabber");
+        // 0.458 a level along the look, flat
+        assertEquals(0.916, thrown.z(), 0.01);
+        assertEquals(0.0, thrown.x(), 0.01);
+        assertEquals(null, lungeOf(6, "MaLungeHungry"), "below 7 food a survival player stays put");
+    }
+
+    // the ray runs at x 8.95, the body starts at 9.01: inside the spear's 0.125 margin only
+    private static boolean marginJabLands(boolean wall, String name) {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer attacker = FakePlayer.connect(inst, new Pos(8.95, 64, 8.5, 0f, 0f), name);
+        LivingEntity target = new LivingEntity(EntityType.ZOMBIE);
+        target.setInstance(inst, new Pos(9.31, 64, 11.0)).join();
+        target.setHealth(20f);
+        if (wall) inst.setBlock(9, 65, 10, Block.STONE);
+        try {
+            attacker.player.setItemInMainHand(ItemStack.of(Material.IRON_SPEAR));
+            EventDispatcher.call(new PlayerStabEvent(attacker.player));
+            return target.getHealth() < 20f;
+        } finally {
+            attacker.player.remove();
+            target.remove();
+        }
+    }
+
+    @Test
+    void spearMarginStopsAtABlock() {
+        assertTrue(marginJabLands(false, "MaMargin"));
+        assertFalse(marginJabLands(true, "MaMarginW"), "a block between the margin and the body");
     }
 }

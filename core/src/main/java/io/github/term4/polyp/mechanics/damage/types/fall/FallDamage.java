@@ -125,6 +125,24 @@ public final class FallDamage extends DamageType {
         living.setTag(IMPULSE, new Impulse(impactY, prev != null ? Math.max(prev.graceUntil(), until) : until));
     }
 
+    /** {@code isInPostImpulseGraceTime}. */
+    public static boolean inImpulseGrace(LivingEntity living) {
+        Impulse impulse = living.getTag(IMPULSE);
+        return impulse != null && living.getAliveTicks() < impulse.graceUntil();
+    }
+
+    /** {@code applyPostImpulseGraceTime}: holds an impulse already under way, starts none. */
+    public static void extendImpulseGrace(LivingEntity living, int ticks) {
+        Impulse prev = living.getTag(IMPULSE);
+        if (prev != null) living.setTag(IMPULSE, new Impulse(prev.y(), Math.max(prev.graceUntil(), living.getAliveTicks() + ticks)));
+    }
+
+    /** {@code setIgnoreFallDamageFromCurrentImpulse(false)}: any other blast ends the grace, the impact height stays. */
+    public static void endImpulseGrace(LivingEntity living) {
+        Impulse prev = living.getTag(IMPULSE);
+        if (prev != null) living.setTag(IMPULSE, new Impulse(prev.y(), living.getAliveTicks()));
+    }
+
     /** {@code ServerPlayer.onExplosionHit} by a wind charge. */
     public static void softenFall(LivingEntity living) {
         ignoreFallAbove(living, living.getPosition().y());

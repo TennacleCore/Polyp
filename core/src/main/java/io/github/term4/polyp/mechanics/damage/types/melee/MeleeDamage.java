@@ -11,9 +11,11 @@ import io.github.term4.polyp.mechanics.damage.DamageConfigResolver.DamageContext
 import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import io.github.term4.polyp.mechanics.damage.types.VanillaTypes;
 import net.kyori.adventure.key.Key;
+import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.item.ItemStack;
+import net.minestom.server.registry.RegistryKey;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -28,6 +30,11 @@ public final class MeleeDamage extends DamageType {
 
     private MeleeDamage() {
         super(KEY, "Melee", VanillaTypes.PLAYER_ATTACK, DEFAULT);
+    }
+
+    /** {@code ItemStack.getDamageSource}: the item's own {@code damage_type} (a spear's), else null. */
+    public static @Nullable RegistryKey<net.minestom.server.entity.damage.DamageType> itemType(@Nullable ItemStack item) {
+        return item != null ? item.get(DataComponents.DAMAGE_TYPE) : null;
     }
 
     /**
@@ -56,7 +63,7 @@ public final class MeleeDamage extends DamageType {
     /** {@code base}: in place of the attack damage attribute, as a riptide spin's 8. */
     public DamageSnapshot snapshot(Entity attacker, Entity target, boolean critical, @Nullable ItemStack item,
                                    Services services, float strength, float itemBonus, @Nullable Float base) {
-        DamageSnapshot prelim = DamageSnapshot.of(target, this).withSource(attacker).withItem(item);
+        DamageSnapshot prelim = DamageSnapshot.of(target, this).withSource(attacker).withItem(item).withVanillaType(itemType(item));
         // victim-scoped chain so per-profile melee tables resolve
         DamageSystem dmg = services != null ? services.damage() : null;
         DamageContext ctx = dmg != null ? dmg.contextFor(prelim) : DamageContext.of(prelim, services);

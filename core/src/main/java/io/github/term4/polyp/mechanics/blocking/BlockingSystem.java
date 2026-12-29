@@ -142,7 +142,7 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
         float reduced = r.behavior().apply(ctx, r, amount);
         if (reduced >= amount) return none;
         BlockingDamageEvent ev = new BlockingDamageEvent(p, damage.snap().source(), amount, reduced,
-                damage.snap().type().minecraftType());
+                damage.snap().minecraftType());
         EventDispatcher.call(ev);
         if (ev.isCancelled()) return none;
         wear(p, hand, item, amount - reduced);

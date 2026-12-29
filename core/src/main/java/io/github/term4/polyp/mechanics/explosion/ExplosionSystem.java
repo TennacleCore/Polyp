@@ -172,10 +172,10 @@ public final class ExplosionSystem implements MechanicsModule {
         ExplosionEvent event = computeAndFire(world, center, power, source, resolved, blast);
         if (event == null) return;
         applyEffects(world, center, power, source, directHit, event.targets(), resolved, blast);
-        if (blast.softensFall()) {
-            for (ExplosionEvent.Target target : event.targets()) {
-                if (target.entity() instanceof Player player && target.knockback() != null) FallDamage.softenFall(player);
-            }
+        for (ExplosionEvent.Target target : event.targets()) {
+            if (!(target.entity() instanceof Player player)) continue;
+            if (!blast.softensFall()) FallDamage.endImpulseGrace(player);
+            else if (target.knockback() != null) FallDamage.softenFall(player);
         }
         // 1.8 gates hugeexplosion on strength >= 2 (Explosion.doExplosionB), but the field is gone from the 1.21.2+
         // packet and ViaBackwards hardcodes 0 downgrading it, so the client can only ever self-pick the small one

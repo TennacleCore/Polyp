@@ -51,7 +51,7 @@ public final class Damage {
     public static DamageConfig config() {
         return DamageConfig.builder()
                 .enabledTypes(KeySet.ALL)
-                .playerHurtSound(ctx -> PLAYER_HURT_SOUNDS.getOrDefault(ctx.snap().type().minecraftType(), SoundEvent.ENTITY_PLAYER_HURT))
+                .playerHurtSound(ctx -> PLAYER_HURT_SOUNDS.getOrDefault(ctx.snap().minecraftType(), SoundEvent.ENTITY_PLAYER_HURT))
                 .typeConfigs(
                         DamageTypeConfig.builder(HotFloorDamage.KEY).baseAmount(1.0).exhaustion(0.1f).build(),
                         fallDamage(),
