@@ -1,5 +1,6 @@
 package io.github.term4.polyp.vri;
 
+import io.github.term4.polyp.api.event.block.RespawnAnchorSpawnEvent;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
@@ -10,13 +11,17 @@ import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerBlockInteractEvent;
 import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.sound.SoundEvent;
 
-/** {@code RespawnAnchorBlock}: glowstone charges it to 4; using a charged one where anchors don't work blows it up. */
+/**
+ * {@code RespawnAnchorBlock}: glowstone charges it to 4; using a charged one where anchors don't work blows it up, and
+ * where they work asks the app to set the spawn ({@link RespawnAnchorSpawnEvent}).
+ */
 final class RespawnAnchors {
 
     private RespawnAnchors() {}
@@ -48,7 +53,14 @@ final class RespawnAnchors {
         }
         // the off hand's glowstone gets its turn
         if (e.getHand() == PlayerHand.MAIN && charge < max && rules.charger().test(p.getItemInHand(PlayerHand.OFF))) return;
-        if (charge == 0 || rules.works().test(world)) return;
+        if (charge == 0) return;
+        if (rules.works().test(world)) {
+            RespawnAnchorSpawnEvent spawn = new RespawnAnchorSpawnEvent(p, world, pos, charge);
+            EventDispatcher.call(spawn);
+            if (!spawn.isCancelled()) FxContext.at(world, center, p).sound(SoundEvent.BLOCK_RESPAWN_ANCHOR_SET_SPAWN, Sound.Source.BLOCK, 1f, 1f);
+            e.setBlockingItemUse(true);
+            return;
+        }
         ExplosionSystem explosion = system.polyp().module(ExplosionSystem.class);
         if (explosion == null) return;
         world.setBlock(pos, Block.AIR);

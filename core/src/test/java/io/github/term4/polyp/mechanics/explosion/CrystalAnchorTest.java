@@ -24,6 +24,9 @@ import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import io.github.term4.polyp.api.event.block.RespawnAnchorSpawnEvent;
+import net.minestom.server.network.packet.server.play.SoundEffectPacket;
+import net.minestom.server.sound.SoundEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -147,5 +150,41 @@ class CrystalAnchorTest extends HeadlessServerTest {
         assertEquals(1, p.player.getItemInMainHand().amount());
         p.player.setItemInMainHand(ItemStack.AIR);
         assertTrue(watch(() -> use(p, inst, at)).isEmpty());
+    }
+
+    @Test
+    void anchorLeavesTheSpawnToTheApp() {
+        var rules = new RespawnAnchorRules(RespawnAnchorRules.VANILLA.charger(), 4, world -> true, 5.0F, Blast.BURNING);
+        Instance inst = flatInstance(Vanilla.profile().toBuilder()
+                .set(MechanicsKeys.VRI, VriConfig.all().toBuilder().respawnAnchorRules(rules).build()).build());
+        FakePlayer p = FakePlayer.connect(inst, new Pos(4.5, 64, 4.5), "AnSpawn");
+        BlockVec at = new BlockVec(8, 64, 8);
+        inst.setBlock(at, Block.RESPAWN_ANCHOR.withProperty("charges", "2"));
+        List<RespawnAnchorSpawnEvent> asked = new ArrayList<>();
+        var node = EventNode.all("test:anchor-spawn");
+        node.addListener(RespawnAnchorSpawnEvent.class, e -> {
+            asked.add(e);
+            if (asked.size() == 2) e.setCancelled(true);
+        });
+        MinecraftServer.getGlobalEventHandler().addChild(node);
+        try {
+            p.sent.clear();
+            use(p, inst, at);
+            assertEquals(1, asked.size());
+            assertEquals(2, asked.getFirst().charges());
+            assertEquals(at, asked.getFirst().anchor());
+            assertTrue(setSpawnSounds(p) == 1);
+            p.sent.clear();
+            use(p, inst, at);
+            assertEquals(0, setSpawnSounds(p), "a refused spawn stays silent");
+            assertEquals("2", inst.getBlock(at).getProperty("charges"));
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeChild(node);
+        }
+    }
+
+    private static long setSpawnSounds(FakePlayer p) {
+        return p.sent(SoundEffectPacket.class).stream()
+                .filter(s -> s.soundEvent() == SoundEvent.BLOCK_RESPAWN_ANCHOR_SET_SPAWN).count();
     }
 }
