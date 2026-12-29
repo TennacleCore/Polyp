@@ -1,5 +1,8 @@
 package io.github.term4.polyp.mechanics.explosion;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import io.github.term4.polyp.tracking.ClientVersion;
+import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.entity.PrimedTnt;
@@ -77,5 +80,25 @@ class TntPlaceIgniteTest extends HeadlessServerTest {
         FakePlayer placer = FakePlayer.connect(instance, new Pos(70.5, 65, 20.5), "TntBuilder");
         var event = place(placer, new BlockVec(72, 65, 20));
         assertFalse(event.isCancelled(), "no opt-in: TNT is just a block");
+    }
+
+    @Test
+    void aPrimeSwings() {
+        FakePlayer placer = FakePlayer.connect(instance, new Pos(90.5, 65, 20.5), "TntSwing");
+        FakePlayer viewer = FakePlayer.connect(instance, new Pos(88.5, 65, 20.5), "TntSwingV");
+        polyp.profiles().setPlayer(placer.player, MechanicsProfile.builder().set(MechanicsKeys.TNT, Tnt.config()).build());
+        try {
+            long deadline = System.currentTimeMillis() + 2000;
+            while (!placer.player.getViewers().contains(viewer.player) && System.currentTimeMillis() < deadline) Thread.onSpinWait();
+            polyp.clientInfo().setProtocol(placer.player, ClientVersion.OWN_USE_SWING_PROTOCOL_MAX + 1);
+            placer.player.setItemInMainHand(ItemStack.of(Material.TNT, 2));
+            viewer.sent.clear();
+            assertTrue(place(placer, new BlockVec(92, 65, 20)).isCancelled());
+            assertEquals(1, viewer.sent(SwingAnimationPacket.class).size());
+        } finally {
+            polyp.profiles().setPlayer(placer.player, null);
+            placer.player.remove();
+            viewer.player.remove();
+        }
     }
 }

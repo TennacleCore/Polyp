@@ -74,15 +74,15 @@ public abstract class ThrowableItemType extends ProjectileType {
         EventNode<@NotNull PlayerEvent> n = EventNode.type("polyp:" + key().value(), EventFilter.PLAYER);
         // use_item ONLY for a plain throwable: aimed at a block in reach, the client sends use_item_on_block FOLLOWED
         // by use_item (its useOn passes client-side), and vanilla throws from the latter alone - handling both threw twice
-        n.addListener(PlayerUseItemEvent.class, e -> throwItem(system, polyp, e.getPlayer(), e.getHand(), e.getItemStack()));
+        n.addListener(PlayerUseItemEvent.class, e -> throwItem(system, polyp, e.getPlayer(), e.getHand(), e.getItemStack(), false));
         // a block action (fire charge) consumes the click client-side: use_item_on_block is then the only signal
         if (blockAction) n.addListener(PlayerUseItemOnBlockEvent.class,
-                e -> throwItem(system, polyp, e.getPlayer(), e.getHand(), e.getItemStack()));
+                e -> throwItem(system, polyp, e.getPlayer(), e.getHand(), e.getItemStack(), true));
         system.node().addChild(n);
         return () -> system.node().removeChild(n);
     }
 
-    private void throwItem(ProjectileSystem system, Polyp polyp, Player p, PlayerHand hand, ItemStack item) {
+    private void throwItem(ProjectileSystem system, Polyp polyp, Player p, PlayerHand hand, ItemStack item, boolean onBlock) {
         if (item.material() != material) return;
         Instance instance = p.getInstance();
         long age = instance != null ? MechanicsWorld.of(p).worldAge() : 0;
@@ -108,7 +108,8 @@ public abstract class ThrowableItemType extends ProjectileType {
         if (cooldowns != null) cooldowns.arm(p, material);
         Key sound = throwSound();
         if (sound != null && polyp != null) Fx.play(polyp.services(), sound, FxContext.of(p));
-        if (swings() && !(p instanceof PolypPlayer op && op.compat().suppressThrowSwing())) HeldItems.useSwing(p, hand);
+        // the block action swings in 1.8 too
+        if (onBlock || swings() && !(p instanceof PolypPlayer op && op.compat().suppressThrowSwing())) HeldItems.useSwing(p, hand);
         HeldItems.consumeOne(p, hand);
         system.firstStep(proj);
     }

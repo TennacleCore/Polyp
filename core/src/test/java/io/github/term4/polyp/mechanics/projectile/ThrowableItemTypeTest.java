@@ -151,9 +151,16 @@ class ThrowableItemTypeTest extends HeadlessServerTest {
         assertEquals(0, throwSwings(predicting, Compat18.config(), Material.SNOWBALL, "SwingLegacy"), "1.8: no throw swing");
         assertEquals(0, throwSwings(ClientVersion.OWN_USE_SWING_PROTOCOL_MAX, null, Material.SNOWBALL, "SwingOwn"), "26.2 sends its own");
         assertEquals(0, throwSwings(predicting, null, Material.FIRE_CHARGE, "SwingCharge"), "no fire charge use in the air");
+        assertEquals(1, throwSwings(predicting, null, Material.FIRE_CHARGE, "SwingBlock", true), "on a block it has one");
+        assertEquals(1, throwSwings(predicting, Compat18.config(), Material.FIRE_CHARGE, "SwingBlockL", true), "in 1.8 too");
+        assertEquals(0, throwSwings(47, Compat18.config(), Material.FIRE_CHARGE, "SwingBlockO", true), "a 1.8 client sends its own");
     }
 
     private static long throwSwings(int protocol, CompatConfig compat, Material material, String name) {
+        return throwSwings(protocol, compat, material, name, false);
+    }
+
+    private static long throwSwings(int protocol, CompatConfig compat, Material material, String name, boolean onBlock) {
         long[] swings = new long[1];
         withThrowables(name, (thrower, launches) -> {
             FakePlayer viewer = FakePlayer.connect(instance, new Pos(10.5, 65, 8.5), name + "V");
@@ -166,7 +173,9 @@ class ThrowableItemTypeTest extends HeadlessServerTest {
                 ItemStack stack = ItemStack.of(material, 16);
                 p.setItemInMainHand(stack);
                 viewer.sent.clear();
-                EventDispatcher.call(new PlayerUseItemEvent(p, PlayerHand.MAIN, stack, 0));
+                if (onBlock) EventDispatcher.call(new PlayerUseItemOnBlockEvent(p, PlayerHand.MAIN, stack,
+                        new Vec(8, 64, 9), new Vec(0.5, 1, 0.5), BlockFace.TOP));
+                else EventDispatcher.call(new PlayerUseItemEvent(p, PlayerHand.MAIN, stack, 0));
                 assertEquals(1, launches.get(), "thrown");
                 swings[0] = viewer.sent(SwingAnimationPacket.class).stream().filter(s -> s.entityId() == p.getEntityId()).count();
             } finally {

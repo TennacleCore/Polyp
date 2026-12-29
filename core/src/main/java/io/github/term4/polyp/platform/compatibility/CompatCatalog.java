@@ -37,6 +37,7 @@ public final class CompatCatalog {
         add("attackHitboxMargin", ClientRange.MODERN, "the melee box margin; the server pads by it from 1.9, the attack_range stamp needs 1.21.11");
         add("fistRayHits", ClientRange.MODERN, "the empty-hand half of the stamped attack box");
         add("suppressThrowSwing", ClientRange.MODERN, "the throw's arm swing; the reskin needs 1.21.2");
+        add("suppressUseSwing", ClientRange.from(ClientVersion.OWN_USE_SWING_PROTOCOL_MAX + 1), "an older client sends its own swing for a use");
         add("swordBlockingPose", ClientRange.MODERN, "1.8 blocks natively; the blocks_attacks stamp needs 1.21.5");
         add("disableElytraFlight", ClientRange.MODERN, "the glider strip; a 1.8 client cannot glide");
         add("legacyAttack", ClientRange.MODERN, "a modern client attacks before it swings, and ignores a Knockback sword's slowdown");

@@ -1,5 +1,7 @@
 package io.github.term4.polyp.mechanics.fluids;
 
+import io.github.term4.polyp.util.HeldItems;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
@@ -92,6 +94,7 @@ final class Buckets {
         system.set(world, at, landing);
         system.placed(world, at);
         Fx.play(system.services(), Fx.BUCKET_EMPTY, FxContext.at(world, at.add(0.5, 0.5, 0.5), player));
+        swing(player, hand);
         if (player.getGameMode() != GameMode.CREATIVE) hold(player, hand, kept ? ItemStack.of(Material.BUCKET) : ItemStack.AIR);
     }
 
@@ -106,6 +109,7 @@ final class Buckets {
         if (event.isCancelled()) return;
         system.set(world, hit.cell(), emptied);
         Fx.play(system.services(), Fx.BUCKET_FILL, FxContext.at(world, hit.cell().add(0.5, 0.5, 0.5), player));
+        swing(player, hand);
         if (player.getGameMode() == GameMode.CREATIVE) return;
         ItemStack held = hand == PlayerHand.MAIN ? player.getItemInMainHand() : player.getItemInOffHand();
         if (held.amount() <= 1) {
@@ -115,6 +119,11 @@ final class Buckets {
         hold(player, hand, held.withAmount(held.amount() - 1));
         ItemStack left = player.getInventory().addItemStack(ItemStack.of(filled), TransactionOption.ALL);
         if (!left.isAir()) player.dropItem(left);
+    }
+
+    // 1.8 pours and scoops without one
+    private static void swing(Player player, PlayerHand hand) {
+        if (!(player instanceof PolypPlayer p && p.compat().suppressThrowSwing())) HeldItems.useSwing(player, hand);
     }
 
     private static void hold(Player player, PlayerHand hand, ItemStack stack) {

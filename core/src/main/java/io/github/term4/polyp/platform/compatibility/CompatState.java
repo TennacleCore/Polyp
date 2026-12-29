@@ -162,6 +162,7 @@ public final class CompatState {
     /** Whether this subject's modern attack cooldown (and its crosshair indicator) is off. */
     public boolean removeAttackCooldown() { return on(policy.removeAttackCooldown(ctx)); }
     public boolean suppressThrowSwing() { return on(policy.suppressThrowSwing(ctx)); }
+    public boolean suppressUseSwing() { return on(policy.suppressUseSwing(ctx)); }
 
     private static boolean on(@Nullable Boolean v) { return Boolean.TRUE.equals(v); }
     private static <T> T or(@Nullable T v, T d) { return v != null ? v : d; }

@@ -96,6 +96,7 @@ public final class ExplosionSystem implements MechanicsModule {
                     TntPrimeEvent.Cause.PLACEMENT);
             if (primed == null) return; // a refused prime leaves the block placed, as vanilla
             e.setCancelled(true);
+            HeldItems.useSwing(p, e.getHand());
             HeldItems.consumeOne(p, e.getHand());
         });
     }

@@ -1,5 +1,7 @@
 package io.github.term4.polyp.platform.player;
 
+import io.github.term4.polyp.util.HeldItems;
+import io.github.term4.polyp.platform.compatibility.CompatConfig;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.tracking.ClientVersion;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -113,5 +115,29 @@ class SwingRelayGateTest extends HeadlessServerTest {
         return viewer.sent(SwingAnimationPacket.class).stream()
                 .filter(p -> p.entityId() == of.getEntityId() && p.hand() == PlayerHand.MAIN)
                 .count();
+    }
+
+    @Test
+    void useSwingsCanBeOff() {
+        instance.loadChunk(0, 58).join();
+        FakePlayer swinger = FakePlayer.connect(instance, new Pos(0.5, 64, 928.5), "SwingOff");
+        FakePlayer viewer = FakePlayer.connect(instance, new Pos(2.5, 64, 928.5), "SwingOffV");
+        try {
+            PolypPlayer op = (PolypPlayer) swinger.player;
+            long deadline = System.currentTimeMillis() + 2000;
+            while (!op.getViewers().contains(viewer.player) && System.currentTimeMillis() < deadline) Thread.onSpinWait();
+            polyp.clientInfo().setProtocol(op, ClientVersion.OWN_USE_SWING_PROTOCOL_MAX + 1);
+            op.compat().apply(CompatConfig.builder().suppressUseSwing(true).build(), op);
+            viewer.sent.clear();
+            HeldItems.useSwing(op, PlayerHand.MAIN);
+            HeldItems.useSwing(op, PlayerHand.OFF);
+            assertEquals(0, viewer.sent(SwingAnimationPacket.class).size(), "no use swing, either hand");
+            op.addPacketToQueue(new ClientPunchPacket());
+            op.interpretPacketQueue();
+            assertEquals(1, swings(viewer, op), "a punch still swings");
+        } finally {
+            swinger.player.remove();
+            viewer.player.remove();
+        }
     }
 }

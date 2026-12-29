@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.player;
 
+import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
 import io.github.term4.polyp.tracking.SprintTracker;
 import net.minestom.server.network.packet.server.play.RespawnPacket;
 import net.minestom.server.network.packet.server.play.JoinGamePacket;
@@ -131,6 +132,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     // so a relay at most every four ticks, plus a second click inside the same tick
     private boolean swinging;
     private boolean punching;
+    private boolean stabbing;
     private int swingTick;
     private final CompatState compat = new CompatState();
     private final UseItemAimSync aimSync = new UseItemAimSync();
@@ -149,7 +151,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         super(connection, gameProfile);
         // a client punch relays straight from the event, never through swingHand
         if (eventNode() != null) eventNode().addListener(PlayerHandAnimationEvent.class, e -> {
-            if (doubledUseSwing(e.getHand()) || !swingAccepted()) e.setCancelled(true);
+            if (doubledUseSwing(e.getHand()) || unwantedUseSwing() || !swingAccepted()) e.setCancelled(true);
         });
         // vanilla scans item pickups every tick; Minestom's default 5-tick cooldown adds up to 250ms of pickup lag
         this.itemPickupCooldown = new Cooldown(Duration.ZERO);
@@ -233,12 +235,14 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         var manager = MinecraftServer.getPacketListenerManager();
         for (ClientPacket packet : batch) {
             punching = packet instanceof ClientPunchPacket;
+            stabbing = packet instanceof ClientPlayerActionPacket action && action.status() == ClientPlayerActionPacket.Status.STAB;
             try {
                 manager.processClientPacket(packet, getPlayerConnection());
             } catch (Throwable e) {
                 MinecraftServer.getExceptionManager().handleException(e);
             } finally {
                 punching = false;
+                stabbing = false;
             }
         }
     }
@@ -260,6 +264,10 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         Polyp polyp = Polyp.getInstance();
         return polyp != null && polyp.isInitialized()
                 && polyp.clientInfo().protocolOrAssumed(this) <= ClientVersion.OWN_USE_SWING_PROTOCOL_MAX;
+    }
+
+    private boolean unwantedUseSwing() {
+        return !punching && !stabbing && compat.suppressUseSwing();
     }
 
     private boolean swingAccepted() {

@@ -1,5 +1,11 @@
 package io.github.term4.polyp.mechanics.fluids;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import io.github.term4.polyp.platform.compatibility.CompatConfig;
+import io.github.term4.polyp.platform.compatibility.Compat18;
+import io.github.term4.polyp.platform.player.PolypPlayer;
+import io.github.term4.polyp.tracking.ClientVersion;
+import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.entity.DroppedItemEntity;
@@ -297,6 +303,36 @@ class FluidsTest extends HeadlessServerTest {
             assertEquals(Material.WATER_BUCKET, fp.player.getItemInMainHand().material());
         } finally {
             fp.player.remove();
+        }
+    }
+
+    @Test
+    void aBucketSwingsButNotIn18() {
+        assertEquals(2, bucketSwings(null, "BucketNew"), "a pour and a scoop");
+        assertEquals(0, bucketSwings(Compat18.config(), "BucketOld"));
+    }
+
+    private static int bucketSwings(CompatConfig compat, String name) {
+        InstanceContainer inst = instanceOf(worldOf(Fluids.config()));
+        FakePlayer fp = FakePlayer.connect(inst, new Pos(0.5, Y, 0.5, 0, 90), name);
+        FakePlayer viewer = FakePlayer.connect(inst, new Pos(5.5, Y, 5.5), name + "V");
+        try {
+            PolypPlayer p = (PolypPlayer) fp.player;
+            long deadline = System.currentTimeMillis() + 2000;
+            while (!p.getViewers().contains(viewer.player) && System.currentTimeMillis() < deadline) Thread.onSpinWait();
+            polyp.clientInfo().setProtocol(p, ClientVersion.OWN_USE_SWING_PROTOCOL_MAX + 1);
+            p.compat().apply(compat, p);
+            viewer.sent.clear();
+            for (Material bucket : new Material[]{Material.WATER_BUCKET, Material.BUCKET}) {
+                p.setItemInMainHand(ItemStack.of(bucket));
+                EventDispatcher.call(new PlayerUseItemEvent(p, PlayerHand.MAIN, p.getItemInMainHand(), 0));
+                assertNotEquals(bucket, p.getItemInMainHand().material(), "used");
+                for (int i = 0; i < 6; i++) p.tick(System.nanoTime()); // the arm comes down
+            }
+            return viewer.sent(SwingAnimationPacket.class).size();
+        } finally {
+            fp.player.remove();
+            viewer.player.remove();
         }
     }
 }

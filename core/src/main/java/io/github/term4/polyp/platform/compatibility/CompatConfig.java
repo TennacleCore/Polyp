@@ -127,6 +127,8 @@ public final class CompatConfig {
     /** A legacy_animations mod keys its animations off the real item, so it gets no reskin. */
     public static final Effect THROW_SWING_OFF = Effect.knob("throw_swing_off", CompatConfig::suppressThrowSwing,
             Lever.NATIVE, Lever.mod(Capability.THROW_SWING_OFF), Lever.mod(Capability.LEGACY_ANIMATIONS), THROW_RESKIN);
+    /** Viewers see no arm swing for a 26.3+ client's uses and placements, which it leaves to the server; its own screen still shows one. */
+    public final @Nullable FieldValue<CompatContext, Boolean> suppressUseSwing;
     /** Server-side ray fill for a modern client's bare-fist swings: {@link #attackHitboxMargin} only rides items, so an empty hand still picks with margin 0. */
     public final @Nullable FieldValue<CompatContext, Boolean> fistRayHits;
     public static final Lever FIST_RAY_FILL = Lever.server("fist_ray_fill");
@@ -370,6 +372,7 @@ public final class CompatConfig {
         legacySelfPlace = b.legacySelfPlace;
         removeAttackCooldown = b.removeAttackCooldown;
         suppressThrowSwing = b.suppressThrowSwing;
+        suppressUseSwing = b.suppressUseSwing;
         fistRayHits = b.fistRayHits;
         swordBlockingPose = b.swordBlockingPose;
         removeUseCooldowns = b.removeUseCooldowns;
@@ -431,6 +434,7 @@ public final class CompatConfig {
     public @Nullable Boolean legacySelfPlace(CompatContext ctx) { return FieldValue.resolve(legacySelfPlace, ctx); }
     public @Nullable Boolean removeAttackCooldown(CompatContext ctx) { return FieldValue.resolve(removeAttackCooldown, ctx); }
     public @Nullable Boolean suppressThrowSwing(CompatContext ctx) { return FieldValue.resolve(suppressThrowSwing, ctx); }
+    public @Nullable Boolean suppressUseSwing(CompatContext ctx) { return FieldValue.resolve(suppressUseSwing, ctx); }
     public @Nullable Boolean fistRayHits(CompatContext ctx) { return FieldValue.resolve(fistRayHits, ctx); }
     public @Nullable Boolean swordBlockingPose(CompatContext ctx) { return FieldValue.resolve(swordBlockingPose, ctx); }
     public @Nullable Boolean removeUseCooldowns(CompatContext ctx) { return FieldValue.resolve(removeUseCooldowns, ctx); }

@@ -117,6 +117,7 @@ public final class Compat18 {
                 .nativeShortVelocity(false)
                 .removeAttackCooldown(false)
                 .suppressThrowSwing(false)
+                .suppressUseSwing(false)
                 .fistRayHits(false)
                 .swordBlockingPose(false)
                 .removeUseCooldowns(false)
