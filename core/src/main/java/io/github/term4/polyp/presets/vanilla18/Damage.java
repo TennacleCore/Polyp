@@ -1,5 +1,7 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import io.github.term4.polyp.config.KeySet;
+import io.github.term4.polyp.mechanics.damage.types.floor.HotFloorDamage;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
 import io.github.term4.polyp.mechanics.damage.types.breathing.BreathingConfig;
@@ -28,6 +30,7 @@ public final class Damage {
                 .enableOverdamage(true)
                 .syncHurtVelocity(true)
                 .hurtKnockback(Knockback.hurt())
+                .enabledTypes(KeySet.except(HotFloorDamage.KEY)) // no magma before 1.10
                 .typeConfigs(
                         fallDamage(),
                         inFireDamage(),

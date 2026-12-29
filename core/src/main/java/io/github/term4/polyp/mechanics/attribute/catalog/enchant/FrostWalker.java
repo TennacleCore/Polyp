@@ -1,5 +1,8 @@
 package io.github.term4.polyp.mechanics.attribute.catalog.enchant;
 
+import io.github.term4.polyp.mechanics.attribute.combat.DamageImmunity;
+import io.github.term4.polyp.mechanics.damage.types.floor.HotFloorDamage;
+import java.util.Set;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.attribute.source.ArmorSource;
 import io.github.term4.polyp.mechanics.attribute.source.Behavior;
@@ -27,23 +30,29 @@ public final class FrostWalker {
     public static final Key KEY = Key.key("minecraft:frost_walker");
     private static final Tag<BlockVec> LAST_BLOCK = Tag.Transient("polyp:frost_walker.block");
 
-    public static final Source INSTANCE = of(level -> Math.min(16, 3 + (level - 1)), FrostedIce.Rules.VANILLA);
+    public static final Source INSTANCE = of(level -> Math.min(16, 3 + (level - 1)), FrostedIce.Rules.VANILLA,
+            Set.of(HotFloorDamage.KEY));
 
     private FrostWalker() {}
 
-    public static Source of(IntToDoubleFunction radius, FrostedIce.Rules ice) {
-        return new FrostWalkerSource(radius, ice);
+    /** {@code immuneTo}: damage type keys the wearer takes none of. */
+    public static Source of(IntToDoubleFunction radius, FrostedIce.Rules ice, Set<Key> immuneTo) {
+        return new FrostWalkerSource(radius, ice, Set.copyOf(immuneTo));
     }
 
-    private static final class FrostWalkerSource extends ArmorSource implements Behavior {
+    private static final class FrostWalkerSource extends ArmorSource implements Behavior, DamageImmunity {
         private final IntToDoubleFunction radius;
         private final FrostedIce.Rules ice;
+        private final Set<Key> immuneTo;
 
-        private FrostWalkerSource(IntToDoubleFunction radius, FrostedIce.Rules ice) {
+        private FrostWalkerSource(IntToDoubleFunction radius, FrostedIce.Rules ice, Set<Key> immuneTo) {
             super(KEY);
             this.radius = radius;
             this.ice = ice;
+            this.immuneTo = immuneTo;
         }
+
+        @Override public boolean immuneTo(Key damageType) { return immuneTo.contains(damageType); }
 
         @Override public List<Mod> modifiers(int level) { return List.of(); }
         @Override public Behavior behavior() { return this; }

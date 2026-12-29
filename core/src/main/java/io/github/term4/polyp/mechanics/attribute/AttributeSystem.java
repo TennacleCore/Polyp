@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.attribute;
 
+import io.github.term4.polyp.mechanics.attribute.combat.DamageImmunity;
 import io.github.term4.polyp.mechanics.attribute.source.Source;
 import io.github.term4.polyp.mechanics.attribute.source.EntitySource;
 import io.github.term4.polyp.mechanics.attribute.source.ItemSource;
@@ -351,6 +352,20 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
                 }
             }
         }
+    }
+
+    /** Whether a worn enchant refuses {@code damageType}. */
+    public boolean armorImmune(LivingEntity victim, Key damageType) {
+        for (EquipmentSlot slot : ARMOR_FEET_FIRST) {
+            ItemStack item = victim.getEquipment(slot);
+            EnchantmentList enchants = item.isAir() ? null : item.get(DataComponents.ENCHANTMENTS);
+            if (enchants == null) continue;
+            for (Map.Entry<RegistryKey<Enchantment>, Integer> e : enchants.enchantments().entrySet()) {
+                if (e.getValue() > 0 && armorSource(victim, e.getKey().key()) instanceof DamageImmunity di
+                        && di.immuneTo(damageType)) return true;
+            }
+        }
+        return false;
     }
 
     /** {@link #dispatchArmorOnHurt} for any landed attack; vanilla runs it for melee, mob attacks and arrows. */

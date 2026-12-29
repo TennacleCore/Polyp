@@ -305,6 +305,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         if (fireAttrs != null && type.protectionCategories().contains(ProtectionCategory.FIRE) && fireAttrs.fireResistant(living)) {
             return DamageOutcome.BLOCKED;
         }
+        if (!bypassImmune && fireAttrs != null && fireAttrs.armorImmune(living, type.key())) return DamageOutcome.BLOCKED;
 
         // the same snapshot the base amount came from, unless a listener swapped the config under us
         ResolvedDamageConfig resolved = typeCtx.snap() == working

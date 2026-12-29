@@ -1,5 +1,7 @@
 package io.github.term4.polyp.presets.vanilla;
 
+import io.github.term4.polyp.config.KeySet;
+import io.github.term4.polyp.mechanics.damage.types.floor.HotFloorDamage;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
 import io.github.term4.polyp.mechanics.damage.types.breathing.BreathingConfig;
@@ -22,7 +24,9 @@ public final class Damage {
 
     public static DamageConfig config() {
         return DamageConfig.builder()
+                .enabledTypes(KeySet.ALL)
                 .typeConfigs(
+                        DamageTypeConfig.builder(HotFloorDamage.KEY).baseAmount(1.0).exhaustion(0.1f).build(),
                         fallDamage(),
                         inFireDamage(),
                         lavaDamage(),

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.damage;
 
+import io.github.term4.polyp.mechanics.damage.types.floor.HotFloorDamage;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.damage.types.DamageType;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
@@ -124,6 +125,7 @@ public final class DamageTypeRegistry {
         register(BurningDamage.INSTANCE);
         register(LavaDamage.INSTANCE);
         register(CactusDamage.INSTANCE);
+        register(HotFloorDamage.INSTANCE);
         register(DrowningDamage.INSTANCE);
         register(SuffocationDamage.INSTANCE);
         register(ExplosionDamage.INSTANCE);
