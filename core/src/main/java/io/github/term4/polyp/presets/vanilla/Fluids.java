@@ -26,7 +26,7 @@ public final class Fluids {
                         .build())
                 .fluid(Block.WATER, base.fluids.get(Block.WATER.key()).toBuilder()
                         .replaces(io.github.term4.polyp.mechanics.fluids.Fluids.LOW_LAVA)
-                        .washes(BlockDrops.VANILLA)
+                        .washes(BlockDrops.SELF)
                         .build())
                 .fluid(Block.LAVA, base.fluids.get(Block.LAVA.key()).toBuilder()
                         .slopeDistance(2)

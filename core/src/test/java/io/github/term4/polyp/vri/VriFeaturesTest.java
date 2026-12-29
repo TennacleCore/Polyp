@@ -47,7 +47,7 @@ class VriFeaturesTest extends HeadlessServerTest {
 
     @BeforeAll
     static void install() {
-        Vri.install(polyp, VriConfig.builder().blockDrops(BlockDrops.VANILLA)
+        Vri.install(polyp, VriConfig.builder().blockDrops(BlockDrops.SELF)
                 .itemPhysics(DroppedItemEntity.Model.LEGACY).itemPickup(true).itemDrop(true).build());
         miner = FakePlayer.connect(instance, new Pos(3.5, 43, 3.5), "VriMiner");
     }
@@ -353,7 +353,7 @@ class VriFeaturesTest extends HeadlessServerTest {
     @Test
     void noTossReclaimsCursor() {
         var noToss = flatInstance(MechanicsProfile.builder()
-                .set(MechanicsKeys.VRI, VriConfig.builder().blockDrops(BlockDrops.VANILLA)
+                .set(MechanicsKeys.VRI, VriConfig.builder().blockDrops(BlockDrops.SELF)
                         .itemPickup(true).blockBreakProgress(true).build()) // itemDrop stays off
                 .build());
         FakePlayer closer = FakePlayer.connect(noToss, new Pos(3.5, 43, 3.5), "NoTossWorld");

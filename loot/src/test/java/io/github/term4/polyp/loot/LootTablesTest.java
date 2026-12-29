@@ -15,12 +15,9 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.EnchantmentList;
 import net.minestom.server.registry.RegistryKey;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
@@ -156,16 +153,10 @@ class LootTablesTest {
         assertEquals(3, out.amount());
     }
 
-    /** Run with {@code -PvanillaData=<folder holding data/minecraft>}. */
-    private static LootTables vanilla() {
-        String dir = System.getProperty("polyp.vanilla-data");
-        Assumptions.assumeTrue(dir != null && Files.isDirectory(Path.of(dir, "data")));
-        return LootTables.builder().datapack(Path.of(dir)).build();
-    }
 
     @Test
     void vanillaFishing() {
-        LootTables t = vanilla();
+        LootTables t = VanillaData.tables();
         Entity bobber = new Entity(EntityType.FISHING_BOBBER);
         Set<Material> treasure = Set.of(Material.NAME_TAG, Material.SADDLE, Material.NAUTILUS_SHELL, Material.ENCHANTED_BOOK, Material.BOW);
         for (boolean open : List.of(true, false)) {
@@ -182,7 +173,7 @@ class LootTablesTest {
 
     @Test
     void vanillaDatapack() {
-        LootTables t = vanilla();
+        LootTables t = VanillaData.tables();
         assertTrue(t.ids().size() > 1000, "tables: " + t.ids().size());
         ItemStack cooked = t.smelting().smelt(Material.BEEF);
         assertNotNull(cooked);

@@ -40,7 +40,7 @@ public final class Fluids {
                 .dropOff(1)
                 .infiniteSource(true)
                 .hesitates(false)
-                .washes(BlockDrops.VANILLA_18)
+                .washes(BlockDrops.SELF)
                 .build();
     }
 

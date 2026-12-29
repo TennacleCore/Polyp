@@ -61,12 +61,27 @@ public final class LootHooks {
         };
     }
 
-    /**
-     * Each block's {@code minecraft:blocks/<id>}; null for a block with no table, so a chain can go on. Blocks vanilla
-     * points at another's table ({@code dropsLike}, a wall torch) need {@code table} to say so.
-     */
+    /** Correct-tool gate, then {@link #blocks(LootTables)}. */
+    public static BlockDrops.DropRule vanillaBlocks(LootTables tables) {
+        return BlockDrops.chain(BlockDrops.REQUIRE_CORRECT_TOOL, blocks(tables));
+    }
+
+    /** {@link #vanillaBlocks} with 1.8's own drops where they differed. */
+    public static BlockDrops.DropRule vanilla18Blocks(LootTables tables) {
+        return BlockDrops.chain(BlockDrops.REQUIRE_CORRECT_TOOL, LegacyBlockDrops.rule(tables), blocks(tables));
+    }
+
+    /** Each block's {@code minecraft:blocks/<id>}; null for a block with no table, so a chain can go on. */
     public static BlockDrops.DropRule blocks(LootTables tables) {
-        return blocks(tables, block -> Key.key("minecraft", "blocks/" + block.key().value()));
+        return blocks(tables, block -> table(tables, block));
+    }
+
+    // Blocks.wallVariant: a wall block with no table of its own uses its standing block's
+    private static Key table(LootTables tables, Block block) {
+        String id = block.key().value();
+        Key own = Key.key("minecraft", "blocks/" + id);
+        if (tables.find(own) != null || !id.contains("wall_")) return own;
+        return Key.key("minecraft", "blocks/" + id.replaceFirst("wall_", ""));
     }
 
     /** {@code Block.getDrops}. */

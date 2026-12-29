@@ -62,15 +62,15 @@ public final class VriConfig {
 
     public static Builder builder() { return new Builder(); }
 
-    /** {@link #all()} with {@code drops} in place of the loot tables' modern reading. */
+    /** {@link #all()} with {@code drops} in place of {@link BlockDrops#SELF}. */
     public static VriConfig all(BlockDrops.DropRule drops) {
         return all().toBuilder().blockDrops(drops).build();
     }
 
-    /** Everything on: {@link BlockDrops#VANILLA} drops, item physics from the profile. */
+    /** Everything on: {@link BlockDrops#SELF} drops, item physics from the profile. */
     public static VriConfig all() {
         return builder().blockBreakProgress(true)
-                .blockDrops(BlockDrops.VANILLA).itemPickup(true).itemDrop(true).fireBreaks(true).tntIgnite(true)
+                .blockDrops(BlockDrops.SELF).itemPickup(true).itemDrop(true).fireBreaks(true).tntIgnite(true)
                 .endCrystals(true).respawnAnchors(true).build();
     }
 

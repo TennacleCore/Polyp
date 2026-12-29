@@ -198,20 +198,13 @@ class FluidsTest extends HeadlessServerTest {
     }
 
     @Test
-    void washedLootFollowsTheEra() {
+    void washOutDrops() {
         MechanicsWorld legacy = worldOf(Fluids.config());
         legacy.setBlock(new BlockVec(1, Y, 0), Block.DEAD_BUSH);
         fluids.place(legacy, new BlockVec(0, Y, 0), Block.WATER);
         ticks(instanceOf(legacy), 20);
         assertTrue(legacy.getBlock(1, Y, 0).compare(Block.WATER), "the bush is washed out");
-        assertEquals(0, drops(legacy), "1.8: a bare hand gets nothing from a dead bush");
-        MechanicsWorld modern = worldOf(modern());
-        for (int i = 0; i < 12 && drops(modern) == 0; i++) {
-            modern.setBlock(new BlockVec(1, Y, i * 3), Block.DEAD_BUSH);
-            fluids.place(modern, new BlockVec(0, Y, i * 3), Block.WATER);
-            ticks(instanceOf(modern), 20);
-        }
-        assertTrue(drops(modern) > 0, "26.1: the loot table's sticks");
+        assertEquals(1, drops(legacy), "the preset's wash rule drops the bush itself");
     }
 
     @Test

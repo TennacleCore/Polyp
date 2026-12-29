@@ -29,7 +29,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Block drops - Minestom drops nothing on break. First-match {@link DropRule} chain over a {@link DropContext}:
- * {@code chain(REQUIRE_CORRECT_TOOL, myOres, LOOT)}. Vanilla spawn: blockPos + rand*0.5+0.25 per axis,
+ * {@code chain(REQUIRE_CORRECT_TOOL, myOres, IDENTITY)}. Vanilla spawn: blockPos + rand*0.5+0.25 per axis,
  * motion (rand*0.2-0.1, 0.2, ..) b/t, 10t pickup delay; creative/spectator drop nothing.
  */
 public final class BlockDrops {
@@ -59,15 +59,6 @@ public final class BlockDrops {
     /** Vanilla harvest gate: a block that requires a tool drops nothing without the correct one; otherwise passes. */
     public static final DropRule REQUIRE_CORRECT_TOOL = ctx -> ctx.correctTool() ? null : List.of();
 
-    /** The vanilla loot tables ({@link BlockLoot}): glass drops nothing, stone cobblestone, a block with no table nothing. */
-    public static final DropRule LOOT = ctx -> {
-        BlockLoot.Table table = BlockLoot.of(ctx.block().key());
-        return table == null ? List.of() : BlockLoot.drops(table, ctx);
-    };
-
-    /** Where 1.8's drops differ from the tables ({@link LegacyLoot}); passes on every other block. */
-    public static final DropRule LOOT_18 = LegacyLoot::drops;
-
     /** First-match chain; an exhausted chain drops nothing. */
     public static DropRule chain(DropRule... rules) {
         return ctx -> {
@@ -79,18 +70,15 @@ public final class BlockDrops {
         };
     }
 
-    /** Correct-tool gate, then the loot tables. */
-    public static final DropRule VANILLA = chain(REQUIRE_CORRECT_TOOL, LOOT);
-
-    /** {@link #VANILLA} with 1.8's own drops where they differed. */
-    public static final DropRule VANILLA_18 = chain(REQUIRE_CORRECT_TOOL, LOOT_18, LOOT);
+    /** The block itself when the tool can harvest it. Loot tables come from the polyp-loot module. */
+    public static final DropRule SELF = chain(REQUIRE_CORRECT_TOOL, IDENTITY);
 
     /** The break of {@code block} by {@code player} holding {@code tool}, as the rules read it. */
     public static @NotNull DropContext context(@NotNull Player player, @NotNull Block block, @NotNull ItemStack tool) {
         return context(player, block, tool, null, null);
     }
 
-    public static @NotNull DropContext context(@NotNull Player player, @NotNull Block block, @NotNull ItemStack tool,
+    public static @NotNull DropContext context(@Nullable Player player, @NotNull Block block, @NotNull ItemStack tool,
                                                @Nullable MechanicsWorld world, @Nullable BlockVec pos) {
         Tool component = tool.get(DataComponents.TOOL);
         boolean correct = !block.requiresTool() || (component != null && component.isCorrectForDrops(block.registryKey(), Block.staticRegistry()));
