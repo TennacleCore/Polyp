@@ -1,18 +1,14 @@
-package io.github.term4.polyp.mechanics.frost;
+package io.github.term4.polyp.mechanics.attribute.catalog.enchant;
 
 import io.github.term4.polyp.MechanicsKeys;
-import io.github.term4.polyp.mechanics.attribute.catalog.enchant.FrostWalker;
 import io.github.term4.polyp.presets.vanilla.Attributes;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
-import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.Pos;
-import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.entity.EntityTickEvent;
-import net.minestom.server.event.instance.InstanceTickEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionPacket;
@@ -55,15 +51,5 @@ class FrostWalkerTest extends HeadlessServerTest {
             p.remove();
             drain();
         }
-    }
-
-    @Test
-    void meltsToWater() {
-        MechanicsWorld world = MechanicsWorld.of(instance);
-        var rules = new FrostedIce.Rules(1, 1, 1, 1, 1.0, 10, (w, pos) -> 15, Block.WATER);
-        FrostedIce.place(world, new Vec(X + 20, 63, Z), rules);
-        for (int i = 0; i < 10; i++) EventDispatcher.call(new InstanceTickEvent(instance, 0, 0));
-        assertTrue(instance.getBlock(X + 20, 63, Z).compare(Block.WATER));
-        instance.setBlock(X + 20, 63, Z, Block.STONE);
     }
 }

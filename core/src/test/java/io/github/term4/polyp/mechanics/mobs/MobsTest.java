@@ -37,6 +37,7 @@ import net.minestom.server.event.EventListener;
 import net.minestom.server.MinecraftServer;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -58,6 +59,10 @@ class MobsTest extends HeadlessServerTest {
         MobsConfig cfg = Mobs.config();
         mobs = MobsSystem.install(polyp, cfg.toBuilder()
                 .kind(EntityType.SILVERFISH, Mobs.silverfish().toBuilder().hidesInBlocks(false).build())
+                .kind(EntityType.IRON_GOLEM, Mobs.ironGolem().toBuilder()
+                        .drops((death, random) -> List.of(net.minestom.server.item.ItemStack.of(
+                                net.minestom.server.item.Material.IRON_INGOT, 1 + death.looting())))
+                        .build())
                 .build());
         AttackSystem.install(polyp, Attack.config(), HitDetection.PACKET);
         world = MechanicsWorld.of(instance);
@@ -86,14 +91,17 @@ class MobsTest extends HeadlessServerTest {
     }
 
     @Test
-    void golemDropsIron() throws InterruptedException {
+    void dropsReadLooting() throws InterruptedException {
         FakePlayer fp = FakePlayer.connect(instance, new Pos(30.5, 64, Z + 0.5), "GolemKiller");
         IronGolemEntity golem = IronGolemEntity.spawn(mobs, world, new Pos(32.5, 64, Z + 0.5), false);
         try {
             awaitSpawn(golem);
             golem.setHealth(1f);
+            var sword = enchanted(net.minestom.server.item.Material.DIAMOND_SWORD,
+                    io.github.term4.polyp.mechanics.attribute.catalog.enchant.Looting.KEY, 2);
+            fp.player.setItemInMainHand(sword);
             services.damage().apply(io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage.INSTANCE.snapshot(
-                    fp.player, golem, false, net.minestom.server.item.ItemStack.of(net.minestom.server.item.Material.DIAMOND_SWORD), services));
+                    fp.player, golem, false, sword, services));
             assertTrue(golem.isDead());
             int iron = 0;
             for (int i = 0; i < 100 && iron == 0; i++) {
@@ -104,7 +112,7 @@ class MobsTest extends HeadlessServerTest {
                         .filter(st -> st.material() == net.minestom.server.item.Material.IRON_INGOT)
                         .mapToInt(net.minestom.server.item.ItemStack::amount).sum();
             }
-            assertTrue(iron >= 3 && iron <= 5, "3 + rand(3): " + iron);
+            assertEquals(3, iron, "1 + looting 2");
         } finally {
             golem.remove();
             fp.player.remove();

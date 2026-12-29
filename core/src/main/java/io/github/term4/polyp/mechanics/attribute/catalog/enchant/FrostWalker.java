@@ -7,7 +7,6 @@ import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.attribute.source.ArmorSource;
 import io.github.term4.polyp.mechanics.attribute.source.Behavior;
 import io.github.term4.polyp.mechanics.attribute.source.Source;
-import io.github.term4.polyp.mechanics.frost.FrostedIce;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.kyori.adventure.key.Key;
@@ -22,6 +21,7 @@ import net.minestom.server.instance.block.Block;
 import net.minestom.server.tag.Tag;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.IntToDoubleFunction;
 
 /** Frost Walker (26 only): freezes still water in a disk under the wearer on each grounded block change. */
@@ -30,22 +30,24 @@ public final class FrostWalker {
     public static final Key KEY = Key.key("minecraft:frost_walker");
     private static final Tag<BlockVec> LAST_BLOCK = Tag.Transient("polyp:frost_walker.block");
 
-    public static final Source INSTANCE = of(level -> Math.min(16, 3 + (level - 1)), FrostedIce.Rules.VANILLA,
-            Set.of(HotFloorDamage.KEY));
+    /** Places the ice and nothing more: aging and melting are the world's block behavior. */
+    public static final BiConsumer<MechanicsWorld, BlockVec> FROSTED_ICE = (world, cell) -> world.setBlock(cell, Block.FROSTED_ICE);
+
+    public static final Source INSTANCE = of(level -> Math.min(16, 3 + (level - 1)), FROSTED_ICE, Set.of(HotFloorDamage.KEY));
 
     private FrostWalker() {}
 
-    /** {@code immuneTo}: damage type keys the wearer takes none of. */
-    public static Source of(IntToDoubleFunction radius, FrostedIce.Rules ice, Set<Key> immuneTo) {
-        return new FrostWalkerSource(radius, ice, Set.copyOf(immuneTo));
+    /** {@code freeze} turns each still water cell; {@code immuneTo}: damage type keys the wearer takes none of. */
+    public static Source of(IntToDoubleFunction radius, BiConsumer<MechanicsWorld, BlockVec> freeze, Set<Key> immuneTo) {
+        return new FrostWalkerSource(radius, freeze, Set.copyOf(immuneTo));
     }
 
     private static final class FrostWalkerSource extends ArmorSource implements Behavior, DamageImmunity {
         private final IntToDoubleFunction radius;
-        private final FrostedIce.Rules ice;
+        private final BiConsumer<MechanicsWorld, BlockVec> ice;
         private final Set<Key> immuneTo;
 
-        private FrostWalkerSource(IntToDoubleFunction radius, FrostedIce.Rules ice, Set<Key> immuneTo) {
+        private FrostWalkerSource(IntToDoubleFunction radius, BiConsumer<MechanicsWorld, BlockVec> ice, Set<Key> immuneTo) {
             super(KEY);
             this.radius = radius;
             this.ice = ice;
@@ -77,7 +79,7 @@ public final class FrostWalker {
                     double dx = x + 0.5 - at.x(), dz = z + 0.5 - at.z();
                     if (dx * dx + dz * dz >= dist * dist) continue;
                     BlockVec cell = new BlockVec(x, cy, z);
-                    if (freezes(world, cell)) FrostedIce.place(world, cell, ice);
+                    if (freezes(world, cell)) ice.accept(world, cell);
                 }
             }
         }
