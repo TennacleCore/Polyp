@@ -98,6 +98,7 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
     protected int hurtTime;
     protected int deathTicks;
     private long playerHitTick = -1;
+    private @Nullable Player playerHit;
     private boolean droppedLoot;
     private BlockVec home = BlockVec.ZERO;
     private float homeDistance = -1.0f;
@@ -671,7 +672,10 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
             revengeTarget = le;
             revengeTimer = getAliveTicks();
         }
-        if (source instanceof Player) playerHitTick = getAliveTicks();
+        if (source instanceof Player p) {
+            playerHitTick = getAliveTicks();
+            playerHit = p;
+        }
         if (isDead()) {
             MobSound death = knob(kind.deathSound, null);
             if (death != null) play(Fx.MOB_DEATH, death);
@@ -691,9 +695,9 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
         MobDrops drops = knob(kind.drops, null);
         if (drops == null || getInstance() == null || droppedLoot) return;
         droppedLoot = true;
-        boolean byPlayer = playerHitTick >= 0 && getAliveTicks() - playerHitTick < 100;
+        Player player = playerHitTick >= 0 && getAliveTicks() - playerHitTick < 100 ? playerHit : null;
         var random = ThreadLocalRandom.current();
-        for (ItemStack stack : drops.roll(new MobDrops.Death(this, killer, byPlayer, Looting.level(killer)), random)) {
+        for (ItemStack stack : drops.roll(new MobDrops.Death(this, killer, player, Looting.level(killer)), random)) {
             if (stack.isAir()) continue;
             Vec hop = new Vec(random.nextDouble() * 0.2 - 0.1, 0.2, random.nextDouble() * 0.2 - 0.1);
             DroppedItemEntity.spawn(world(), getPosition(), hop, stack, null, 10);

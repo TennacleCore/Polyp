@@ -12,6 +12,7 @@ import net.minestom.server.registry.RegistryTag;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** 26's enchants as the server's enchantment registry defines them, limited to a tag. */
 public final class ModernEnchants {
@@ -22,16 +23,22 @@ public final class ModernEnchants {
     public static final RandomEnchanting.Catalog ON_RANDOM_LOOT = tagged(Key.key("minecraft:on_random_loot"));
 
     public static RandomEnchanting.Catalog tagged(Key tag) {
+        return of(() -> {
+            RegistryTag<Enchantment> pool = MinecraftServer.getEnchantmentRegistry().getTag(tag);
+            return pool == null ? List.of() : pool;
+        });
+    }
+
+    /** {@code keys} read at each roll, since the registry may not exist yet when the catalog is made. */
+    public static RandomEnchanting.Catalog of(Supplier<? extends Iterable<RegistryKey<Enchantment>>> keys) {
         return new RandomEnchanting.Catalog() {
             @Override public int enchantability(ItemStack stack) { return stack.get(DataComponents.ENCHANTABLE, 0); }
 
             @Override public List<Option> options() {
                 var registry = MinecraftServer.getEnchantmentRegistry();
-                RegistryTag<Enchantment> pool = registry.getTag(tag);
                 List<Option> out = new ArrayList<>();
-                if (pool == null) return out;
                 int i = 0;
-                for (RegistryKey<Enchantment> key : pool) {
+                for (RegistryKey<Enchantment> key : keys.get()) {
                     Enchantment e = registry.get(key);
                     if (e == null) continue;
                     Enchantment.Cost min = e.minCost(), max = e.maxCost();

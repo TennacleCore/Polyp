@@ -186,7 +186,7 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
     /** What the fluid runs over drops by {@code rule}, as a bare hand with no one holding it. */
     void wash(MechanicsWorld world, BlockVec pos, Block block, @Nullable DropRule rule) {
         if (rule == null) return;
-        List<ItemStack> drops = rule.drops(new DropContext(null, block, ItemStack.AIR, 0, false, true));
+        List<ItemStack> drops = rule.drops(new DropContext(null, block, ItemStack.AIR, 0, false, true, world, pos));
         if (drops == null) return;
         var rnd = ThreadLocalRandom.current();
         for (ItemStack stack : drops) {

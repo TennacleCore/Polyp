@@ -1,5 +1,7 @@
 package io.github.term4.polyp.vri;
 
+import net.minestom.server.coordinate.BlockVec;
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.vri.VriConfig;
@@ -39,7 +41,8 @@ public final class BlockDrops {
      * same of every block 1.8 had, so one gate serves both eras. {@code player} is null when no one broke it (a wash).
      */
     public record DropContext(@Nullable Player player, @NotNull Block block, @NotNull ItemStack tool,
-                              int fortune, boolean silkTouch, boolean correctTool) {}
+                              int fortune, boolean silkTouch, boolean correctTool,
+                              @Nullable MechanicsWorld world, @Nullable BlockVec pos) {}
 
     /** One link of the chain: the drops for this break, or {@code null} to pass on. Empty list = drop nothing (handled). */
     @FunctionalInterface
@@ -84,9 +87,14 @@ public final class BlockDrops {
 
     /** The break of {@code block} by {@code player} holding {@code tool}, as the rules read it. */
     public static @NotNull DropContext context(@NotNull Player player, @NotNull Block block, @NotNull ItemStack tool) {
+        return context(player, block, tool, null, null);
+    }
+
+    public static @NotNull DropContext context(@NotNull Player player, @NotNull Block block, @NotNull ItemStack tool,
+                                               @Nullable MechanicsWorld world, @Nullable BlockVec pos) {
         Tool component = tool.get(DataComponents.TOOL);
         boolean correct = !block.requiresTool() || (component != null && component.isCorrectForDrops(block.registryKey(), Block.staticRegistry()));
-        return new DropContext(player, block, tool, Enchants.level(tool, FORTUNE), Enchants.level(tool, SILK_TOUCH) > 0, correct);
+        return new DropContext(player, block, tool, Enchants.level(tool, FORTUNE), Enchants.level(tool, SILK_TOUCH) > 0, correct, world, pos);
     }
 
     private static final Key FORTUNE = Key.key("minecraft:fortune");
@@ -107,7 +115,8 @@ public final class BlockDrops {
             DropRule rule = FieldValue.resolve(cfg.blockDrops, scope);
             if (rule == null) return;
 
-            List<ItemStack> drops = rule.drops(context(e.getPlayer(), e.getBlock(), e.getPlayer().getItemInMainHand()));
+            List<ItemStack> drops = rule.drops(context(e.getPlayer(), e.getBlock(), e.getPlayer().getItemInMainHand(),
+                    MechanicsWorld.of(e.getInstance()), new BlockVec(e.getBlockPosition())));
             if (drops == null) return;
             var rnd = ThreadLocalRandom.current();
             for (ItemStack stack : drops) {

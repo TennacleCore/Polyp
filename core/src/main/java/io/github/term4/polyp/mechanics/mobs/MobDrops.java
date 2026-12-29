@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.mobs;
 
 import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.Player;
 import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,10 +13,14 @@ import java.util.random.RandomGenerator;
 public interface MobDrops {
 
     /**
-     * @param byPlayer a player hit it within the last 100 ticks (1.8 {@code recentlyHit})
-     * @param looting  the killing player's Looting, 0 for any other killer
+     * @param player  the player who hit it within the last 100 ticks (1.8 {@code recentlyHit}), if any
+     * @param looting the killing player's Looting, 0 for any other killer
      */
-    record Death(MobEntity mob, @Nullable Entity killer, boolean byPlayer, int looting) {}
+    record Death(MobEntity mob, @Nullable Entity killer, @Nullable Player player, int looting) {
+        public boolean byPlayer() {
+            return player != null;
+        }
+    }
 
     List<ItemStack> roll(Death death, RandomGenerator random);
 }
