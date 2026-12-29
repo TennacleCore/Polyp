@@ -361,7 +361,10 @@ public final class MotionTracker implements Tracker {
         Instance inst = p.getInstance();
         if (inst == null) return 1.0;
         Block below = blockBelow(p, p.getPosition());
-        return below.compare(Block.SOUL_SAND) || below.compare(Block.HONEY_BLOCK) ? BLOCK_SPEED_FACTOR : 1.0;
+        double factor = below.compare(Block.SOUL_SAND) || below.compare(Block.HONEY_BLOCK) ? BLOCK_SPEED_FACTOR : 1.0;
+        // 26 lerps toward 1 by movement_efficiency (Soul Speed); 0 on a 1.8 body
+        double efficiency = p.getAttributeValue(net.minestom.server.entity.attribute.Attribute.MOVEMENT_EFFICIENCY);
+        return factor + efficiency * (1.0 - factor);
     }
 
     /** Vanilla {@code frictionFactor}, what {@code PhysicsUtils} reads. */

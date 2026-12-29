@@ -158,6 +158,8 @@ public final class Fx {
     public static final Key FALL = Key.key("polyp:fall");
     /** An elytra flight into a wall; {@link Fall} rides {@code detail}. Server-only in 26, so the glider never hears it. */
     public static final Key FLY_INTO_WALL = Key.key("polyp:fly_into_wall");
+    /** Souls off a Soul Speed walker; the move delta rides {@code detail}. */
+    public static final Key SOUL_SPEED = Key.key("polyp:soul_speed");
     /** A thorns proc, at the attacker. 26 has none: its thorns hurt sound comes from the damage type. */
     public static final Key THORNS = Key.key("polyp:thorns");
     /** A bucket poured or filled; the 1.8 client hears nothing, the modern one predicts its own. */
@@ -277,6 +279,24 @@ public final class Fx {
     }
 
     // 1.8 spawnParticle(BLOCK_CRACK, ...): one particle thrown sideways at up to 2 b/t, 0.5 up
+    // soul_speed.json tick effects: one soul from inside the box against the move, and a 35% escape sound
+    private static @NotNull FxHandler soulSpeed() {
+        return ctx -> {
+            var source = ctx.source();
+            net.minestom.server.coordinate.Vec moved = ctx.detail(net.minestom.server.coordinate.Vec.class);
+            if (source == null || moved == null) return;
+            var random = ThreadLocalRandom.current();
+            double w = source.getBoundingBox().width();
+            Pos at = source.getPosition();
+            double x = at.x() + (random.nextDouble() - 0.5) * w, z = at.z() + (random.nextDouble() - 0.5) * w;
+            ctx.emit(Recipients.WATCHERS, (c, to, pos, seed) -> to.sendPacket(new ParticlePacket(Particle.SOUL,
+                    x, at.y() + 0.1, z, (float) (moved.x() * -0.2), 0.1f, (float) (moved.z() * -0.2), 1f, 0)));
+            if (random.nextFloat() < 0.35f) {
+                ctx.sound(SoundEvent.PARTICLE_SOUL_ESCAPE, Sound.Source.PLAYER, 0.6f, 0.6f + random.nextFloat() * 0.4f);
+            }
+        };
+    }
+
     private static @NotNull FxHandler walkDust() {
         return ctx -> {
             Block block = ctx.detail(Block.class);
@@ -374,6 +394,7 @@ public final class Fx {
                 .register(BLOCK_PLACE_REFUSED, placeSound(block -> true))
                 .register(FALL, fallSound(BlockSoundSet::fallSound))
                 .register(FLY_INTO_WALL, fallSound(BlockSoundSet::fallSound))
+                .register(SOUL_SPEED, soulSpeed())
                 // ThrownEnderpearl.playSound: positional at the destination, PLAYERS category
                 .register(PEARL_TELEPORT, pearlTeleport())
                 .register(FLUID_MIX, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.LAVA_FIZZ.id(), 0)))
