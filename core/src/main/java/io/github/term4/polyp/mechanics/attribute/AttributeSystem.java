@@ -13,6 +13,9 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.attribute.AttributeConfigResolver.AttributeContext;
 import io.github.term4.polyp.mechanics.attribute.AttributeConfigResolver.ResolvedAttributeConfig;
 import io.github.term4.polyp.mechanics.attribute.combat.HitContext;
+import io.github.term4.polyp.mechanics.attribute.combat.HurtContext;
+import io.github.term4.polyp.mechanics.attribute.combat.OnHurt;
+import io.github.term4.polyp.Services;
 import io.github.term4.polyp.mechanics.attribute.combat.OnHit;
 import io.github.term4.polyp.mechanics.attribute.defense.Bypass;
 import io.github.term4.polyp.mechanics.attribute.defense.MitigationRequest;
@@ -334,6 +337,32 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
             }
         }
     }
+
+    /** The victim's armor answers a landed attack (Thorns), feet first as vanilla walks it. */
+    public void dispatchArmorOnHurt(LivingEntity victim, Entity attacker) {
+        for (EquipmentSlot slot : ARMOR_FEET_FIRST) {
+            ItemStack item = victim.getEquipment(slot);
+            EnchantmentList enchants = item.isAir() ? null : item.get(DataComponents.ENCHANTMENTS);
+            if (enchants == null) continue;
+            for (Map.Entry<RegistryKey<Enchantment>, Integer> e : enchants.enchantments().entrySet()) {
+                if (e.getValue() <= 0) continue;
+                if (armorSource(victim, e.getKey().key()) instanceof OnHurt oh) {
+                    oh.onHurt(new HurtContext(victim, attacker, e.getValue(), item, slot, polyp.services()));
+                }
+            }
+        }
+    }
+
+    /** {@link #dispatchArmorOnHurt} for any landed attack; vanilla runs it for melee, mob attacks and arrows. */
+    public static void postAttack(@Nullable Services services, Entity victim, @Nullable Entity attacker) {
+        AttributeSystem attrs = services != null ? services.attributes() : null;
+        if (attrs != null && attacker != null && attacker != victim && victim instanceof LivingEntity living) {
+            attrs.dispatchArmorOnHurt(living, attacker);
+        }
+    }
+
+    private static final EquipmentSlot[] ARMOR_FEET_FIRST = {
+            EquipmentSlot.BOOTS, EquipmentSlot.LEGGINGS, EquipmentSlot.CHESTPLATE, EquipmentSlot.HELMET};
 
     public AttributeSystem register(Source source) {
         registry.register(source);

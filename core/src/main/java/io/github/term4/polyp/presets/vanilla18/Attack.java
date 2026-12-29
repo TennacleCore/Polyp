@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.item.Enchants;
@@ -41,6 +42,7 @@ public final class Attack {
                 AttackSteps.knockback(event, services, AttackSteps.knockbackLevel(event.attacker(), event.item()), null);
             }
             if (result.landed()) {
+                AttributeSystem.postAttack(services, event.target(), event.attacker());
                 AttackSteps.wear(event, services);
                 AttackSteps.afterHit(event, AttackSteps.knockbackLevel(event.attacker(), event.item()) > 0 || sprintingForKb(event));
             }

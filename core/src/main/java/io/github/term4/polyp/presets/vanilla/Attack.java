@@ -129,6 +129,7 @@ public final class Attack {
                 smash.land(attacker, target, services);
             }
             AttackSteps.wear(event, services);
+            AttributeSystem.postAttack(services, target, event.attacker());
             if (target instanceof LivingEntity living) hearts(event, living, healthBefore - living.getHealth());
         }
 
@@ -178,7 +179,9 @@ public final class Attack {
                 float amount = (base + enchantBonus(attacker, living, event.item())) * event.strength();
                 DamageOutcome result = dmg.apply(DamageSnapshot.of(nearby, MeleeDamage.INSTANCE)
                         .withSource(attacker).withItem(event.item()).withAmount(amount));
-                if (result.landed() && scoped != null) push(event, nearby, result, 1, Knockback.sweep(scoped));
+                if (!result.landed()) continue;
+                if (scoped != null) push(event, nearby, result, 1, Knockback.sweep(scoped));
+                AttributeSystem.postAttack(services, nearby, attacker);
             }
         }
 

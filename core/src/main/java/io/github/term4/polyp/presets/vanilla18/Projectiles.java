@@ -130,6 +130,7 @@ public final class Projectiles {
                 .syncInterval(20).velocitySyncInterval(0)
                 .damage(2.0).damageType(ProjectileDamage.INSTANCE)
                 .launcherWear(new ProjectileTypeConfig.LauncherWear(1, false))
+                .postAttack(true)
                 .removeOnEntityHit(true).removeOnBlockHit(false)
                 .invulnHit(ProjectileTypeConfig.HitResponse.DEFLECT, ProjectileTypeConfig.HitResponse.PASS_THROUGH)
                 .build();

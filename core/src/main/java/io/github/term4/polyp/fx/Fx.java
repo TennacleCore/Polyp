@@ -158,6 +158,8 @@ public final class Fx {
     public static final Key FALL = Key.key("polyp:fall");
     /** An elytra flight into a wall; {@link Fall} rides {@code detail}. Server-only in 26, so the glider never hears it. */
     public static final Key FLY_INTO_WALL = Key.key("polyp:fly_into_wall");
+    /** A thorns proc, at the attacker. 26 has none: its thorns hurt sound comes from the damage type. */
+    public static final Key THORNS = Key.key("polyp:thorns");
     /** A bucket poured or filled; the 1.8 client hears nothing, the modern one predicts its own. */
     public static final Key BUCKET_EMPTY = Key.key("polyp:bucket_empty");
     public static final Key BUCKET_FILL = Key.key("polyp:bucket_fill");
@@ -236,6 +238,7 @@ public final class Fx {
                 })
                 // EntityLivingBase.fall: the landed-on block's STEP sound
                 .register(FALL, fallSound(BlockSoundSet::stepSound))
+                .register(THORNS, ctx -> ctx.viewerSound(SoundEvent.ENCHANT_THORNS_HIT, Sound.Source.PLAYER, 0.5f, 1.0f))
                 .register(BLOCK_PLACE, placeSound(ITEM_BLOCK_18))
                 .register(BLOCK_PLACE_REFUSED, placeSound(ITEM_BLOCK_18))
                 .register(BLOCK_BREAK, breakEffect())

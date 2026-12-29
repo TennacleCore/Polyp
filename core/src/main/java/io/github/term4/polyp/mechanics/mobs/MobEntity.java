@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.mobs;
 
+import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.fx.Fx;
@@ -654,6 +655,7 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
                 kb.apply(new KnockbackSnapshot(target, true, this, getPosition(), null, null).withDirection(Vec.ZERO), impulse);
             }
         }
+        if (landed) AttributeSystem.postAttack(s, target, this);
         return landed;
     }
 

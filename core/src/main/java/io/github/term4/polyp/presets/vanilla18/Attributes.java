@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Thorns;
 import io.github.term4.polyp.mechanics.attribute.AttributeConfig;
 import io.github.term4.polyp.mechanics.attribute.catalog.VanillaAttributes;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Absorption;
@@ -20,7 +21,7 @@ public final class Attributes {
 
     public static AttributeConfig config() {
         return AttributeConfig.builder()
-                .sources(Strength.LEGACY, Weakness.LEGACY, Sharpness.LEGACY, Absorption.LEGACY)
+                .sources(Strength.LEGACY, Weakness.LEGACY, Sharpness.LEGACY, Absorption.LEGACY, Thorns.LEGACY)
                 .sources(VanillaAttributes.enchants())
                 .sources(VanillaAttributes.effects())
                 .armor(ArmorConfig.builder().formula(ArmorConfig.Formula.LEGACY_LINEAR).build())

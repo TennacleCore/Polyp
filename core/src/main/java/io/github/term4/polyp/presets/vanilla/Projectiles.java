@@ -188,6 +188,7 @@ public final class Projectiles {
                 .speed(1.5)
                 .spawnOffsetForward(0.0).spawnOffsetVertical(0.0)
                 .damage(1.0)
+                .postAttack(true)
                 .build();
     }
 

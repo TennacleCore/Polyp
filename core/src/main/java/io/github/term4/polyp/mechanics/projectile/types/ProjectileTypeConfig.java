@@ -272,6 +272,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, Double> propulsion;
     /** Ticks a resting bobber lasts on the ground, 0 forever; unset 1200 on 26, forever on 1.8 (its counter is dead code). */
     public final @Nullable FieldValue<ProjectileContext, Integer> groundLife;
+    /** Whether a landed hit runs the victim's armor on-hurt enchants (Thorns) against the shooter; unset false. */
+    public final @Nullable FieldValue<ProjectileContext, Boolean> postAttack;
     /** Splash-potion reach; unset {@link Splash#VANILLA}, both eras. */
     public final @Nullable FieldValue<ProjectileContext, Splash> splash;
     /** Retrieve pull on the hooked entity ({@link RodPull}), resolved per hooked target; default 1.8. Fishing-bobber only. */
@@ -391,6 +393,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         splash = b.splash;
         propulsion = b.propulsion;
         groundLife = b.groundLife;
+        postAttack = b.postAttack;
         legacyPotionColors = b.legacyPotionColors;
         modernSplash = b.modernSplash;
         rodPull = b.rodPull;

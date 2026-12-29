@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import java.util.List;
 
 import net.minestom.server.entity.Player;
@@ -130,7 +131,13 @@ public class ManagedProjectile extends ProjectileEntity {
         if (dt == null || s.damage() == null) return knockBack(s, target, ev, DamageSystem.DamageOutcome.FRESH_DAMAGE); // nothing absorbs the hit
         DamageSnapshot snap = DamageSnapshot.of(target, dt)
                 .withSource(shooter).withPoint(getPosition()).withDetail(this).withAmount((float) ev.damage());
-        return s.damage().land(snap, () -> knockBack(s, target, ev, s.damage().apply(snap)));
+        return s.damage().land(snap, () -> {
+            DamageSystem.DamageOutcome outcome = knockBack(s, target, ev, s.damage().apply(snap));
+            if (outcome.landed() && FieldValue.resolve(effectiveConfig.postAttack, context(), false)) {
+                AttributeSystem.postAttack(s, target, shooter);
+            }
+            return outcome;
+        });
     }
 
     private DamageSystem.DamageOutcome knockBack(Services s, Entity target, ProjectileHitEvent ev, DamageSystem.DamageOutcome result) {
