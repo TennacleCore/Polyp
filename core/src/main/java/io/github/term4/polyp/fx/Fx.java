@@ -177,6 +177,12 @@ public final class Fx {
     /** A bucket poured or filled; the 1.8 client hears nothing, the modern one predicts its own. */
     public static final Key BUCKET_EMPTY = Key.key("polyp:bucket_empty");
     public static final Key BUCKET_FILL = Key.key("polyp:bucket_fill");
+    /** A block gone with no breaker (fire melting powder snow); the block rides {@code detail}. */
+    public static final Key BLOCK_MELT = Key.key("polyp:block_melt");
+    /** A cobweb Weaving spun, at the block. */
+    public static final Key COBWEB_SPUN = Key.key("polyp:cobweb_spun");
+    /** A silverfish out of an Infested body, at the silverfish. */
+    public static final Key INFESTED_SPAWN = Key.key("polyp:infested_spawn");
 
     /** The {@link #FALL} and {@link #FLY_INTO_WALL} detail; {@code landedOn} null for a wall. */
     public record Fall(int damage, @Nullable Block landedOn) {}
@@ -468,7 +474,14 @@ public final class Fx {
                 .register(PEARL_TELEPORT, pearlTeleport())
                 .register(FLUID_MIX, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.LAVA_FIZZ.id(), 0)))
                 .register(BUCKET_EMPTY, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_EMPTY, Sound.Source.BLOCK, 1.0f, 1.0f))
-                .register(BUCKET_FILL, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_FILL, Sound.Source.BLOCK, 1.0f, 1.0f));
+                .register(BUCKET_FILL, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_FILL, Sound.Source.BLOCK, 1.0f, 1.0f))
+                .register(BLOCK_MELT, ctx -> {
+                    Block block = ctx.detail(Block.class);
+                    if (block != null) ctx.emit(Recipients.BLOCK_VIEWERS,
+                            FxEffect.worldEvent(WorldEvent.PARTICLES_DESTROY_BLOCK.id(), block.stateId()));
+                })
+                .register(COBWEB_SPUN, ctx -> ctx.emit(Recipients.BLOCK_VIEWERS, FxEffect.worldEvent(3018, 0)))
+                .register(INFESTED_SPAWN, ctx -> ctx.sound(SoundEvent.ENTITY_SILVERFISH_HURT, Sound.Source.HOSTILE, 1.0f, 1.0f));
     }
 
     // getFallDamageSound + playBlockFallSound

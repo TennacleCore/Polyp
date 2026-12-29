@@ -110,7 +110,7 @@ public final class DrowningDamage extends DamageType implements EnvironmentalTic
         int air = air0 != null ? air0 : maxAir;
 
         boolean inWater = submerged;
-        boolean canBreathe = !inWater || living.hasEffect(PotionEffect.WATER_BREATHING); // identical 1.8/26; invulnerable already filtered
+        boolean canBreathe = !inWater || waterBreathing(living); // invulnerable already filtered
 
         if (!canBreathe) {
             air = drainAir(living, air);
@@ -120,12 +120,24 @@ public final class DrowningDamage extends DamageType implements EnvironmentalTic
                 sys.apply(snap);
                 return;
             }
-        } else if (air < maxAir) {
+        } else if (air < maxAir && (!inWater || effectsRefill(living))) {
             air = refill == AirRefill.LEGACY
                     ? (inWater ? air : maxAir)       // 1.8: snap to max, out of water only
                     : Math.min(air + 4, maxAir);     // 26: +4/tick, in water too while breathing
         }
         setAir(living, air);
+    }
+
+    // MobEffectUtil.hasWaterBreathing
+    private static boolean waterBreathing(LivingEntity living) {
+        return living.hasEffect(PotionEffect.WATER_BREATHING) || living.hasEffect(PotionEffect.CONDUIT_POWER)
+                || living.hasEffect(PotionEffect.BREATH_OF_THE_NAUTILUS);
+    }
+
+    // shouldEffectsRefillAirsupply: the nautilus holds air in water, refilling none
+    private static boolean effectsRefill(LivingEntity living) {
+        return !living.hasEffect(PotionEffect.BREATH_OF_THE_NAUTILUS) || living.hasEffect(PotionEffect.WATER_BREATHING)
+                || living.hasEffect(PotionEffect.CONDUIT_POWER);
     }
 
     /** Respiration-gated drain (vanilla {@code j} / {@code decreaseAirSupply}): max Respiration across armor gives a {@code level/(level+1)} chance to keep this tick's air. */

@@ -18,6 +18,8 @@ import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
 import io.github.term4.polyp.mechanics.damage.types.breathing.BreathingConfig;
 import io.github.term4.polyp.mechanics.damage.types.breathing.DrowningDamage;
+import io.github.term4.polyp.mechanics.damage.types.freezing.FreezeConfig;
+import io.github.term4.polyp.mechanics.damage.types.freezing.FreezeDamage;
 import io.github.term4.polyp.mechanics.damage.types.breathing.SuffocationDamage;
 import io.github.term4.polyp.mechanics.damage.types.burning.BurningConfig;
 import io.github.term4.polyp.mechanics.damage.types.burning.BurningDamage;
@@ -60,6 +62,7 @@ public final class Damage {
                         burningDamage(),
                         drownDamage(),
                         suffocationDamage(),
+                        freezeDamage(),
                         starvationDamage(),
                         playerAttackDamage(),
                         thrownDamage()
@@ -97,6 +100,21 @@ public final class Damage {
                 .key(DrowningDamage.KEY)
                 .baseAmount(2.0)
                 .airRefill(BreathingConfig.AirRefill.MODERN)
+                .build();
+    }
+
+    // LivingEntity.aiStep + PowderSnowBlock; FREEZE is in #bypasses_armor
+    private static FreezeConfig freezeDamage() {
+        return FreezeConfig.builder()
+                .key(FreezeDamage.KEY)
+                .baseAmount(1.0)
+                .bypassArmor(true)
+                .effectDamage(1.5)
+                .ticksToFreeze(140)
+                .thawRate(2)
+                .damageInterval(40)
+                .slowdown(0.05)
+                .fireMelts(true)
                 .build();
     }
 

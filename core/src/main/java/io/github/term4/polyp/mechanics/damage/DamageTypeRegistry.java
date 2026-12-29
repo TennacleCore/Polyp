@@ -8,6 +8,7 @@ import io.github.term4.polyp.mechanics.damage.types.burning.BurningDamage;
 import io.github.term4.polyp.mechanics.damage.types.burning.InFireDamage;
 import io.github.term4.polyp.mechanics.damage.types.burning.LavaDamage;
 import io.github.term4.polyp.mechanics.damage.types.breathing.DrowningDamage;
+import io.github.term4.polyp.mechanics.damage.types.freezing.FreezeDamage;
 import io.github.term4.polyp.mechanics.damage.types.breathing.SuffocationDamage;
 import io.github.term4.polyp.mechanics.damage.types.cactus.CactusDamage;
 import io.github.term4.polyp.mechanics.damage.types.explosion.ExplosionDamage;
@@ -128,6 +129,7 @@ public final class DamageTypeRegistry {
         register(HotFloorDamage.INSTANCE);
         register(DrowningDamage.INSTANCE);
         register(SuffocationDamage.INSTANCE);
+        register(FreezeDamage.INSTANCE);
         register(ExplosionDamage.INSTANCE);
         return this;
     }

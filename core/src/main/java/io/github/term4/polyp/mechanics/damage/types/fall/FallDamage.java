@@ -33,6 +33,7 @@ import net.minestom.server.event.player.PlayerGameModeChangeEvent;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -207,6 +208,11 @@ public final class FallDamage extends DamageType {
 
     /** One observation step; {@code pos} is the landing position (the move destination for players). */
     private void accumulate(LivingEntity living, Point pos, double dy, boolean onGround) {
+        // LivingEntity.aiStep, before the move
+        if (living.hasEffect(PotionEffect.SLOW_FALLING) || living.hasEffect(PotionEffect.LEVITATION)) {
+            living.removeTag(FALL_DISTANCE);
+            return;
+        }
         float dist = fallDistance(living);
 
         if (dist > 0 || dy < 0) {
@@ -231,6 +237,17 @@ public final class FallDamage extends DamageType {
         } else if (dy < 0) {
             living.setTag(FALL_DISTANCE, dist + (float) -dy);
         }
+        // makeStuckInBlock (1.8 setInWeb): after the move, so a landing that tick still counts
+        if (stuck(living, pos)) living.removeTag(FALL_DISTANCE);
+    }
+
+    private static boolean stuck(LivingEntity living, Point pos) {
+        if (living.getInstance() == null) return false;
+        MechanicsWorld world = MechanicsWorld.viewed(living);
+        if (BlockContact.scan(world, pos, living.getBoundingBox(), b -> b.compare(Block.COBWEB) || b.compare(Block.SWEET_BERRY_BUSH))) return true;
+        // powder snow sticks a living body only once its feet are in it
+        Block feet = world.getBlock(pos, Block.Getter.Condition.TYPE);
+        return feet != null && feet.compare(Block.POWDER_SNOW);
     }
 
 
@@ -254,6 +271,15 @@ public final class FallDamage extends DamageType {
         DamageSystem sys = this.system;
         if (sys == null) return;
         if (bounceNegatesFall(living, pos)) return;
+        MechanicsWorld world = MechanicsWorld.of(living);
+        Block landedOn = world.getBlock((int) Math.floor(pos.x()), (int) Math.floor(pos.y() - 0.2), (int) Math.floor(pos.z()));
+        if (landedOn.compare(Block.POWDER_SNOW)) {
+            // PowderSnowBlock.fallOn: no damage, the body's own fall sound from 4 blocks, big from 7
+            if (distance >= 4) Fx.play(sys.services(), Fx.FALL, FxContext.at(world, pos, living)
+                    .withDetail(new Fx.Fall(distance < 7 ? 4 : 5, null)));
+            living.removeTag(IMPULSE);
+            return;
+        }
         Impulse impulse = living.getTag(IMPULSE);
         if (impulse != null) {
             distance = (float) Math.min(distance, impulse.y() - pos.y());
@@ -269,8 +295,6 @@ public final class FallDamage extends DamageType {
         // skip below-threshold landings before any event fires
         if (ctx.baseAmount() <= 0) return;
         living.removeTag(IMPULSE);
-        MechanicsWorld world = MechanicsWorld.of(living);
-        Block landedOn = world.getBlock((int) Math.floor(pos.x()), (int) Math.floor(pos.y() - 0.2), (int) Math.floor(pos.z()));
         Fx.play(sys.services(), Fx.FALL, FxContext.at(world, pos, living)
                 .withDetail(new Fx.Fall((int) Math.ceil(ctx.baseAmount()), landedOn)));
         sys.apply(snap);

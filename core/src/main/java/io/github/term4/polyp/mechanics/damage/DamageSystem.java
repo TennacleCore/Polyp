@@ -155,6 +155,8 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             DeathContext ctx = new DeathContext(dead);
             DeathConfig death = effectiveDeath(polyp.profiles().resolve(dead, MechanicsKeys.DEATH), ctx);
             if (dead instanceof Player p) DeathDrops.spill(p, death, ctx);
+            AttributeSystem attrs = services.attributes();
+            if (attrs != null) attrs.died(dead);
             // a player's (EntityPlayerMP.onDeath); a mob's corpse keeps its swirl for its animation (captured)
             if (dead instanceof Player && deathFlag(death != null ? death.clearEffects(ctx) : null)) dead.clearEffects();
             if (deathFlag(death != null ? death.resetMechanicsState(ctx) : null)) resetMechanicsState(dead);
@@ -397,6 +399,10 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
     // applyDamage is false only for a cancelled fatal
     private void fireDamageApplied(DamageSnapshot snap, float dealt, DamageOutcome outcome, boolean blocked,
                                    boolean fatalCancelled) {
+        AttributeSystem attrs = services.attributes();
+        if (attrs != null && !fatalCancelled && (!blocked || dealt > 0) && snap.target() instanceof LivingEntity victim) {
+            attrs.hurt(victim, snap, dealt);
+        }
         if (DAMAGE_APPLIED.hasListener()) {
             EventDispatcher.call(new DamageAppliedEvent(snap, dealt, outcome, blocked, fatalCancelled, services));
         }

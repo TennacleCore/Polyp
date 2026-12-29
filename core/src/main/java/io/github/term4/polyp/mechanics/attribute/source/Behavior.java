@@ -2,6 +2,8 @@ package io.github.term4.polyp.mechanics.attribute.source;
 
 import io.github.term4.polyp.Services;
 import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.LivingEntity;
+import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 
 /**
  * Generic lifecycle hooks a {@link Source} runs while active on an entity. Domain-agnostic - domain dispatch (e.g. combat
@@ -28,4 +30,10 @@ public interface Behavior {
 
     /** {@link #onTick} with the service hub, for behaviors that consume other systems. */
     default void onTick(Services services, Entity entity, int level) { onTick(entity, level); }
+
+    /** {@code onMobRemoved} by {@code KILLED}: at the death, before the effects clear. */
+    default void onDeath(Services services, LivingEntity entity, int level) {}
+
+    /** {@code onMobHurt}: a hit that was not fully blocked. */
+    default void onHurt(Services services, LivingEntity entity, int level, DamageSnapshot hit, float dealt) {}
 }

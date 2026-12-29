@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.attribute;
 
+import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.attribute.combat.DamageImmunity;
 import io.github.term4.polyp.mechanics.attribute.source.Source;
 import io.github.term4.polyp.mechanics.attribute.source.EntitySource;
@@ -326,6 +327,22 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
      * Fires the {@link OnHit} side effects of {@code item}'s enchants; called by the damage system after a landed hit.
      * Knockback-domain enchants are not {@code OnHit} - they feed the KB computation.
      */
+    /** Each active effect's {@link Behavior#onDeath}. */
+    public void died(LivingEntity body) {
+        for (TimedPotion tp : List.copyOf(body.getActiveEffects())) {
+            EntitySource source = entitySource(body, tp.potion().effect().key());
+            if (source != null) source.behavior().onDeath(polyp.services(), body, tp.potion().amplifier() + 1);
+        }
+    }
+
+    /** Each active effect's {@link Behavior#onHurt}. */
+    public void hurt(LivingEntity victim, DamageSnapshot hit, float dealt) {
+        for (TimedPotion tp : List.copyOf(victim.getActiveEffects())) {
+            EntitySource source = entitySource(victim, tp.potion().effect().key());
+            if (source != null) source.behavior().onHurt(polyp.services(), victim, tp.potion().amplifier() + 1, hit, dealt);
+        }
+    }
+
     public void dispatchWeaponOnHit(LivingEntity attacker, LivingEntity victim, ItemStack item) {
         if (item == null || item.isAir()) return;
         EnchantmentList enchants = item.get(DataComponents.ENCHANTMENTS);

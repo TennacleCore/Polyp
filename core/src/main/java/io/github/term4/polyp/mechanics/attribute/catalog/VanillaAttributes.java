@@ -8,6 +8,7 @@ import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Efficiency;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.FireAspect;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Smite;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Blindness;
+import io.github.term4.polyp.mechanics.attribute.catalog.effect.HealthBoost;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Hunger;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.InstantDamage;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.InstantHealth;
@@ -35,6 +36,6 @@ public final class VanillaAttributes {
     public static Source[] effects() {
         return new Source[]{Speed.INSTANCE, Slowness.INSTANCE, Invisibility.INSTANCE, Regeneration.INSTANCE,
                 InstantHealth.INSTANCE, InstantDamage.INSTANCE, Blindness.INSTANCE, NightVision.INSTANCE,
-                Hunger.INSTANCE, Poison.INSTANCE, Wither.INSTANCE};
+                Hunger.INSTANCE, Poison.INSTANCE, Wither.INSTANCE, HealthBoost.INSTANCE};
     }
 }
