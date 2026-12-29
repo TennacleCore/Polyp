@@ -12,6 +12,7 @@ import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Breach;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Impaling;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Sharpness;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.SweepingEdge;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.FrostWalker;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.SoulSpeed;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.SwiftSneak;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Thorns;
@@ -32,7 +33,7 @@ public final class Attributes {
                 .sources(VanillaAttributes.enchants())
                 .sources(VanillaAttributes.effects())
                 .sources(Haste.MODERN, MiningFatigue.MODERN, JumpBoost.MODERN) // modern-only: Via strips these for 1.8
-                .sources(SwiftSneak.INSTANCE, SweepingEdge.INSTANCE, Thorns.MODERN, SoulSpeed.INSTANCE)
+                .sources(SwiftSneak.INSTANCE, SweepingEdge.INSTANCE, Thorns.MODERN, SoulSpeed.INSTANCE, FrostWalker.INSTANCE)
                 .armor(ArmorConfig.builder().formula(ArmorConfig.Formula.MODERN_TOUGHNESS).effectiveness(Breach.INSTANCE).build())
                 .protection(ProtectionConfig.builder().formula(ProtectionConfig.Formula.MODERN_LINEAR).build())
                 .build();

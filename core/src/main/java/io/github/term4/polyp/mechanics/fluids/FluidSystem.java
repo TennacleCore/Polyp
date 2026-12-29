@@ -9,10 +9,9 @@ import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfigResolver.FluidContext;
-import io.github.term4.polyp.util.tick.TickPhase;
-import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.vri.BlockDrops.DropContext;
 import io.github.term4.polyp.vri.BlockDrops.DropRule;
+import io.github.term4.polyp.world.BlockTicks;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.MinecraftServer;
@@ -32,14 +31,7 @@ import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -51,32 +43,10 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
 
     public static final Key KEY = Key.key("polyp:fluids");
 
-    /** One world's pending ticks, 1.8's NextTickListEntry set: a cell waits once, however often it is asked. */
-    private static final class Schedule {
-        long now;
-        final TreeMap<Long, LinkedHashSet<BlockVec>> due = new TreeMap<>();
-        final Set<BlockVec> pending = new HashSet<>();
-
-        synchronized void add(BlockVec pos, int delay) {
-            if (!pending.add(pos)) return;
-            due.computeIfAbsent(now + Math.max(1, delay), k -> new LinkedHashSet<>()).add(pos);
-        }
-
-        synchronized List<BlockVec> advance() {
-            ++now;
-            List<BlockVec> out = new ArrayList<>();
-            while (!due.isEmpty() && due.firstKey() <= now) out.addAll(due.pollFirstEntry().getValue());
-            pending.removeAll(out);
-            return out;
-        }
-    }
-
     private final EventNode<@NotNull Event> node = EventNode.all("polyp:fluids");
-    private final Map<MechanicsWorld, Schedule> schedules = new ConcurrentHashMap<>();
-    private final Set<MechanicsWorld> ownClock = ConcurrentHashMap.newKeySet();
     private final Spread spread = new Spread(this);
     private final Buckets buckets = new Buckets(this);
-    private TickSystem.Registration ticker;
+    private BlockTicks ticks;
 
     public FluidSystem(Polyp polyp, FluidsConfig config) {
         super(polyp, MechanicsKeys.FLUIDS, config);
@@ -94,7 +64,7 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
         for (Block block : Block.values()) {
             if (block.getProperty("waterlogged") != null) hook(manager, block, system);
         }
-        system.ticker = TickSystem.register(TickPhase.DEFAULT, ctx -> system.tick(ctx.world(), ctx.external()));
+        system.ticks = new BlockTicks(system.spread::tick);
         return system;
     }
 
@@ -109,9 +79,7 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
 
     @Override
     public void uninstall() {
-        if (ticker != null) ticker.cancel();
-        schedules.clear();
-        ownClock.clear();
+        if (ticks != null) ticks.cancel();
     }
 
     // ---- config
@@ -167,37 +135,14 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
 
     // ---- the clock
 
-    // a world on its own clock ticks itself; the instance's pass carries every other world riding that instance
-    // (a game's shard on the server clock schedules under itself and would otherwise never advance)
-    // a destroyed world never ticks again, so the instance pass is where its state goes
-    private void tick(MechanicsWorld world, boolean external) {
-        if (external) ownClock.add(world);
-        tick(world);
-        if (external) return;
-        ownClock.removeIf(MechanicsWorld::destroyed);
-        for (MechanicsWorld other : schedules.keySet()) {
-            if (other.destroyed()) schedules.remove(other);
-            else if (other != world && other.instance() == world.instance() && !ownClock.contains(other)) tick(other);
-        }
-    }
-
-    private void tick(MechanicsWorld world) {
-        Schedule schedule = schedules.get(world);
-        if (schedule == null) return;
-        for (BlockVec pos : schedule.advance()) {
-            if (world.isChunkLoaded(pos)) spread.tick(world, pos);
-        }
-    }
-
     /** Ticks the fluid at {@code pos} in {@code delay} ticks, unless it already waits. */
     public void schedule(@NotNull MechanicsWorld world, @NotNull Point pos, int delay) {
-        if (world.destroyed() || world.outsideHeight(pos)) return;
-        schedules.computeIfAbsent(world, w -> new Schedule()).add(pos.asBlockVec(), delay);
+        if (ticks != null) ticks.schedule(world, pos, delay);
     }
 
     /** Whether anything is kept for {@code world}: a waiting tick, or its own clock. */
     public boolean tracks(@NotNull MechanicsWorld world) {
-        return schedules.containsKey(world) || ownClock.contains(world);
+        return ticks != null && ticks.tracks(world);
     }
 
     /** A fluid a caller set itself (1.8 onBlockAdded): it reacts, or gets its first tick. */
