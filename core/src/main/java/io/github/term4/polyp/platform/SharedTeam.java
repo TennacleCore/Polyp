@@ -1,5 +1,12 @@
 package io.github.term4.polyp.platform;
 
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
+import java.util.Collection;
+import net.minestom.server.network.packet.server.SendablePacket;
+import net.minestom.server.network.ConnectionState;
+import io.github.term4.polyp.platform.player.ViewRewrites;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import java.util.Set;
 import java.util.HashSet;
 import io.github.term4.polyp.Polyp;
@@ -61,6 +68,8 @@ public final class SharedTeam {
     // username -> the profile name their 1.8 tab entry carries (a game's sort name), while it differs
     private static final Map<String, String> aliases = new HashMap<>();
     private static final Set<String> suspended = new HashSet<>();
+    // viewer -> the names teams of the app's own hold on that one client
+    private static final Map<UUID, Set<String>> claims = new ConcurrentHashMap<>();
 
     private SharedTeam() {}
 
@@ -69,6 +78,40 @@ public final class SharedTeam {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:shared-team", EventFilter.PLAYER);
         node.addListener(PlayerDisconnectEvent.class, e -> onDisconnect(e.getPlayer()));
         polyp.install(node);
+        ViewRewrites.register(SharedTeam::withoutClaimed);
+    }
+
+    /**
+     * {@code viewer}'s client holds {@code names} on teams sent to it alone (a replay's lineup, whose real players are
+     * online): this roster's changes to them skip that client until {@link #release}. Claim before sending the teams.
+     */
+    public static synchronized void claim(@NotNull Player viewer, @NotNull Collection<String> names) {
+        claims.put(viewer.getUuid(), Set.copyOf(names));
+    }
+
+    /** Ends {@link #claim}, once the app's own teams are off the client. */
+    public static synchronized void release(@NotNull Player viewer) {
+        if (claims.remove(viewer.getUuid()) != null && team != null) refresh(viewer);
+    }
+
+    // a modern client disconnects on a removal from a team it does not hold the name on
+    private static SendablePacket withoutClaimed(PolypPlayer viewer, SendablePacket packet) {
+        Set<String> held = claims.get(viewer.getUuid());
+        if (held == null || !(SendablePacket.extractServerPacket(ConnectionState.PLAY, packet) instanceof TeamsPacket teams)
+                || !teams.teamName().equals(TEAM_NAME)) return packet;
+        return switch (teams.action()) {
+            case TeamsPacket.AddEntitiesToTeamAction add ->
+                    new TeamsPacket(TEAM_NAME, new TeamsPacket.AddEntitiesToTeamAction(without(add.entities(), held)));
+            case TeamsPacket.RemoveEntitiesToTeamAction remove ->
+                    new TeamsPacket(TEAM_NAME, new TeamsPacket.RemoveEntitiesToTeamAction(without(remove.entities(), held)));
+            case TeamsPacket.CreateTeamAction create ->
+                    new TeamsPacket(TEAM_NAME, new TeamsPacket.CreateTeamAction(create.settings(), without(create.entities(), held)));
+            default -> packet;
+        };
+    }
+
+    private static List<String> without(Collection<String> names, Set<String> held) {
+        return names.stream().filter(name -> !held.contains(name)).toList();
     }
 
     /** Enrolls or withdraws {@code player} for {@code reason}; each feature calls this on its own config re-evaluation. */
@@ -132,6 +175,7 @@ public final class SharedTeam {
         if (roster.remove(name) != null) sync(name); // with the alias still mapped, so it leaves the team too
         aliases.remove(name);
         suspended.remove(name);
+        claims.remove(player.getUuid());
     }
 
     /** Reconciles the Minestom team with the roster: membership for {@code name}, collision rule for everyone. */
