@@ -17,6 +17,8 @@ import net.minestom.server.event.player.PlayerStartDiggingEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.network.packet.server.play.BlockBreakAnimationPacket;
+import net.minestom.server.network.packet.server.play.WorldEventPacket;
+import io.github.term4.polyp.tracking.ClientVersion;
 import io.github.term4.polyp.mechanics.blocks.DigTime;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterAll;
@@ -118,5 +120,33 @@ class BlockBreakProgressTest extends HeadlessServerTest {
         assertEquals(1, packets.size());
         assertEquals((byte) -1, packets.getFirst().destroyStage());
         instance.setBlock(BLOCK.blockX(), BLOCK.blockY(), BLOCK.blockZ(), Block.STONE);
+    }
+
+    @Test
+    void modernClientsHearTheDig() {
+        instance.setBlock(BLOCK.blockX(), BLOCK.blockY(), BLOCK.blockZ(), Block.STONE);
+        FakePlayer legacy = FakePlayer.connect(instance, new Pos(4.5, 64, 0.5), "LegacyViewer");
+        polyp.clientInfo().setProtocol(miner.player, ClientVersion.SERVER_DIG_EFFECTS_PROTOCOL);
+        polyp.clientInfo().setProtocol(viewer.player, ClientVersion.SERVER_DIG_EFFECTS_PROTOCOL);
+        polyp.clientInfo().setProtocol(legacy.player, ClientVersion.SERVER_DIG_EFFECTS_PROTOCOL - 1);
+        try {
+            EventDispatcher.call(new PlayerStartDiggingEvent(miner.player, instance, instance.getBlock(BLOCK), BLOCK, BlockFace.NORTH));
+            miner.sent.clear();
+            viewer.sent.clear();
+            legacy.sent.clear();
+            for (int i = 0; i < 8; i++) EventDispatcher.call(new InstanceTickEvent(instance, 0, 0));
+
+            List<WorldEventPacket> heard = miner.sent(WorldEventPacket.class);
+            assertEquals(8, heard.size(), "one a tick, the miner included");
+            assertEquals(2, heard.stream().filter(e -> e.effectId() == 2020).count(), "a hit sound every 4th tick");
+            assertTrue(heard.stream().allMatch(e -> e.position().sameBlock(BLOCK) && e.data() == BlockFace.NORTH.ordinal()));
+            assertEquals(8, viewer.sent(WorldEventPacket.class).size());
+            assertEquals(List.of(), legacy.sent(WorldEventPacket.class), "26.2 and older play it themselves");
+        } finally {
+            EventDispatcher.call(new PlayerCancelDiggingEvent(miner.player, instance, instance.getBlock(BLOCK), BLOCK));
+            polyp.clientInfo().setProtocol(miner.player, ClientVersion.UNKNOWN_PROTOCOL);
+            polyp.clientInfo().setProtocol(viewer.player, ClientVersion.UNKNOWN_PROTOCOL);
+            legacy.player.remove();
+        }
     }
 }

@@ -27,6 +27,8 @@ public final class ClientVersion {
     public static final int WORLD_KEEPING_RESPAWN_PROTOCOL_MAX = 578;
     /** 1.20.6, the last client that spends its own ammo on a release; 1.21's ProjectileWeaponItem.useAmmo leaves it to the server. */
     public static final int CLIENT_AMMO_PROTOCOL_MAX = 766;
+    /** 26.3, the first client that leaves a dig's hit sounds and chips to the server (level events 2019/2020). */
+    public static final int SERVER_DIG_EFFECTS_PROTOCOL = 777;
     /** 26.2, the last client that sends its own swing for a block use; 26.3 leaves it to the server. */
     public static final int OWN_USE_SWING_PROTOCOL_MAX = 776;
 
