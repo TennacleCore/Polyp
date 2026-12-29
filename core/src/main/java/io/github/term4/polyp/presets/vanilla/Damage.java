@@ -1,5 +1,9 @@
 package io.github.term4.polyp.presets.vanilla;
 
+import net.minestom.server.entity.damage.DamageType;
+import java.util.Map;
+import net.minestom.server.registry.RegistryKey;
+import net.minestom.server.sound.SoundEvent;
 import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.mechanics.damage.types.floor.HotFloorDamage;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
@@ -22,9 +26,24 @@ public final class Damage {
 
     private Damage() {}
 
+    // the damage types' "effects"
+    private static final Map<RegistryKey<DamageType>, SoundEvent> PLAYER_HURT_SOUNDS = Map.ofEntries(
+            Map.entry(DamageType.IN_FIRE, SoundEvent.ENTITY_PLAYER_HURT_ON_FIRE),
+            Map.entry(DamageType.ON_FIRE, SoundEvent.ENTITY_PLAYER_HURT_ON_FIRE),
+            Map.entry(DamageType.LAVA, SoundEvent.ENTITY_PLAYER_HURT_ON_FIRE),
+            Map.entry(DamageType.HOT_FLOOR, SoundEvent.ENTITY_PLAYER_HURT_ON_FIRE),
+            Map.entry(DamageType.CAMPFIRE, SoundEvent.ENTITY_PLAYER_HURT_ON_FIRE),
+            Map.entry(DamageType.FIREBALL, SoundEvent.ENTITY_PLAYER_HURT_ON_FIRE),
+            Map.entry(DamageType.UNATTRIBUTED_FIREBALL, SoundEvent.ENTITY_PLAYER_HURT_ON_FIRE),
+            Map.entry(DamageType.DROWN, SoundEvent.ENTITY_PLAYER_HURT_DROWN),
+            Map.entry(DamageType.FREEZE, SoundEvent.ENTITY_PLAYER_HURT_FREEZE),
+            Map.entry(DamageType.SWEET_BERRY_BUSH, SoundEvent.ENTITY_PLAYER_HURT_SWEET_BERRY_BUSH),
+            Map.entry(DamageType.THORNS, SoundEvent.ENCHANT_THORNS_HIT));
+
     public static DamageConfig config() {
         return DamageConfig.builder()
                 .enabledTypes(KeySet.ALL)
+                .playerHurtSound(ctx -> PLAYER_HURT_SOUNDS.getOrDefault(ctx.snap().type().minecraftType(), SoundEvent.ENTITY_PLAYER_HURT))
                 .typeConfigs(
                         DamageTypeConfig.builder(HotFloorDamage.KEY).baseAmount(1.0).exhaustion(0.1f).build(),
                         fallDamage(),

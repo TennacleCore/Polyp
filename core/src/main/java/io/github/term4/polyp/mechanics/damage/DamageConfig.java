@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.damage;
 
+import net.minestom.server.sound.SoundEvent;
 import io.github.term4.polyp.api.event.damage.DamageEvent;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.config.Config;
@@ -45,6 +46,8 @@ public final class DamageConfig extends Config<DamageContext, DamageConfig> {
     public final FieldValue<DamageContext, KnockbackConfig> hurtKnockback;
     /** How what a hit on a player sends waits ({@link PacketDelay}); unset lands it at once. A type opts out with {@link DamageTypeConfig#held}. */
     public final @Nullable FieldValue<DamageContext, PacketDelay> hitHold;
+    /** What viewers hear when a player is hurt; unset Minestom's (on-fire for {@code on_fire}, else the plain hurt). */
+    public final @Nullable FieldValue<DamageContext, SoundEvent> playerHurtSound;
 
     /** Per-type config overrides, keyed by {@link DamageTypeConfig#key()}. Unset knobs fall back to this config. */
     public final Map<Key, DamageTypeConfig> typeConfigs;
@@ -65,6 +68,7 @@ public final class DamageConfig extends Config<DamageContext, DamageConfig> {
         syncHurtVelocity = b.syncHurtVelocity;
         hurtKnockback = b.hurtKnockback;
         hitHold = b.hitHold;
+        playerHurtSound = b.playerHurtSound;
         enabledTypes = b.enabledTypes;
         typeConfigs = Map.copyOf(b.typeConfigs);
         customComponents = b.customComponents;

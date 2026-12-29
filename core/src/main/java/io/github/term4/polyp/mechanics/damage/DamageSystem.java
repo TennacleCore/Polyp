@@ -74,7 +74,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
@@ -538,7 +537,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             } finally {
                 HURT_SOUND.set(outer);
             }
-            if (pending.sound != null) hurtSound(living, pending.sound);
+            if (pending.sound != null) hurtSound(living, playerHurtSound(living, snap, pending.sound));
             return true;
         }
         living.setTag(REPLACEMENT, true);
@@ -565,7 +564,20 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         Pos at = victim.getPosition();
         Sound.Source category = victim instanceof Player ? Sound.Source.PLAYER : Sound.Source.HOSTILE;
         victim.sendPacketToViewers(AdventurePacketConvertor.createSoundPacket(
-                Sound.sound(sound, category, 1.0f, 1.0f), at.x(), at.y(), at.z()));
+                Sound.sound(sound, category, 1.0f, voicePitch()), at.x(), at.y(), at.z()));
+    }
+
+    // getVoicePitch, both eras
+    private static float voicePitch() {
+        var r = ThreadLocalRandom.current();
+        return (r.nextFloat() - r.nextFloat()) * 0.2f + 1.0f;
+    }
+
+    private SoundEvent playerHurtSound(LivingEntity victim, DamageSnapshot snap, SoundEvent fallback) {
+        if (!(victim instanceof Player)) return fallback;
+        DamageContext ctx = contextFor(snap);
+        DamageConfig scoped = ctx.snap().config();
+        return FieldValue.resolve(scoped != null ? scoped.playerHurtSound : null, ctx, fallback);
     }
 
     /** Mirrors Minestom's {@code damage()}: absorption hearts absorb first, then health. */
@@ -592,8 +604,9 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
                 damage.getSourcePosition()));
         SoundEvent sound = damage.getSound(living);
         if (sound == null) return;
+        sound = playerHurtSound(living, snap, sound);
         Sound.Source category = living instanceof Player ? Sound.Source.PLAYER : Sound.Source.HOSTILE;
-        at.emit(Recipients.VIEWERS, FxEffect.sound(sound, category, 1.0f, 1.0f));
+        at.emit(Recipients.VIEWERS, FxEffect.sound(sound, category, 1.0f, voicePitch()));
     }
 
     /**
@@ -655,20 +668,14 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             }
         }
         for (DamageType type : extraTypes) system.registry.enable(type.key());
-        // producers start from the INSTALL config alone, so a scoped one naming another type is inert forever
+        // a scope naming a type starts its producer; enabledTypes keeps it off where another scope says so
         polyp.profiles().validator(MechanicsKeys.DAMAGE, scoped -> {
             for (Key key : scoped.typeConfigs.keySet()) {
-                if (!system.registry.isEnabled(key) && INERT_WARNED.add(key)) {
-                    LOGGER.warn("a scoped damage config names {}, which the install config never started - "
-                            + "the producer stays off and the scoped tuning is inert", key);
-                }
+                if (system.registry.contains(key)) system.registry.enable(key);
             }
         });
         return system;
     }
-
-    private static final Set<Key> INERT_WARNED = ConcurrentHashMap.newKeySet();
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(DamageSystem.class);
 
     /**
      * Pre-event early-out: while the target's window is active, an attempt that can't beat the stored highwater is

@@ -16,8 +16,6 @@ import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionPacket;
 import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.function.Consumer;
@@ -27,17 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class HotFloorTest extends HeadlessServerTest {
 
     private static final int X = 130, Z = 130;
-
-    // the vanilla18 install never starts it
-    @BeforeAll
-    static void start() {
-        services.damage().registry().enable(HotFloorDamage.KEY);
-    }
-
-    @AfterAll
-    static void stop() {
-        services.damage().registry().disable(HotFloorDamage.KEY);
-    }
 
     private static float standOnMagma(String name, boolean modern, Consumer<Player> setup) {
         instance.setBlock(X, 63, Z, Block.MAGMA_BLOCK);

@@ -45,6 +45,7 @@ public final class MechanicsProfiles {
 
     /** The server-wide fallback profile. */
     public void setGlobal(@Nullable MechanicsProfile profile) {
+        validate(profile);
         this.global = profile;
         changed(null);
     }
@@ -59,18 +60,21 @@ public final class MechanicsProfiles {
     }
 
     public void setWorld(MechanicsWorld world, @Nullable MechanicsProfile profile) {
+        validate(profile);
         assign(world, profile);
         changed(null);
     }
     public @Nullable MechanicsProfile world(MechanicsWorld world) { return world.getTag(PROFILE); }
 
     public void setInstance(Instance instance, @Nullable MechanicsProfile profile) {
+        validate(profile);
         assign(instance, profile);
         changed(null);
     }
     public @Nullable MechanicsProfile instance(Instance instance) { return instance.getTag(PROFILE); }
 
     public void setPlayer(Player player, @Nullable MechanicsProfile profile) {
+        validate(profile);
         assign(player, profile);
         changed(player);
     }
@@ -79,21 +83,27 @@ public final class MechanicsProfiles {
     private final Map<ConfigKey<?>, Consumer<Object>> validators = new ConcurrentHashMap<>();
 
     /**
-     * A system's own check on a value written into any scope. It runs on the WRITE, never on a resolve, so it
-     * can say what a resolve cannot: that a scoped config asks for something the install never turned on.
+     * A system's own check on a value written into any scope, targeted values included. It runs on the WRITE,
+     * never on a resolve: the place a system starts what a scoped config asks for and its install never did.
      */
     @SuppressWarnings("unchecked")
     public <C> void validator(@NotNull ConfigKey<C> key, @NotNull Consumer<C> check) {
         validators.put(key, (Consumer<Object>) check);
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void validate(@Nullable MechanicsProfile profile) {
+        if (profile == null) return;
+        validators.forEach((key, check) -> {
+            Object value = profile.get((ConfigKey) key);
+            if (value != null) check.accept(value);
+            for (Object t : profile.targeted((ConfigKey) key)) check.accept(((MechanicsProfile.Targeted<?>) t).value());
+        });
+    }
+
     // single-member assignment: merges into the scope's existing profile instead of replacing it
 
     private MechanicsProfile with(@Nullable MechanicsProfile base, ConfigKey<?> key, @Nullable Object value) {
-        if (value != null) {
-            Consumer<Object> check = validators.get(key);
-            if (check != null) check.accept(value);
-        }
         MechanicsProfile.Builder b = base != null ? base.toBuilder() : MechanicsProfile.builder();
         @SuppressWarnings("unchecked")
         ConfigKey<Object> typed = (ConfigKey<Object>) key;

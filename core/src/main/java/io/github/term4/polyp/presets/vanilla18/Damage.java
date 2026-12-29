@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import net.minestom.server.sound.SoundEvent;
 import io.github.term4.polyp.config.KeySet;
 import io.github.term4.polyp.mechanics.damage.types.floor.HotFloorDamage;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
@@ -31,6 +32,7 @@ public final class Damage {
                 .syncHurtVelocity(true)
                 .hurtKnockback(Knockback.hurt())
                 .enabledTypes(KeySet.except(HotFloorDamage.KEY)) // no magma before 1.10
+                .playerHurtSound(SoundEvent.ENTITY_PLAYER_HURT)
                 .typeConfigs(
                         fallDamage(),
                         inFireDamage(),
