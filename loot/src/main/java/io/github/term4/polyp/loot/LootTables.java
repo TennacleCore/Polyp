@@ -8,6 +8,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystemAlreadyExistsException;
+import java.nio.file.FileSystems;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -107,6 +113,23 @@ public final class LootTables {
                 throw new UncheckedIOException(e);
             }
             return this;
+        }
+
+        /** {@link #datapack} from a classpath folder, in a jar or not. */
+        public Builder resources(ClassLoader loader, String root) {
+            URL url = loader.getResource(root + "/data");
+            if (url == null) throw new LootException("no " + root + "/data on the classpath");
+            try {
+                URI uri = url.toURI();
+                if (!"jar".equals(uri.getScheme())) return datapack(Path.of(uri).getParent());
+                try (FileSystem jar = FileSystems.newFileSystem(uri, Map.of())) {
+                    return datapack(jar.getPath("/" + root));
+                } catch (FileSystemAlreadyExistsException open) {
+                    return datapack(FileSystems.getFileSystem(uri).getPath("/" + root));
+                }
+            } catch (URISyntaxException | IOException e) {
+                throw new LootException("could not open " + url, e);
+            }
         }
 
         /** Replaces the datapack's recipes. */

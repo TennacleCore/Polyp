@@ -18,7 +18,14 @@ import net.minestom.server.registry.RegistryKey;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -139,6 +146,27 @@ class LootTablesTest {
         var e = assertThrows(LootException.class, () -> one("""
                 {"pools":[{"rolls":1,"conditions":[{"condition":"myapp:nope"}],"entries":[]}]}"""));
         assertTrue(e.getMessage().contains("myapp:nope"), e.getMessage());
+    }
+
+    @Test
+    void readsFromJar() throws Exception {
+        Path jar = Files.createTempFile("pack", ".jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(jar))) {
+            for (String dir : List.of("pack/", "pack/data/", "pack/data/myapp/", "pack/data/myapp/loot_table/", "pack/data/myapp/loot_table/chests/")) {
+                out.putNextEntry(new JarEntry(dir));
+                out.closeEntry();
+            }
+            out.putNextEntry(new JarEntry("pack/data/myapp/loot_table/chests/a.json"));
+            out.write("""
+                    {"pools":[{"rolls":1,"entries":[{"type":"item","name":"stick"}]}]}""".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        try (var loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, null)) {
+            LootTables t = LootTables.builder().resources(loader, "pack").build();
+            assertEquals(Material.STICK, t.get(Key.key("myapp:chests/a")).roll(LootContext.builder(t).build()).getFirst().material());
+        } finally {
+            Files.deleteIfExists(jar);
+        }
     }
 
     @Test
