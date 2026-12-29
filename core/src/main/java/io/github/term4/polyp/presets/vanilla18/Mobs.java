@@ -1,5 +1,8 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import java.util.List;
 import io.github.term4.polyp.mechanics.mobs.Difficulty;
 import io.github.term4.polyp.mechanics.mobs.DifficultyScaling;
 import io.github.term4.polyp.mechanics.mobs.MeleeReach;
@@ -97,6 +100,10 @@ public final class Mobs {
                 .avoidsWater(true)
                 .hurtSound(MobSound.of(SoundEvent.ENTITY_IRON_GOLEM_HURT, 1.0f))
                 .deathSound(MobSound.of(SoundEvent.ENTITY_IRON_GOLEM_DEATH, 1.0f))
+                // dropFewItems: 0-2 poppies, 3-5 iron; looting unread (26's table matches)
+                .drops((death, random) -> List.of(
+                        ItemStack.of(Material.POPPY, random.nextInt(3)),
+                        ItemStack.of(Material.IRON_INGOT, 3 + random.nextInt(3))))
                 .stepSound(MobSound.of(SoundEvent.ENTITY_IRON_GOLEM_STEP, 1.0f))
                 .build();
     }

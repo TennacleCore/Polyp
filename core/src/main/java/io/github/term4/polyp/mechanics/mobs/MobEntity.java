@@ -1,5 +1,9 @@
 package io.github.term4.polyp.mechanics.mobs;
 
+import io.github.term4.polyp.entity.DroppedItemEntity;
+import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Looting;
+import net.minestom.server.item.ItemStack;
+import java.util.concurrent.ThreadLocalRandom;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.config.FieldValue;
@@ -93,6 +97,8 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
     private int livingSoundTime;
     protected int hurtTime;
     protected int deathTicks;
+    private long playerHitTick = -1;
+    private boolean droppedLoot;
     private BlockVec home = BlockVec.ZERO;
     private float homeDistance = -1.0f;
     private float walkedOnStep;
@@ -665,9 +671,11 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
             revengeTarget = le;
             revengeTimer = getAliveTicks();
         }
+        if (source instanceof Player) playerHitTick = getAliveTicks();
         if (isDead()) {
             MobSound death = knob(kind.deathSound, null);
             if (death != null) play(Fx.MOB_DEATH, death);
+            dropLoot(source);
             return;
         }
         if (outcome != DamageOutcome.FRESH_DAMAGE) return;
@@ -677,6 +685,20 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
     }
 
     final void hurt(@Nullable Entity source, DamageOutcome outcome) { hurtBy(source, outcome); }
+
+    // 1.8 entityDropItem: from the feet, a 0.2 hop and a little spread, 10 ticks before pickup
+    private void dropLoot(@Nullable Entity killer) {
+        MobDrops drops = knob(kind.drops, null);
+        if (drops == null || getInstance() == null || droppedLoot) return;
+        droppedLoot = true;
+        boolean byPlayer = playerHitTick >= 0 && getAliveTicks() - playerHitTick < 100;
+        var random = ThreadLocalRandom.current();
+        for (ItemStack stack : drops.roll(new MobDrops.Death(this, killer, byPlayer, Looting.level(killer)), random)) {
+            if (stack.isAir()) continue;
+            Vec hop = new Vec(random.nextDouble() * 0.2 - 0.1, 0.2, random.nextDouble() * 0.2 - 0.1);
+            DroppedItemEntity.spawn(world(), getPosition(), hop, stack, null, 10);
+        }
+    }
 
     protected void play(Key fx, MobSound sound) {
         Fx.play(services(), fx, FxContext.of(this).withDetail(sound.rolled(random)));

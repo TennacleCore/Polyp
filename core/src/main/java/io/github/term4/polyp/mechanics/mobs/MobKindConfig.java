@@ -56,6 +56,8 @@ public final class MobKindConfig extends Config<MobContext, MobKindConfig> {
     public final @Nullable FieldValue<MobContext, MobSound> hurtSound;
     public final @Nullable FieldValue<MobContext, MobSound> deathSound;
     public final @Nullable FieldValue<MobContext, MobSound> stepSound;
+    /** Unset, none. */
+    public final @Nullable FieldValue<MobContext, MobDrops> drops;
     public final @Nullable FieldValue<MobContext, Boolean> hidesInBlocks;
     public final @Nullable FieldValue<MobContext, Boolean> callsFromBlocks;
     public final @Nullable FieldValue<MobContext, Predicate<Block>> breaks;
@@ -105,6 +107,7 @@ public final class MobKindConfig extends Config<MobContext, MobKindConfig> {
         this.hurtSound = b.hurtSound;
         this.deathSound = b.deathSound;
         this.stepSound = b.stepSound;
+        this.drops = b.drops;
         this.hidesInBlocks = b.hidesInBlocks;
         this.callsFromBlocks = b.callsFromBlocks;
         this.breaks = b.breaks;
