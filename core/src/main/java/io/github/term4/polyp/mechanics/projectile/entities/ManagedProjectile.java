@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.projectile.entities;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import java.util.List;
 
+import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
 import net.minestom.server.potion.Potion;
 
@@ -28,6 +29,7 @@ import io.github.term4.polyp.mechanics.knockback.KnockbackSnapshot;
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ProjectileContext;
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ResolvedHit;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
@@ -114,7 +116,7 @@ public class ManagedProjectile extends ProjectileEntity {
             switch (blocked) {
                 case PASS_THROUGH -> { passThrough(target); return false; }
                 case DEFLECT -> { bounce(hit, target); return false; }
-                case DESTROY -> { onRefusedImpact(target); behavior.onImpact(this, target); return true; }
+                case DESTROY -> { playHitSound(); onRefusedImpact(target); behavior.onImpact(this, target); return true; }
                 case HIT, IMPACT -> { /* fall through to onImpact + removeOnHit */ }
             }
         }
@@ -220,15 +222,20 @@ public class ManagedProjectile extends ProjectileEntity {
         onImpact(hitEntity);
     }
 
+    // vanilla sounds at the contact point whatever the damage did
+    private void playHitSound() {
+        if (!(snap.type() instanceof ThrowableItemType throwable) || throwable.hitSound() == null) return;
+        Pos at = impactPosition() != null ? impactPosition() : getPosition();
+        Fx.play(services(), throwable.hitSound(), FxContext.at(MechanicsWorld.of(this), at, this));
+    }
+
     private void fireImpact(@Nullable Entity hit) {
         if (hit instanceof LivingEntity living) {
             for (CustomPotionEffect e : hitEffects) {
                 VanillaPotions.addEffect(living, new Potion(e.id(), e.amplifier(), e.duration(), VanillaPotions.flags(e)));
             }
         }
-        if (snap.type() instanceof ThrowableItemType throwable && throwable.hitSound() != null) {
-            Fx.play(services(), throwable.hitSound(), FxContext.of(this));
-        }
+        playHitSound();
         onImpact(hit);
         behavior.onImpact(this, hit);
     }
