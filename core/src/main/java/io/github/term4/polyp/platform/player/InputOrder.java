@@ -17,8 +17,20 @@ import java.util.function.ToIntFunction;
 /**
  * When a player's queued packets are handled each tick, and in what order. {@code rank} sorts one tick's batch,
  * lower first, arrival order kept within a rank; {@code null} = arrival order.
+ *
+ * @param onArrival packet kinds that drain the queue as they arrive, between ticks, instead of waiting for the
+ *                  tick; empty = all wait
  */
-public record InputOrder(@NotNull Drain drain, @Nullable ToIntFunction<ClientPacket> rank) {
+public record InputOrder(@NotNull Drain drain, @Nullable ToIntFunction<ClientPacket> rank,
+                         @NotNull List<Class<? extends ClientPacket>> onArrival) {
+
+    public InputOrder {
+        onArrival = List.copyOf(onArrival);
+    }
+
+    public InputOrder(@NotNull Drain drain, @Nullable ToIntFunction<ClientPacket> rank) {
+        this(drain, rank, List.of());
+    }
 
     public enum Drain {
         /** Before any world task or entity, as both vanillas run the network before the world. */
@@ -36,7 +48,22 @@ public record InputOrder(@NotNull Drain drain, @Nullable ToIntFunction<ClientPac
     private static long serverTick;
 
     public @NotNull InputOrder ranked(@Nullable ToIntFunction<ClientPacket> rank) {
-        return new InputOrder(drain, rank);
+        return new InputOrder(drain, rank, onArrival);
+    }
+
+    /**
+     * <b>Experimental, possibly unstable</b>: {@code kinds} are handled the moment they arrive, with everything queued
+     * before them. MineMen 1.21 does this for attacks: knockback leaves one round trip after the click, with no wait
+     * for the tick. Server-ticked players: the global scheduler's tick-start pass takes no tick-thread lock, so a
+     * scheduled task that edits a player can overlap an early drain.
+     */
+    @SafeVarargs
+    public final @NotNull InputOrder onArrival(@NotNull Class<? extends ClientPacket>... kinds) {
+        return new InputOrder(drain, rank, List.of(kinds));
+    }
+
+    public boolean drainsOnArrival(@NotNull ClientPacket packet) {
+        return !onArrival.isEmpty() && matches(onArrival, packet);
     }
 
     /** {@code kinds} after everything else in their tick. */

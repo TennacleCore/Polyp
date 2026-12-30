@@ -145,6 +145,11 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
         return Holder.RESOLVER.ownsCurrentTick(entity);
     }
 
+    /** See {@link Resolver#runBetweenTicks}. */
+    static boolean runBetweenTicks(@NotNull Entity entity, @NotNull Runnable task) {
+        return Holder.RESOLVER.runBetweenTicks(entity, task);
+    }
+
     /**
      * One movement step for a hand-driven entity, against ITS world's blocks - Minestom's {@code movementTick}
      * collides against the backing instance only, so an entity in a virtual world would fall through placed blocks
@@ -192,6 +197,24 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
          * a just-adopted entity late - ownership, not timing, closes the double-tick.
          */
         default boolean ownsCurrentTick(@NotNull Entity entity) {
+            return true;
+        }
+
+        /**
+         * Runs {@code task} soon, off the caller's thread, once {@code entity}'s tick owner is between ticks, and
+         * never alongside that owner's tick. False = it can't; leave the work for the tick. Server-owned: the
+         * dispatcher thread's lock, which the global scheduler's tick-start pass does not take, so scheduled tasks
+         * can still overlap (experimental, possibly unstable).
+         */
+        default boolean runBetweenTicks(@NotNull Entity entity, @NotNull Runnable task) {
+            if (externallyTicked(entity) || entity.getInstance() == null) return false;
+            Thread.startVirtualThread(() -> {
+                try {
+                    entity.acquirable().sync(e -> task.run());
+                } catch (IllegalStateException unassigned) {
+                    // no dispatcher thread yet: the tick picks the work up
+                }
+            });
             return true;
         }
 

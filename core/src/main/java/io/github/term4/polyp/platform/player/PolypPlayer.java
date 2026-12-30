@@ -181,6 +181,8 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     private final ArrayBlockingQueue<ClientPacket> inbox = new ArrayBlockingQueue<>(ServerProperties.PLAYER_PACKET_QUEUE_SIZE.get());
     private volatile @Nullable InputOrder inputOrder;
     private boolean updating;
+    private final Object drainLock = new Object();
+    private int drainedEarly;
     private long drainedTick = -1;
     private long drainedServerTick = -1;
 
@@ -194,7 +196,17 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     private void enqueue(ClientPacket packet) {
-        if (!inbox.offer(packet)) kick(Component.text("Too Many Packets", NamedTextColor.RED));
+        if (!inbox.offer(packet)) {
+            kick(Component.text("Too Many Packets", NamedTextColor.RED));
+            return;
+        }
+        InputOrder order = inputOrder;
+        if (order != null && order.drainsOnArrival(packet)) MechanicsWorld.runBetweenTicks(this, this::drainOnArrival);
+    }
+
+    private void drainOnArrival() {
+        if (getInstance() == null || isRemoved()) return;
+        drain(true);
     }
 
     @Override public void update(long time) {
@@ -227,9 +239,23 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     private void drainInbox() {
-        if (inbox.isEmpty()) return;
-        List<ClientPacket> batch = new ArrayList<>(Math.min(inbox.size(), ServerProperties.PLAYER_PACKET_PER_TICK.get()));
-        inbox.drainTo(batch, ServerProperties.PLAYER_PACKET_PER_TICK.get());
+        drain(false);
+    }
+
+    // early drains share the tick's packet cap, so attack spam can't multiply it
+    private void drain(boolean early) {
+        synchronized (drainLock) {
+            int cap = ServerProperties.PLAYER_PACKET_PER_TICK.get() - drainedEarly;
+            if (!early) drainedEarly = 0;
+            if (cap <= 0 || inbox.isEmpty()) return;
+            List<ClientPacket> batch = new ArrayList<>(Math.min(inbox.size(), cap));
+            inbox.drainTo(batch, cap);
+            if (early) drainedEarly += batch.size();
+            process(batch);
+        }
+    }
+
+    private void process(List<ClientPacket> batch) {
         InputOrder order = inputOrder;
         var rank = order != null ? order.rank() : null;
         if (rank != null) batch.sort(Comparator.comparingInt(rank)); // stable: arrival order within a rank
