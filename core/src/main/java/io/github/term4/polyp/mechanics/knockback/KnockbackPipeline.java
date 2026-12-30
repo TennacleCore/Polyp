@@ -34,16 +34,24 @@ public final class KnockbackPipeline {
         /** The assembled extra vector (sprint/enchant, already level-scaled), or {@code null} when the level is 0. */
         public final @Nullable Vec extra;
         public final double extraLevel;
+        /** The ground state the knockback reads: the server's, or a sync's prediction. */
+        public final boolean victimOnGround;
         public Vec kb;
 
         public State(KnockbackConfigResolver.KnockbackContext ctx, KnockbackConfigResolver.ResolvedKnockbackConfig cfg,
                      Vec victimVelocity, Vec base, @Nullable Vec extra, double extraLevel) {
+            this(ctx, cfg, victimVelocity, base, extra, extraLevel, MotionTracker.onGround(ctx.snap().target()));
+        }
+
+        public State(KnockbackConfigResolver.KnockbackContext ctx, KnockbackConfigResolver.ResolvedKnockbackConfig cfg,
+                     Vec victimVelocity, Vec base, @Nullable Vec extra, double extraLevel, boolean victimOnGround) {
             this.ctx = ctx;
             this.cfg = cfg;
             this.victimVelocity = victimVelocity;
             this.base = base;
             this.extra = extra;
             this.extraLevel = extraLevel;
+            this.victimOnGround = victimOnGround;
             this.kb = base;
         }
     }
@@ -97,7 +105,7 @@ public final class KnockbackPipeline {
 
     /** 26.1 anti-juggle: an airborne victim keeps its own motY ({@code airborneVertical} false); 1.8 always lifts. */
     public static final Stage AIRBORNE_GATE = s -> {
-        if (!s.cfg.airborneVertical() && !MotionTracker.onGround(s.ctx.snap().target())) {
+        if (!s.cfg.airborneVertical() && !s.victimOnGround) {
             s.kb = new Vec(s.kb.x(), s.victimVelocity.y(), s.kb.z());
         }
     };

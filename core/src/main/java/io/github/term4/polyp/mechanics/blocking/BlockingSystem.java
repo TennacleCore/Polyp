@@ -2,7 +2,6 @@ package io.github.term4.polyp.mechanics.blocking;
 
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.coordinate.Vec;
-import io.github.term4.polyp.mechanics.knockback.KnockbackSystem;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.ScopedSystem;
 import io.github.term4.polyp.Polyp;
@@ -152,20 +151,19 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
         if (!damage.snap().type().protectionCategories().contains(ProtectionCategory.PROJECTILE)
                 && damage.snap().source() instanceof LivingEntity attacker) {
             disable(p, item, attacker);
-            if (reduced > 0 && r.partialBlockPush() != null) pushTowards(p, attacker, r.partialBlockPush());
+            if (r.blockPush() != null && (reduced > 0 || r.wholeBlockPushes())) pushTowards(p, attacker, r.blockPush(), r.blockPushCarry());
         }
         return new Block(reduced, item, r.fullBlockLands());
     }
 
     // blockedByItem's knockback(defender - attacker) pulls the defender in; with the hit's push, a net 0.15 away
-    private void pushTowards(Player defender, LivingEntity attacker, double power) {
-        KnockbackSystem knockback = services.knockback();
+    private void pushTowards(Player defender, LivingEntity attacker, double power, BlockPush carry) {
         power *= 1.0 - defender.getAttributeValue(Attribute.KNOCKBACK_RESISTANCE);
-        if (knockback == null || power <= 0) return;
+        if (power <= 0) return;
         double dx = defender.getPosition().x() - attacker.getPosition().x();
         double dz = defender.getPosition().z() - attacker.getPosition().z();
         if (dx * dx + dz * dz < 1.0E-5) return;
-        knockback.pullFirst(defender, new Vec(dx, 0, dz).normalize().mul(power));
+        carry.apply(defender, new Vec(dx, 0, dz).normalize().mul(power), services);
     }
 
     // BlocksAttacks.hurtBlockingItem

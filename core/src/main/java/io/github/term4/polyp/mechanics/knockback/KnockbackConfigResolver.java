@@ -5,6 +5,10 @@ import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.mechanics.knockback.sync.Horizon;
+import io.github.term4.polyp.mechanics.knockback.sync.KnockbackSync;
+import io.github.term4.polyp.mechanics.knockback.sync.Landing;
+import io.github.term4.polyp.mechanics.knockback.sync.Latency;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.tracking.SprintTracker;
@@ -110,14 +114,22 @@ public final class KnockbackConfigResolver {
                 FieldValue.resolve(cfg.wireRule, ctx),
                 FieldValue.resolve(cfg.airborneVertical, ctx, Boolean.TRUE), // 1.8 always lifts
                 FieldValue.resolve(cfg.resistance, ctx, KnockbackConfig.Resistance.NONE),
+                FieldValue.resolve(cfg.syncLatency, ctx),
+                FieldValue.resolve(cfg.syncHorizon, ctx, DEFAULT_HORIZON),
+                FieldValue.resolve(cfg.syncLanding, ctx, DEFAULT_LANDING),
+                FieldValue.resolve(cfg.syncAdvanceAirborne, ctx, Boolean.FALSE),
                 FieldValue.resolve(cfg.meleeVelocityToViewers, ctx, Boolean.TRUE),
                 cfg.customComponents,
                 cfg.frictionRule,
                 cfg.combineRule,
                 cfg.boundsRule,
-                cfg.stages
+                cfg.stages,
+                cfg.syncRule
         );
     }
+
+    private static final Horizon DEFAULT_HORIZON = new Horizon(1.0, 0.0, Horizon.Rounding.FLOOR, 0.0, null);
+    private static final Landing DEFAULT_LANDING = Landing.arc(null);
 
     /** Resolved plain values, defaults coalesced here; {@code null} only where unset is semantic (bounds = no clamp, velocity = the victim's scope chain). */
     public record ResolvedKnockbackConfig(
@@ -149,11 +161,22 @@ public final class KnockbackConfigResolver {
             @Nullable KnockbackConfig.WireRule wireRule,
             boolean airborneVertical,
             KnockbackConfig.Resistance resistance,
+            @Nullable Latency syncLatency,
+            Horizon syncHorizon,
+            Landing syncLanding,
+            boolean syncAdvanceAirborne,
             boolean meleeVelocityToViewers,
             @Nullable List<KnockbackComponent> customComponents,
             @Nullable KnockbackConfig.FrictionRule frictionRule,
             @Nullable KnockbackConfig.CombineRule combineRule,
             @Nullable KnockbackConfig.BoundsRule boundsRule,
-            @Nullable List<KnockbackPipeline.Stage> stages
-    ) {}
+            @Nullable List<KnockbackPipeline.Stage> stages,
+            @Nullable KnockbackSync syncRule
+    ) {
+        /** {@link #syncRule}, else the {@code sync*} knobs; null = no sync. */
+        public @Nullable KnockbackSync sync() {
+            if (syncRule != null) return syncRule;
+            return syncLatency != null ? KnockbackSync.predicted(syncLatency, syncHorizon, syncLanding, syncAdvanceAirborne) : null;
+        }
+    }
 }

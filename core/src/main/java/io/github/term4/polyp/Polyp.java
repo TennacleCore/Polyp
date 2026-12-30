@@ -5,6 +5,7 @@ import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.compatibility.SpectatorHud;
 import io.github.term4.polyp.platform.compatibility.SpectatorMode;
 import io.github.term4.polyp.mechanics.attack.FakeHits;
+import io.github.term4.polyp.mechanics.attack.SwingStrikes;
 import io.github.term4.polyp.platform.SharedTeam;
 import io.github.term4.polyp.platform.clientmods.ClientMod;
 import io.github.term4.polyp.platform.clientmods.ClientMods;
@@ -201,6 +202,7 @@ public final class Polyp {
         EffectParticles.install(this); // the swirl other players see: vanilla mirrors effects into the metadata
         // inert unless AttackConfig.fakeHits or CompatConfig.fistRayHits
         FakeHits.install(this);
+        SwingStrikes.install(this); // inert unless AttackConfig.swingStrikes
         if (installWorldSounds) WorldSounds.install(this);
         if (guardCraftingGrid) CraftingGrid.install(this);
         profiles.onChange(changed -> {

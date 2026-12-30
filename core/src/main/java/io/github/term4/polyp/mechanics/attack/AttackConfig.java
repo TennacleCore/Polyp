@@ -34,6 +34,8 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     public final FieldValue<AttackContext, AttackEvent.CriticalRule> criticalRule;
     /** Arms the {@link FakeHits} swing fill for attackers in this scope; {@code null} = off (the compat layer may still fill bare fists). */
     public final @Nullable FakeHitConfig fakeHits;
+    /** Arms {@link SwingStrikes} for attackers in this scope; {@code null} = off. */
+    public final @Nullable SwingStrikeConfig swingStrikes;
     /**
      * Attacker self-slowdown on their own tracked horizontal velocity; affects only their next knockback's friction
      * fold, never the damage/KB dealt. {@code 1.0} = none; vanilla {@link #VANILLA_FULL_HIT_SCALE}.
@@ -73,6 +75,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         ruleset = b.ruleset;
         criticalRule = b.criticalRule;
         fakeHits = b.fakeHits;
+        swingStrikes = b.swingStrikes;
         fullHitScale = b.fullHitScale;
         suppressSprintResetEcho = b.suppressSprintResetEcho;
         reachPadding = b.reachPadding;
@@ -92,6 +95,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         return b
                 .subConfig(subConfig != null ? subConfig : base.subConfig)
                 .fakeHits(fakeHits != null ? fakeHits : base.fakeHits)
+                .swingStrikes(swingStrikes != null ? swingStrikes : base.swingStrikes)
                 .build();
     }
 
@@ -107,6 +111,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         @Override protected Builder self() { return this; }
         private Function<AttackContext, AttackConfig> subConfig;
         private FakeHitConfig fakeHits;
+        private SwingStrikeConfig swingStrikes;
 
         Builder() {
             enabled = FieldValue.constant(true);
@@ -124,11 +129,14 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
             super(c);
             subConfig = c.subConfig;
             fakeHits = c.fakeHits;
+            swingStrikes = c.swingStrikes;
         }
 
         public Builder subConfig(Function<AttackContext, AttackConfig> fn) { subConfig = fn; return this; }
 
         public Builder fakeHits(@Nullable FakeHitConfig v) { fakeHits = v; return this; }
+
+        public Builder swingStrikes(@Nullable SwingStrikeConfig v) { swingStrikes = v; return this; }
 
         public AttackConfig build() { return new AttackConfig(this); }
     }

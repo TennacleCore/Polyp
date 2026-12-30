@@ -3,7 +3,9 @@ package io.github.term4.polyp.mechanics.knockback;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.knockback.KnockbackEvent;
+import io.github.term4.polyp.mechanics.knockback.sync.KnockbackSync;
 import io.github.term4.polyp.tracking.SprintTracker;
+import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.tracking.motion.VelocityContext;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 import io.github.term4.polyp.util.Directions;
@@ -91,9 +93,18 @@ public final class KnockbackCalculator {
 
         // threaded onto the state ctx so every stage/component reads the same velocity
         VelocityRule velRule = KnockbackConfigResolver.effectiveVelocity(cfg.velocity(), t, services);
-        Vec vel = KnockbackSystem.foldPull(t, velRule.estimate(VelocityContext.of(t, services.sprintTracker())));
+        KnockbackConfigResolver.KnockbackContext stateCtx = ctx.withVelocity(velRule);
+        Vec estimate = velRule.estimate(VelocityContext.of(t, services.sprintTracker()));
+        boolean onGround = MotionTracker.onGround(t);
+        KnockbackSync sync = cfg.sync();
+        KnockbackSync.Arrival arrival = sync != null ? sync.predict(stateCtx, estimate, onGround) : null;
+        if (arrival != null) {
+            estimate = arrival.velocity();
+            onGround = arrival.onGround();
+        }
+        Vec vel = KnockbackSystem.foldPull(t, estimate, onGround);
 
-        var state = new KnockbackPipeline.State(ctx.withVelocity(velRule), cfg, vel, kb, kbe, extraLevel);
+        var state = new KnockbackPipeline.State(stateCtx, cfg, vel, kb, kbe, extraLevel, onGround);
         Vec kbVec = KnockbackPipeline.run(cfg.stages(), state);
 
         return new KnockbackResult(new Vec(kbVec.x() * tps, kbVec.y() * tps, kbVec.z() * tps), cfg);

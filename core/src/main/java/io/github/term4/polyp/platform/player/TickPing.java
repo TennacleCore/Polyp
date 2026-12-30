@@ -34,7 +34,11 @@ public final class TickPing {
     private static final List<BiConsumer<PolypPlayer, Pong>> LISTENERS = new CopyOnWriteArrayList<>();
 
     private final PolypPlayer player;
+    private static final int HISTORY = 64;
+
     private final long[] sentAt = new long[IDS + 1];
+    private final long[] recent = new long[HISTORY];
+    private int answered;
     private volatile boolean enabled;
     private volatile long rttNanos = -1;
     private long pingedTick = Long.MIN_VALUE;
@@ -101,6 +105,16 @@ public final class TickPing {
         return rttNanos;
     }
 
+    /** Up to the last {@code window} round trips (at most 64), newest first. */
+    public long[] recentRttNanos(int window) {
+        synchronized (recent) {
+            int n = Math.max(0, Math.min(window, Math.min(answered, HISTORY)));
+            long[] out = new long[n];
+            for (int i = 0; i < n; i++) out[i] = recent[(answered - 1 - i) % HISTORY];
+            return out;
+        }
+    }
+
     /**
      * This tick's ping for the caller to send in its own place, or null when off or already sent; the tick then
      * sends none. The trip is timed from {@link #sent}.
@@ -125,6 +139,10 @@ public final class TickPing {
         sentAt[id] = 0;
         long rtt = System.nanoTime() - sent;
         rttNanos = rtt;
+        synchronized (recent) {
+            recent[answered % HISTORY] = rtt;
+            answered++;
+        }
         Pong pong = new Pong(id, rtt);
         for (BiConsumer<PolypPlayer, Pong> listener : LISTENERS) listener.accept(player, pong);
     }

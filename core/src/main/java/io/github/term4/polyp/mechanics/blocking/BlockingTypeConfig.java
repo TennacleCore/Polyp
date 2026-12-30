@@ -37,9 +37,13 @@ public final class BlockingTypeConfig extends Config<BlockingContext, BlockingTy
     public final @Nullable FieldValue<BlockingContext, Boolean> fullBlockLands;
     /** A 0-damage hit the item would block counts as a whole block (26.4's zero-damage snowball). Default {@code false}: it lands unblocked. */
     public final @Nullable FieldValue<BlockingContext, Boolean> blocksZeroDamage;
-    /** A melee hit only partly blocked pushes the defender this hard toward the attacker (26 {@code blockedByItem}),
-     *  before its own knockback. Default unset: no push. */
-    public final @Nullable FieldValue<BlockingContext, Double> partialBlockPush;
+    /** A melee hit only partly blocked pushes the defender this hard toward the attacker (26 {@code blockedByItem}).
+     *  Default unset: no push. */
+    public final @Nullable FieldValue<BlockingContext, Double> blockPush;
+    /** A whole block pushes too (MineMen 1.21). Default {@code false}. */
+    public final @Nullable FieldValue<BlockingContext, Boolean> wholeBlockPushes;
+    /** Default {@link BlockPush#HIT}. */
+    public final @Nullable FieldValue<BlockingContext, BlockPush> blockPushCarry;
 
     BlockingTypeConfig(Builder b) {
         super(b.subConfig);
@@ -52,7 +56,9 @@ public final class BlockingTypeConfig extends Config<BlockingContext, BlockingTy
         this.bypassedTypes = b.bypassedTypes;
         this.fullBlockLands = b.fullBlockLands;
         this.blocksZeroDamage = b.blocksZeroDamage;
-        this.partialBlockPush = b.partialBlockPush;
+        this.blockPush = b.blockPush;
+        this.wholeBlockPushes = b.wholeBlockPushes;
+        this.blockPushCarry = b.blockPushCarry;
     }
 
     /** Merges this config over {@code base}: this config's set fields win, unset fields fall back per resolution. */

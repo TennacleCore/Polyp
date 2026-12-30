@@ -72,13 +72,13 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
     }
 
     // LivingEntity.knockback on the motion the hit's own knockback then folds
-    static Vec foldPull(Entity target, Vec vel) {
+    static Vec foldPull(Entity target, Vec vel, boolean onGround) {
         Pull pull = target.getTag(PULL);
         if (pull == null) return vel;
         target.removeTag(PULL);
         if (pull.tick() != target.getAliveTicks()) return vel;
         Vec p = pull.push();
-        double y = MotionTracker.onGround(target) ? Math.min(0.4, vel.y() / 2 + p.length()) : vel.y();
+        double y = onGround ? Math.min(0.4, vel.y() / 2 + p.length()) : vel.y();
         return new Vec(vel.x() / 2 - p.x(), y, vel.z() / 2 - p.z());
     }
 

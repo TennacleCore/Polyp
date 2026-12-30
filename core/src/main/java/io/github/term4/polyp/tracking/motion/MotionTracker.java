@@ -40,7 +40,9 @@ import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
@@ -81,6 +83,9 @@ public final class MotionTracker implements Tracker {
     private static final Tag<Aerodynamics> AERO = Tag.Transient("polyp:aero");
     /** Horizontal speed a glide lost to a wall last step, until taken. */
     private static final Tag<Double> GLIDE_IMPACT = Tag.Transient("polyp:glide-impact");
+    private static final Tag<List<Knock>> KNOCKS = Tag.Transient("polyp:knocks");
+    /** Set by a {@link #knock}: only a move packet grounds the residual, and not before the grace ends. */
+    private static final Tag<Long> AIR_HOLD_UNTIL = Tag.Transient("polyp:air-hold-until");
 
     /**
      * Vanilla {@code motY}, forward-simulated per tick like {@code EntityLiving.m()}. Reproduces the emergent quirks
@@ -135,6 +140,7 @@ public final class MotionTracker implements Tracker {
     private record LaunchStamp(long tick, double yaw, boolean sprinting, Vec residualH, Vec seedH) {}
     /** Horizontal residual as of {@code sinceTick}, bleeding by air or ground friction per the held state. */
     private record MotState(Vec motH, long sinceTick, boolean airborne) {}
+    private record Knock(Vec push, long dueTick, int airGraceTicks) {}
 
     /**
      * Ticked {@code motY} state. {@code zeroed} = vanilla (0.005 apex reseed); {@code raw} = no reseed ({@code zeroBelowY(0)}
@@ -227,6 +233,8 @@ public final class MotionTracker implements Tracker {
         }
         p.removeTag(ENV);
         p.removeTag(GLIDE_IMPACT);
+        p.removeTag(KNOCKS);
+        p.removeTag(AIR_HOLD_UNTIL);
     }
 
     private void onMove(PlayerMoveEvent e) {
@@ -250,7 +258,11 @@ public final class MotionTracker implements Tracker {
 
         // primary landing anchor; tick() only trails this
         if (nowOnGround || p.isFlying()) {
-            if (nowOnGround) freezeOnLanding(p, physTicks(p));
+            if (nowOnGround) {
+                freezeOnLanding(p, physTicks(p));
+                Long hold = p.getTag(AIR_HOLD_UNTIL);
+                if (hold != null && physTicks(p) >= hold) p.removeTag(AIR_HOLD_UNTIL);
+            }
             p.removeTag(AIR_START_TICK);
             p.removeTag(LAUNCHED);
             return;
@@ -395,7 +407,7 @@ public final class MotionTracker implements Tracker {
         for (Player p : ctx.world().players()) {
             if (!ctx.owns(p)) continue;
             // fallback, a tick behind onMove: catches status-only onGround packets (no PlayerMoveEvent)
-            if (p.isOnGround()) {
+            if (p.isOnGround() && p.getTag(AIR_HOLD_UNTIL) == null) {
                 freezeOnLanding(p, physTicks(p));
                 p.removeTag(AIR_START_TICK);
                 p.removeTag(LAUNCHED);
@@ -429,6 +441,7 @@ public final class MotionTracker implements Tracker {
             // LivingEntity.travel: a fluid wins over the glide, a climbable drops it
             boolean gliding = p.isFlyingWithElytra() && !p.isFlying() && (env == Env.NORMAL || env == Env.HONEY);
             GlideModel glideModel = gliding ? VelocityRule.glideModel(rule, vctx) : null;
+            applyDueKnocks(p);
             // vanilla order: clamp, move, gravity, then entity push
             for (int i = 0; i < steps; i++) {
                 if (glideModel != null) tickGlide(p, glideModel, physTicks(p) + i + 1, modernBlocks);
@@ -442,7 +455,62 @@ public final class MotionTracker implements Tracker {
                 else p.removeTag(FLOW_PUSH);
             }
             p.setTag(PHYS_TICKS, physTicks(p) + steps);
+            holdAirborne(p);
         }
+    }
+
+    /**
+     * {@code LivingEntity.knockback} on the tracked horizontal motion, {@code h / 2 - push}, y untouched, on the server
+     * tick {@code delayTicks} ahead (0 = now). That tick bleeds by the defender's own state; after it they count as
+     * airborne until a grounded move packet, and for {@code airGraceTicks} such a packet buys one ground tick.
+     */
+    public static void knock(Entity entity, Vec push, int delayTicks, int airGraceTicks) {
+        if (!(entity instanceof Player p)) return;
+        synchronized (p) {
+            Knock k = new Knock(new Vec(push.x(), 0, push.z()), physTicks(p) + delayTicks, airGraceTicks);
+            if (delayTicks <= 0) {
+                applyKnock(p, k);
+                return;
+            }
+            List<Knock> due = p.getTag(KNOCKS);
+            List<Knock> next = due == null ? new ArrayList<>() : new ArrayList<>(due);
+            next.add(k);
+            p.setTag(KNOCKS, next);
+        }
+    }
+
+    // ahead of the step: the push takes this tick's friction
+    private static void applyDueKnocks(Player p) {
+        synchronized (p) {
+            List<Knock> due = p.getTag(KNOCKS);
+            if (due == null) return;
+            long upcoming = physTicks(p) + 1;
+            List<Knock> later = new ArrayList<>();
+            for (Knock k : due) {
+                if (k.dueTick() <= upcoming) applyKnock(p, k);
+                else later.add(k);
+            }
+            if (later.isEmpty()) p.removeTag(KNOCKS);
+            else p.setTag(KNOCKS, later);
+        }
+    }
+
+    private static void applyKnock(Player p, Knock k) {
+        long phys = physTicks(p);
+        MotState s = p.getTag(MOT_H);
+        Vec h = residualAt(p, s, phys);
+        boolean airborne = s != null ? s.airborne() : !p.isOnGround();
+        p.setTag(MOT_H, new MotState(new Vec(h.x() / 2 - k.push().x(), 0, h.z() / 2 - k.push().z()), phys, airborne));
+        p.setTag(AIR_HOLD_UNTIL, phys + k.airGraceTicks());
+    }
+
+    private static void holdAirborne(Player p) {
+        Long until = p.getTag(AIR_HOLD_UNTIL);
+        if (until == null) return;
+        long phys = physTicks(p);
+        if (phys > until) return;
+        MotState s = p.getTag(MOT_H);
+        if (s != null && !s.airborne()) p.setTag(MOT_H, new MotState(residualAt(p, s, phys), phys, true));
     }
 
     private static long physTicks(Player p) {
@@ -1005,6 +1073,11 @@ public final class MotionTracker implements Tracker {
     /** The entity's box, dropped {@code depth}, meets the ground. Runs a collision sweep. */
     public static boolean groundWithin(Entity entity, double depth) {
         return entity.getInstance() != null && probe(entity, new Vec(0, -depth, 0)).isOnGround();
+    }
+
+    /** In a fluid, on a climbable, in a web, a bubble column or on honey: physics other than ground and air. */
+    public static boolean inMedium(@Nullable Entity entity) {
+        return entity instanceof Player p && p.getTag(ENV) != null;
     }
 
     /** Airborne and descending; a fluid/web/ladder is not free fall. */

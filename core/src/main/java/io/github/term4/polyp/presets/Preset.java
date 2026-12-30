@@ -6,6 +6,7 @@ import io.github.term4.polyp.platform.compatibility.Compat18;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
 import io.github.term4.polyp.presets.hypixel.Compat;
 import io.github.term4.polyp.presets.hypixel.Hypixel;
+import io.github.term4.polyp.presets.mmc.Mmc;
 import io.github.term4.polyp.presets.mmc18.Mmc18;
 import io.github.term4.polyp.presets.scrims18.Scrims18;
 import io.github.term4.polyp.presets.vanilla.Vanilla;
@@ -21,6 +22,8 @@ public enum Preset {
     HYPIXEL(Hypixel::profile, Compat::config),
     /** {@link #HYPIXEL} with the BedWars-only quirks (the game-wide pearl landing). */
     HYPIXEL_BEDWARS(Hypixel::bedwars, Compat::config),
+    /** MineMen's modern servers; modern clients only, so no compat layer. */
+    MMC(Mmc::profile, Compat18::off),
     MMC18(Mmc18::profile, io.github.term4.polyp.presets.mmc18.Compat::config),
     /** {@link #MMC18} with the combo-duel vertical, {@code 0.3614 + min(VY, 0)} with no hold, and no hit delay. */
     MMC18_COMBO(Mmc18::combo, io.github.term4.polyp.presets.mmc18.Compat::config),
@@ -42,5 +45,5 @@ public enum Preset {
     public CompatConfig compat() { return compat.get(); }
 
     /** The era a client mod is told to draw this preset's games in. */
-    public ModContext.Era era() { return this == VANILLA ? ModContext.Era.MODERN : ModContext.Era.LEGACY_18; }
+    public ModContext.Era era() { return this == VANILLA || this == MMC ? ModContext.Era.MODERN : ModContext.Era.LEGACY_18; }
 }

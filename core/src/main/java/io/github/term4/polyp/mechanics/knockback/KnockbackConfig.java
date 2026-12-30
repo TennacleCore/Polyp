@@ -7,6 +7,10 @@ import io.github.term4.polyp.util.Directions;
 import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfigResolver.KnockbackContext;
+import io.github.term4.polyp.mechanics.knockback.sync.Horizon;
+import io.github.term4.polyp.mechanics.knockback.sync.KnockbackSync;
+import io.github.term4.polyp.mechanics.knockback.sync.Landing;
+import io.github.term4.polyp.mechanics.knockback.sync.Latency;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 import net.minestom.server.coordinate.Vec;
 import org.jetbrains.annotations.Nullable;
@@ -234,6 +238,14 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
     public final FieldValue<KnockbackContext, Boolean> airborneVertical;
     /** Unset: {@link Resistance#NONE}. */
     public final FieldValue<KnockbackContext, Resistance> resistance;
+    /** Knockback sync's latency source ({@link KnockbackSync#predicted}); unset = no sync. */
+    public final FieldValue<KnockbackContext, Latency> syncLatency;
+    /** Unset: {@code horizon(1, 0, floor, 0)}. */
+    public final FieldValue<KnockbackContext, Horizon> syncHorizon;
+    /** Unset: {@code arc()}. */
+    public final FieldValue<KnockbackContext, Landing> syncLanding;
+    /** Unset false: a victim still airborne at the horizon keeps the server's motY. */
+    public final FieldValue<KnockbackContext, Boolean> syncAdvanceAirborne;
     /**
      * Pluggable transforms applied in order on the final knockback vector (b/t), after all base/extra/friction/bounds
      * logic. Each {@link KnockbackComponent} self-gates and may apply non-linear logic the base pipeline can't.
@@ -248,6 +260,8 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
     @Nullable public final BoundsRule boundsRule;
     /** The full pipeline stage list ({@link KnockbackPipeline#vanilla()} to seed edits); {@code null} = vanilla order. */
     @Nullable public final List<KnockbackPipeline.Stage> stages;
+    /** Replaces the sync the {@code sync*} knobs build; {@code null} = those knobs. */
+    @Nullable public final KnockbackSync syncRule;
     /**
      * <b>Experimental.</b> Source the look-weighted knockback direction ({@link #yawWeight} / {@link #extraYawWeight} -
      * e.g. the vanilla sprint / Knockback-enchant extra) from the attacker's CLICK look instead of the one-packet-stale
@@ -289,12 +303,17 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         wireRule = b.wireRule;
         airborneVertical = b.airborneVertical;
         resistance = b.resistance;
+        syncLatency = b.syncLatency;
+        syncHorizon = b.syncHorizon;
+        syncLanding = b.syncLanding;
+        syncAdvanceAirborne = b.syncAdvanceAirborne;
         meleeVelocityToViewers = b.meleeVelocityToViewers;
         customComponents = b.customComponents;
         frictionRule = b.frictionRule;
         combineRule = b.combineRule;
         boundsRule = b.boundsRule;
         stages = b.stages;
+        syncRule = b.syncRule;
         experimentalAimSync = b.experimentalAimSync;
     }
 
@@ -308,6 +327,7 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         b.combineRule(combineRule != null ? combineRule : base.combineRule);
         b.boundsRule(boundsRule != null ? boundsRule : base.boundsRule);
         b.stages(stages != null ? stages : base.stages);
+        b.syncRule(syncRule != null ? syncRule : base.syncRule);
         b.experimentalAimSync = experimentalAimSync != null ? experimentalAimSync : base.experimentalAimSync;
         return b.build();
     }
@@ -334,6 +354,7 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         private CombineRule combineRule;
         private BoundsRule boundsRule;
         private List<KnockbackPipeline.Stage> stages;
+        private KnockbackSync syncRule;
         private @Nullable Boolean experimentalAimSync;
 
         Builder() {}
@@ -346,6 +367,7 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
             combineRule = c.combineRule;
             boundsRule = c.boundsRule;
             stages = c.stages;
+            syncRule = c.syncRule;
             experimentalAimSync = c.experimentalAimSync;
         }
 
@@ -366,6 +388,7 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         public Builder boundsRule(BoundsRule v) { boundsRule = v; return this; }
         /** Replaces the whole stage list (order included); seed from {@link KnockbackPipeline#vanilla()}. */
         public Builder stages(List<KnockbackPipeline.Stage> v) { stages = v; return this; }
+        public Builder syncRule(KnockbackSync v) { syncRule = v; return this; }
         /** <b>Experimental</b>, off by default: source the look-weighted knockback from the click look (see the field doc). */
         public Builder experimentalAimSync(boolean v) { experimentalAimSync = v; return this; }
         Builder customComponents(List<KnockbackComponent> v) { customComponents = v; return this; }
