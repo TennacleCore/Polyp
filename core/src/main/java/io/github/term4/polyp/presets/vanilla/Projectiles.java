@@ -45,6 +45,7 @@ import io.github.term4.polyp.mechanics.projectile.SpreadShape;
 import io.github.term4.polyp.mechanics.projectile.cloud.CloudConfig;
 import io.github.term4.polyp.mechanics.projectile.types.LingeringPotion;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.ToIntFunction;
 import io.github.term4.polyp.mechanics.projectile.types.FireworkRocket;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.item.component.FireworkList;
@@ -144,18 +145,26 @@ public final class Projectiles {
                 .launcherWear(new ProjectileTypeConfig.LauncherWear(3, false))
                 .spawnOffsetForward(0.0).spawnOffsetVertical(-0.15)
                 .damage(0.0).entityHit(HitResponse.DESTROY).removeOnBlockHit(true)
-                .rocket(new ProjectileTypeConfig.Rocket(Projectiles::rocketFuse, 5.0, Projectiles::rocketDamage, Math::sqrt, true,
-                        rocket -> rocketDamage(rocket) > 0,
-                        new ProjectileTypeConfig.Climb(0.15, 0.002297, 0.05, 1.15, 1.0, 0.04),
-                        new ProjectileTypeConfig.Boost(0.1, 1.5, 0.5)))
+                .rocket(rocket(Projectiles::rocketFuse))
                 .build();
     }
 
-    private static int rocketFuse(ItemStack rocket) {
+    public static ProjectileTypeConfig.Rocket rocket(ToIntFunction<ItemStack> fuse) {
+        return new ProjectileTypeConfig.Rocket(fuse, 5.0, Projectiles::rocketDamage, Math::sqrt, true,
+                rocket -> rocketDamage(rocket) > 0,
+                new ProjectileTypeConfig.Climb(0.15, 0.002297, 0.05, 1.15, 1.0, 0.04),
+                new ProjectileTypeConfig.Boost(0.1, 1.5, 0.5));
+    }
+
+    /** 1 + the stack's flight duration. */
+    public static int rocketFlight(ItemStack rocket) {
         FireworkList fireworks = rocket.get(DataComponents.FIREWORKS);
-        int flight = 1 + (fireworks != null ? fireworks.flightDuration() : 0);
+        return 1 + (fireworks != null ? fireworks.flightDuration() : 0);
+    }
+
+    private static int rocketFuse(ItemStack rocket) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
-        return 10 * flight + r.nextInt(6) + r.nextInt(7);
+        return 10 * rocketFlight(rocket) + r.nextInt(6) + r.nextInt(7);
     }
 
     private static double rocketDamage(ItemStack rocket) {
