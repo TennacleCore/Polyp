@@ -1,8 +1,19 @@
 package io.github.term4.polyp.entity;
 
+import io.github.term4.polyp.api.event.item.ItemDespawnEvent;
+import net.minestom.server.registry.RegistryKey;
+import net.minestom.server.registry.Registry;
+import net.minestom.server.registry.Holder;
+import net.minestom.server.MinecraftServer;
+import net.minestom.server.item.component.DamageResistant;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.item.Material;
+import io.github.term4.polyp.mechanics.damage.types.burning.InFireDamage;
+import io.github.term4.polyp.mechanics.attribute.defense.ProtectionCategory;
+import io.github.term4.polyp.mechanics.damage.Hurtable;
+import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
+import io.github.term4.polyp.Services;
 import io.github.term4.polyp.config.FieldValue;
-import io.github.term4.polyp.mechanics.itemdamage.ItemDamageConfig;
-import io.github.term4.polyp.mechanics.itemdamage.ItemDamageSystem;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 import io.github.term4.polyp.config.FieldFns;
@@ -52,7 +63,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * {@link Model#MODERN} = 26.1 (items float). Stock physics stay in charge; {@link #update} nudges velocity
  * post-move, where both vanillas apply their fluid steps.
  */
-public class DroppedItemEntity extends ItemEntity implements PolypEntity {
+public class DroppedItemEntity extends ItemEntity implements PolypEntity, Hurtable {
 
     // TODO: Simplify, a lot of this has already been handled either in minestom, or in movement tracker.
     public static final Key KEY = Key.key("polyp:item");
@@ -80,8 +91,11 @@ public class DroppedItemEntity extends ItemEntity implements PolypEntity {
         }
         if (despawnTicks < 0) despawnTicks = resolveDespawnTicks();
         if (despawnTicks > 0 && ++age >= despawnTicks) {
-            remove();
-            return;
+            ItemDespawnEvent event = new ItemDespawnEvent(this);
+            EventDispatcher.call(event);
+            if (!event.isCancelled()) remove();
+            if (isRemoved()) return;
+            age = 0;
         }
         super.tick(time);
     }
@@ -93,8 +107,87 @@ public class DroppedItemEntity extends ItemEntity implements PolypEntity {
     private int resolveDespawnTicks() {
         var cfg = Polyp.getInstance().profiles().resolve(this, MechanicsKeys.ITEM_DAMAGE);
         int ticks = cfg == null ? VANILLA_DESPAWN_TICKS : FieldValue.resolve(cfg.despawnTicks,
-                new ItemDamageConfig.ItemDamageContext(this), VANILLA_DESPAWN_TICKS);
-        return TickScaler.duration(this, ticks, ItemDamageSystem.KEY);
+                new ItemEntityHealthConfig.ItemHealthContext(this), VANILLA_DESPAWN_TICKS);
+        return TickScaler.duration(this, ticks, HEALTH_MODULE);
+    }
+
+    private static final Key HEALTH_MODULE = Key.key("polyp:item-damage");
+    private static final int VANILLA_HEALTH = 5;
+    private static final int UNSEEDED = Integer.MIN_VALUE;
+    private int health = UNSEEDED;
+
+    private @Nullable ItemEntityHealthConfig healthConfig() {
+        return Polyp.getInstance().profiles().resolve(this, MechanicsKeys.ITEM_DAMAGE);
+    }
+
+    private ItemEntityHealthConfig.ItemHealthContext healthContext() {
+        return new ItemEntityHealthConfig.ItemHealthContext(this);
+    }
+
+    /** The scope's per-item health, else its default, else vanilla 5. */
+    public int maxHealth() {
+        ItemEntityHealthConfig cfg = healthConfig();
+        if (cfg == null) return VANILLA_HEALTH;
+        Integer perItem = cfg.health(getItemStack().material());
+        return perItem != null ? perItem : FieldValue.resolve(cfg.health, healthContext(), VANILLA_HEALTH);
+    }
+
+    public int health() {
+        if (health == UNSEEDED) health = maxHealth();
+        return health;
+    }
+
+    /** {@code <= 0} destroys it. */
+    public void setHealth(int value) {
+        health = value;
+        if (value <= 0 && !isRemoved()) remove();
+    }
+
+    /** Re-seeds from the config on the next read. */
+    public void resetHealth() { health = UNSEEDED; }
+
+    // ItemEntity.hurtServer: no armor, no invulnerability window, and the health truncates
+    @Override
+    public boolean hurt(DamageSnapshot snap, Services services) {
+        ItemEntityHealthConfig cfg = healthConfig();
+        if (cfg == null || isRemoved() || Boolean.FALSE.equals(FieldValue.resolve(cfg.enabled, healthContext()))) return false;
+        Key type = snap.type().key();
+        if (immune(cfg, type, snap.type().protectionCategories().contains(ProtectionCategory.EXPLOSION))) return false;
+        Float priced = cfg.damage(type);
+        float dealt = priced != null ? priced : snap.amount() != null ? snap.amount() : 0f;
+        if (!(dealt > 0)) return false;
+        setHealth((int) (health() - dealt));
+        return true;
+    }
+
+    // ItemEntity.fireImmune: the stack resists in_fire
+    @Override
+    public boolean fireImmune() {
+        ItemEntityHealthConfig cfg = healthConfig();
+        return cfg != null && immune(cfg, InFireDamage.KEY, false);
+    }
+
+    /** Scope override either way, then the stack's {@code damage_resistant} (26.1), then 1.8's nether star. */
+    private boolean immune(ItemEntityHealthConfig cfg, Key type, boolean explosion) {
+        Material material = getItemStack().material();
+        if (cfg.vulnerable(material, type)) return false;
+        if (cfg.immune(material, type)) return true;
+        if (!Boolean.FALSE.equals(FieldValue.resolve(cfg.itemResistance, healthContext())) && resists(type)) return true;
+        return explosion && material == Material.NETHER_STAR;
+    }
+
+    private boolean resists(Key type) {
+        DamageResistant resistant = getItemStack().get(DataComponents.DAMAGE_RESISTANT);
+        if (resistant == null || MinecraftServer.process() == null) return false;
+        Registry<net.minestom.server.entity.damage.DamageType> registry = MinecraftServer.getRegistries().damageType();
+        var types = resistant.types().resolve(registry);
+        if (types == null) return false;
+        for (Holder<net.minestom.server.entity.damage.DamageType> holder : types) {
+            RegistryKey<net.minestom.server.entity.damage.DamageType> key = holder instanceof RegistryKey<net.minestom.server.entity.damage.DamageType> rk ? rk
+                    : holder.asValue() != null ? registry.getKey(holder.asValue()) : null;
+            if (key != null && key.key().equals(type)) return true;
+        }
+        return false;
     }
 
     /** The item's per-tick physics; resolved once per item from {@code MechanicsKeys.ITEM_PHYSICS}. */

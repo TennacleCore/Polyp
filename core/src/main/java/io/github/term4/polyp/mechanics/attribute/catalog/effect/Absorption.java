@@ -37,6 +37,8 @@ public final class Absorption {
                 @Override public void onApply(Entity entity, int level) {
                     if (entity instanceof Player p) p.setAdditionalHearts(Math.max(p.getAdditionalHearts(), 4f * level));
                 }
+                @Override public void onCovered(Entity entity, int level) { onApply(entity, level); }
+                @Override public void onUncovered(Entity entity, int oldLevel, int newLevel) {}
             };
         }
     };

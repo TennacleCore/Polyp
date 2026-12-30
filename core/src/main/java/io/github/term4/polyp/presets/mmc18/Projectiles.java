@@ -1,5 +1,6 @@
 package io.github.term4.polyp.presets.mmc18;
 
+import io.github.term4.polyp.mechanics.projectile.shootables.Shootable;
 import net.kyori.adventure.key.Key;
 
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
@@ -46,6 +47,8 @@ public final class Projectiles {
     public static final Key FIREBALL = Key.key("mmc18:fireball");
 
     private Projectiles() {}
+
+    private static final Shootable PSEUDO_HOOKS = new PseudoHook.Installer();
 
     // measured: wire launch 0.5645 x drag = 0.5363 first-tick move; cruise 1.0457 b/t from tick 2
     private static final double LAUNCH = 0.5645 * 0.95;
@@ -232,11 +235,13 @@ public final class Projectiles {
         // per axis pre-scale; 3 consecutive same-aim shots byte-identical, straight-up = (+179, 24179, +179) wire)
         ProjectileTypeConfig arrow = ProjectileTypeConfig.builder(base.typeConfig(Arrow.KEY))
                 .spread(0.0).spreadBias(0.0075)
+                .passedBodySkipsBlocks(false) // unmeasured
                 .knockback(Knockback.arrow()).build();
         return ProjectileConfig.builder(base)
                 // no per-type floor: the minemen broadcast vy floor rides the profile's VELOCITY member
                 .typeConfigs(fireball, splash, bobber, snowball, egg, pearl, arrow)
                 .variant(FIREBALL, fireball)
+                .shootables(PSEUDO_HOOKS)
                 .shootables(new PseudoHook.Installer())
                 .useItemAimSync(true) // MineMen launches on the CLICK-time aim (in-game: flick-throws never desync)
                 .build();

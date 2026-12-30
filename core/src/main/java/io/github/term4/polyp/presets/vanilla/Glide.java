@@ -1,6 +1,6 @@
 package io.github.term4.polyp.presets.vanilla;
 
-import io.github.term4.polyp.mechanics.glide.GlideConfig;
+import io.github.term4.polyp.mechanics.movement.GlideConfig;
 
 /** 26 elytra rules; the motion is {@link Movement#velocity}'s. */
 public final class Glide {

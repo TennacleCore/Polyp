@@ -2,9 +2,12 @@ package io.github.term4.polyp.mechanics.blocks;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.presets.vanilla18.Blocks;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.testsupport.TestMods;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.PlayerHand;
@@ -147,6 +150,25 @@ class LegacyChestPlacementTest extends HeadlessServerTest {
         } finally {
             for (int x : new int[]{21, 22, 40}) legacy.setBlock(x, Y, Z, Block.AIR);
             placer.player.remove();
+        }
+    }
+
+    @Test
+    void asksModForPairing() {
+        assertTrue(asked(legacy, "ChestMod18"));
+        assertFalse(asked(flatInstance(MechanicsProfile.builder().set(MechanicsKeys.BLOCKS,
+                io.github.term4.polyp.presets.vanilla.Blocks.config()).build()), "ChestModNew"));
+    }
+
+    private static boolean asked(InstanceContainer world, String name) {
+        PolypPlayer player = (PolypPlayer) FakePlayer.connect(world, new Pos(0.5, Y, Z + 5.5), name).player;
+        try {
+            TestMods.Session mod = TestMods.session("chests", 0, true, Capability.LEGACY_CHESTS);
+            player.compat().mods().attach(mod);
+            polyp.clientMods().apply(player);
+            return player.compat().mods().defers(Capability.LEGACY_CHESTS);
+        } finally {
+            player.remove();
         }
     }
 }

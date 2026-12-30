@@ -34,8 +34,6 @@ import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.potion.PotionEffect;
-import net.minestom.server.registry.RegistryTag;
-import net.minestom.server.registry.TagKey;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -81,6 +79,7 @@ public final class MotionTracker implements Tracker {
     /** Read lazily by {@link #frictionPerTick} for the in-water horizontal friction. */
     private static final Tag<FluidFlow.Model> FLOW_MODEL = Tag.Transient("polyp:flow-model");
     private static final Tag<Aerodynamics> AERO = Tag.Transient("polyp:aero");
+    private static final Tag<NearZero> NEAR_ZERO = Tag.Transient("polyp:near-zero");
     /** Horizontal speed a glide lost to a wall last step, until taken. */
     private static final Tag<Double> GLIDE_IMPACT = Tag.Transient("polyp:glide-impact");
     private static final Tag<List<Knock>> KNOCKS = Tag.Transient("polyp:knocks");
@@ -131,10 +130,10 @@ public final class MotionTracker implements Tracker {
     /** The full 26 {@code makeStuckInBlock} family; sweet-berry/powder-snow are 26-only. */
     private static final Predicate<Block> IS_WEB_MODERN = b -> b.compare(Block.COBWEB)
             || b.compare(Block.SWEET_BERRY_BUSH) || b.compare(Block.POWDER_SNOW);
+    private static final double HONEY_JUMP_FACTOR = 0.5;
     private static final Predicate<Block> IS_HONEY = b -> b.compare(Block.HONEY_BLOCK);
 
     /** {@code null} if absent from the bundled registry - then a {@code _bed} key-suffix fallback. */
-    private static final RegistryTag<Block> BEDS = Block.staticRegistry().getTag(TagKey.ofHash("#minecraft:beds"));
 
     private record MovePrev(double x, double y, double z, boolean onGround) {}
     private record LaunchStamp(long tick, double yaw, boolean sprinting, Vec residualH, Vec seedH) {}
@@ -292,7 +291,7 @@ public final class MotionTracker implements Tracker {
         else p.removeTag(FELL);
     }
 
-    private static void latchLaunch(Player p, long now, double yaw) {
+    private void latchLaunch(Player p, long now, double yaw) {
         boolean sprinting = p.isSprinting();
         long phys = physTicks(p);
         Vec residual = residualAt(p, p.getTag(MOT_H), phys);
@@ -305,7 +304,9 @@ public final class MotionTracker implements Tracker {
         synchronized (p) {
             VertSim sim = p.getTag(VERT_SIM);
             if (sim != null) {
-                double seedY = jumpSeed(BodyAttributes.jumpStrength(p), p.getEffectLevel(PotionEffect.JUMP_BOOST));
+                JumpModel jump = VelocityRule.jumpModel(profiles.resolve(p, MechanicsKeys.VELOCITY), VelocityContext.of(p));
+                double seedY = jump.takeoff(BodyAttributes.jumpStrength(p),
+                        jumpBoost(p.getEffectLevel(PotionEffect.JUMP_BOOST)), jumpFactor(p), sim.zeroed[0]);
                 sim.zeroed[0] = seedY;
                 sim.raw[0] = seedY;
                 sim.collided = false;
@@ -313,14 +314,20 @@ public final class MotionTracker implements Tracker {
         }
     }
 
+    /** {@code getBlockJumpFactor}: the block at the feet, else the one under them. */
+    private static double jumpFactor(Player p) {
+        if (p.getInstance() == null) return 1;
+        return IS_HONEY.test(MechanicsWorld.viewed(p).getBlock(p.getPosition())) || IS_HONEY.test(blockBelow(p, p.getPosition()))
+                ? HONEY_JUMP_FACTOR : 1;
+    }
+
     /**
-     * Vanilla jump takeoff motY. Both 1.8 ({@code bF()}) and 26 ({@code getJumpPower}) add Jump Boost as a separate
+     * Jump Boost's own takeoff term. Both 1.8 ({@code bF()}) and 26 ({@code getJumpPower}) add Jump Boost as a separate
      * float term off the live effect, never an attribute, so it lives here like Levitation.
-     * {@code jumpBoostAmplifier} is {@link Entity#getEffectLevel} ({@code -1} = no effect).
+     * {@code amplifier} is {@link Entity#getEffectLevel} ({@code -1} = no effect).
      */
-    static double jumpSeed(double base, int jumpBoostAmplifier) {
-        if (jumpBoostAmplifier < 0) return base;
-        return base + (double) ((float) (jumpBoostAmplifier + 1) * 0.1f);
+    static double jumpBoost(int amplifier) {
+        return amplifier < 0 ? 0 : (double) ((float) (amplifier + 1) * 0.1f);
     }
 
     /** Vanilla {@code bF()} sprint-jump horizontal impulse for a facing yaw (b/t). */
@@ -333,7 +340,7 @@ public final class MotionTracker implements Tracker {
         if (s == null) return Vec.ZERO;
         int ticks = (int) Math.max(0, now - s.sinceTick());
         Vec decayed = s.motH().mul(Math.pow(TickScaler.dragPerTick(p, frictionPerTick(p, s.airborne())), ticks));
-        return new Vec(zeroBelow(decayed.x()), 0, zeroBelow(decayed.z()));
+        return nearZero(p).cut(decayed);
     }
 
     /** The rule's constants for the running tick; the registry's until the tracker has ticked the player. */
@@ -416,8 +423,10 @@ public final class MotionTracker implements Tracker {
             VelocityContext vctx = VelocityContext.of(p);
             ClimbModel climbModel = VelocityRule.climbModel(rule, vctx);
             boolean modernBlocks = VelocityRule.modernBlockPhysicsEnabled(rule, vctx);
+            BounceModel bounce = VelocityRule.bounceModel(rule, vctx);
             FluidFlow.Model flowModel = VelocityRule.flowModel(rule, vctx);
             p.setTag(FLOW_MODEL, flowModel);
+            p.setTag(NEAR_ZERO, VelocityRule.nearZero(rule, vctx));
             p.setTag(AERO, VelocityRule.aerodynamics(rule, vctx));
             Integer moved = p.getTag(MOVE_PACKETS);
             if (moved != null) p.removeTag(MOVE_PACKETS);
@@ -444,8 +453,8 @@ public final class MotionTracker implements Tracker {
             applyDueKnocks(p);
             // vanilla order: clamp, move, gravity, then entity push
             for (int i = 0; i < steps; i++) {
-                if (glideModel != null) tickGlide(p, glideModel, physTicks(p) + i + 1, modernBlocks);
-                else tickVertSim(p, env, climbModel, modernBlocks, flowModel);
+                if (glideModel != null) tickGlide(p, glideModel, physTicks(p) + i + 1, bounce);
+                else tickVertSim(p, env, climbModel, bounce, flowModel);
                 // web zeroes everything, push included
                 if (env == Env.WEB || !VelocityRule.entityPushEnabled(rule, vctx)) p.removeTag(ENTITY_PUSH);
                 else tickEntityPush(p);
@@ -520,15 +529,15 @@ public final class MotionTracker implements Tracker {
 
     /** One vanilla {@code m()} travel step for the ticked motY: clamp, {@code move()} collide-zero, gravity - or the
      *  fluid / web / ladder vertical law when {@code env} is not {@link Env#NORMAL}. */
-    private static void tickVertSim(Player p, Env env, ClimbModel climbModel, boolean modernBlocks, FluidFlow.Model flowModel) {
+    private static void tickVertSim(Player p, Env env, ClimbModel climbModel, BounceModel bounce, FluidFlow.Model flowModel) {
         // read-modify-write on state a knockback fold, a move packet and this tick all reach; the victim's own
         // monitor is the lock DamageSystem.claimWindow already takes
         synchronized (p) {
-            tickVertSimLocked(p, env, climbModel, modernBlocks, flowModel);
+            tickVertSimLocked(p, env, climbModel, bounce, flowModel);
         }
     }
 
-    private static void tickVertSimLocked(Player p, Env env, ClimbModel climbModel, boolean modernBlocks, FluidFlow.Model flowModel) {
+    private static void tickVertSimLocked(Player p, Env env, ClimbModel climbModel, BounceModel bounce, FluidFlow.Model flowModel) {
         VertSim sim = p.getTag(VERT_SIM);
         if (sim == null) p.setTag(VERT_SIM, sim = new VertSim());
         if (p.isFlying() || p.getInstance() == null) {
@@ -544,7 +553,7 @@ public final class MotionTracker implements Tracker {
         if (env == Env.WEB) { shift(sim.zeroed, 0); shift(sim.raw, 0); sim.collided = false; return; }
 
         // vanilla order: per-env start-of-tick adjust, then move() collides, then the per-env step
-        if (env == Env.NORMAL && Math.abs(c) < VelocityConfig.ZERO_BELOW) c = 0;
+        if (env == Env.NORMAL) c = nearZero(p).y(c);
         if (env == Env.LADDER) {
             c = Math.max(-LADDER_CLAMP, c); r = Math.max(-LADDER_CLAMP, r);
             if (p.isSneaking()) { if (c < 0) c = 0; if (r < 0) r = 0; } // sneak-hold
@@ -558,8 +567,8 @@ public final class MotionTracker implements Tracker {
         boolean collidedC = c < 0 && grounded || colC != null && colC.isOnGround();
         PhysicsResult colR = r < 0 && !grounded ? (r == c ? colC : probe(p, new Vec(0, r, 0))) : null;
         boolean collidedR = r < 0 && grounded || colR != null && colR.isOnGround();
-        if (collidedC) c = landMotY(p, colC != null ? colC.newPosition() : p.getPosition(), c, modernBlocks);
-        if (collidedR) r = landMotY(p, colR != null ? colR.newPosition() : p.getPosition(), r, modernBlocks);
+        if (collidedC) c = landMotY(p, p.getPosition(), colC != null ? colC.newPosition() : p.getPosition(), c, bounce, aero);
+        if (collidedR) r = landMotY(p, p.getPosition(), colR != null ? colR.newPosition() : p.getPosition(), r, bounce, aero);
         // vanilla move() zeroes motY on ANY vertical clip - ceilings too (Block.a default)
         PhysicsResult upC = c > 0 ? probe(p, new Vec(0, c, 0)) : null;
         PhysicsResult upR = r > 0 ? (r == c ? upC : probe(p, new Vec(0, r, 0))) : null;
@@ -583,7 +592,7 @@ public final class MotionTracker implements Tracker {
     }
 
     /** 26 {@code travelFallFlying}: the whole motion steps at once, so the residual and motY are rewritten together. */
-    private static void tickGlide(Player p, GlideModel model, long at, boolean modernBlocks) {
+    private static void tickGlide(Player p, GlideModel model, long at, BounceModel bounce) {
         synchronized (p) {
             VertSim sim = p.getTag(VERT_SIM);
             if (sim == null) p.setTag(VERT_SIM, sim = new VertSim());
@@ -600,7 +609,7 @@ public final class MotionTracker implements Tracker {
             Vec motion = model.step(new Vec(x, y, z), pos.direction(), pos.pitch(), g);
             PhysicsResult r = probe(p, motion);
             double vy = !r.collisionY() ? motion.y()
-                    : r.isOnGround() ? landMotY(p, r.newPosition(), motion.y(), modernBlocks) : 0;
+                    : r.isOnGround() ? landMotY(p, pos, r.newPosition(), motion.y(), bounce, aerodynamics(p)) : 0;
             Vec after = new Vec(r.collisionX() ? 0 : motion.x(), vy, r.collisionZ() ? 0 : motion.z());
             if (r.collisionX() || r.collisionZ()) {
                 p.setTag(GLIDE_IMPACT, lastSpeed - Math.sqrt(after.x() * after.x() + after.z() * after.z()));
@@ -697,25 +706,12 @@ public final class MotionTracker implements Tracker {
     }
 
     /**
-     * Post-landing motY for a downward collision: vanilla zeroes it, but a bounce block inverts it ({@code bounceUp})
-     * unless the player sneaks - slime at factor {@code 1.0}, and with {@code modernBlocks} a bed at {@code 0.66}
-     * (26-only, {@code BedBlock:150}; 1.8 beds do not bounce).
+     * Post-landing motY for a downward collision: zeroed, unless the block under it bounces the player.
      */
-    private static double landMotY(Entity p, Point landedAt, double motY, boolean modernBlocks) {
-        if (!p.isSneaking()) {
-            Instance inst = p.getInstance();
-            if (inst != null) {
-                Block below = blockBelow(p, landedAt);
-                if (below.compare(Block.SLIME_BLOCK)) return -motY;
-                if (modernBlocks && isBed(below)) return -motY * 0.66;
-            }
-        }
-        return 0;
-    }
-
-    /** Any color, via the {@code #minecraft:beds} tag with a {@code _bed} key-suffix fallback. */
-    private static boolean isBed(Block b) {
-        return BEDS != null ? BEDS.contains(b) : b.key().value().endsWith("_bed");
+    private static double landMotY(Entity p, Point from, Point landedAt, double motY, BounceModel bounce, Aerodynamics aero) {
+        if (p.isSneaking() || p.getInstance() == null) return 0;
+        return bounce.land(blockBelow(p, landedAt), motY, landedAt.y() - from.y(),
+                TickScaler.gravityPerTick(p, aero.gravity()), TickScaler.dragPerTick(p, aero.verticalAirResistance()));
     }
 
     /**
@@ -781,9 +777,9 @@ public final class MotionTracker implements Tracker {
         return Math.max(-limit, Math.min(limit, v));
     }
 
-    /** Vanilla {@code m()}: zeroes a component whose magnitude is below {@link VelocityConfig#ZERO_BELOW}. */
-    private static double zeroBelow(double v) {
-        return Math.abs(v) < VelocityConfig.ZERO_BELOW ? 0.0 : v;
+    private static NearZero nearZero(Player p) {
+        NearZero cut = p.getTag(NEAR_ZERO);
+        return cut != null ? cut : NearZero.LEGACY;
     }
 
     private static void shift(double[] h, double v) {
@@ -828,14 +824,17 @@ public final class MotionTracker implements Tracker {
      * {@code at} and {@code grounded} are what the server last heard, as a player's last move packet.
      */
     public static double bodyMotY(LivingEntity body, Pos at, double motY, boolean grounded) {
-        double c = Math.abs(motY) < VelocityConfig.ZERO_BELOW ? 0 : motY;
+        VelocityRule rule = VelocityRule.scoped(body);
+        VelocityContext ctx = VelocityContext.of(body);
+        Aerodynamics aero = body.getAerodynamics();
+        double c = VelocityRule.nearZero(rule, ctx).y(motY);
         if (c < 0) {
             PhysicsResult down = grounded ? null : probe(body, at, new Vec(0, c, 0));
-            if (grounded || down.isOnGround()) c = landMotY(body, down != null ? down.newPosition() : at, c, false);
+            if (grounded || down.isOnGround()) c = landMotY(body, at, down != null ? down.newPosition() : at, c,
+                    VelocityRule.bounceModel(rule, ctx), aero);
         } else if (c > 0 && probe(body, at, new Vec(0, c, 0)).collisionY()) {
             c = 0;
         }
-        Aerodynamics aero = body.getAerodynamics();
         return (c - aero.gravity()) * aero.verticalAirResistance();
     }
 
@@ -880,7 +879,7 @@ public final class MotionTracker implements Tracker {
     private static Vec bleed(Player p, Vec acc) {
         if (acc.isZero()) return acc;
         Vec decayed = acc.mul(frictionPerTick(p, !p.isOnGround()));
-        return new Vec(zeroBelow(decayed.x()), zeroBelow(decayed.y()), zeroBelow(decayed.z()));
+        return nearZero(p).cut(decayed);
     }
 
     /** Vanilla {@code Entity.collide} from every overlapping living entity. */

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.damage;
 
+import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.mechanics.damage.DamageConfigResolver.DamageContext;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.damage.types.DamageType;
@@ -27,11 +28,16 @@ public final class DamageProducers {
     }
 
     /** Emits a per-tick contact hit for {@code type}, dropped when the scope disabled it or the invul window absorbs it. */
-    public static void emit(DamageSystem sys, LivingEntity living, DamageType type) {
-        DamageSnapshot snap = DamageSnapshot.of(living, type);
+    public static void emit(DamageSystem sys, Entity entity, DamageType type) {
+        emit(sys, DamageSnapshot.of(entity, type));
+    }
+
+    /** {@link #emit(DamageSystem, Entity, DamageType)} for a hit whose amount its {@code detail} decides; 0 is no hit. */
+    public static void emit(DamageSystem sys, DamageSnapshot snap) {
         DamageContext ctx = sys.contextFor(snap);
         if (!DamageSystem.typeEnabled(ctx)) return;
-        if (DamageSystem.absorbedByWindow(living, ctx.baseAmount())) return;
-        sys.apply(snap);
+        float amount = ctx.baseAmount(); // once: it may roll
+        if (amount <= 0 || snap.target() instanceof LivingEntity living && DamageSystem.absorbedByWindow(living, amount)) return;
+        sys.apply(snap.withAmount(amount));
     }
 }

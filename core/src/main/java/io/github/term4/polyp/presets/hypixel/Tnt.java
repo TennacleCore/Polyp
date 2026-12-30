@@ -19,7 +19,8 @@ public final class Tnt {
 
     // tntVictimScale unset: Hypixel's explosion KB is already vanilla 1.0
     public static TntConfig kind() {
-        return TntConfig.builder().fuseTicks(50).detonateAtFeet(true).bounce(false).igniteOnPlace(true).build();
+        return TntConfig.builder().fuseTicks(50).detonateAtFeet(true).bounce(false).igniteOnPlace(true)
+                .wire(PrimedTnt.Wire.HYPIXEL).build();
     }
 
     /** The world's TNT, and the kind registered under {@link #KIND}. */

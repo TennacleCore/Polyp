@@ -3,22 +3,16 @@ package io.github.term4.polyp.mechanics.fluids;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.ScopedSystem;
-import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
 import io.github.term4.polyp.config.FieldValue;
-import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfigResolver.FluidContext;
-import io.github.term4.polyp.vri.BlockDrops.DropContext;
-import io.github.term4.polyp.vri.BlockDrops.DropRule;
 import io.github.term4.polyp.world.BlockTicks;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Point;
-import net.minestom.server.coordinate.Pos;
-import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.Event;
@@ -27,12 +21,12 @@ import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockManager;
 import net.minestom.server.instance.block.rule.BlockPlacementRule;
-import net.minestom.server.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 
 /**
  * Water and lava that flow: scheduled liquid ticks on each world's own clock, the rules per fluid as knobs, a
@@ -46,6 +40,7 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
     private final EventNode<@NotNull Event> node = EventNode.all("polyp:fluids");
     private final Spread spread = new Spread(this);
     private final Buckets buckets = new Buckets(this);
+    private final Set<Key> hooked = ConcurrentHashMap.newKeySet();
     private BlockTicks ticks;
 
     public FluidSystem(Polyp polyp, FluidsConfig config) {
@@ -53,19 +48,29 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
         node.addListener(PlayerUseItemEvent.class, buckets::use);
     }
 
+    /** Installs reading every config off the profiles, set before or after; install it after other placement rules. */
+    public static FluidSystem install(Polyp polyp) {
+        return install(polyp, FluidsConfig.builder().build());
+    }
+
     public static FluidSystem install(Polyp polyp, FluidsConfig config) {
         FluidSystem system = polyp.installModule(new FluidSystem(polyp, config));
         BlockManager manager = MinecraftServer.getBlockManager();
-        for (Key key : config.fluids.keySet()) {
-            Block fluid = Block.fromKey(key);
-            if (fluid != null) hook(manager, fluid, system);
-        }
+        system.hookFluids(config);
+        polyp.profiles().validator(MechanicsKeys.FLUIDS, system::hookFluids);
         // a block holding water wakes like a fluid; whether that water counts is the world's knob
         for (Block block : Block.values()) {
             if (block.getProperty("waterlogged") != null) hook(manager, block, system);
         }
         system.ticks = new BlockTicks(system.spread::tick);
         return system;
+    }
+
+    private void hookFluids(FluidsConfig config) {
+        for (Key key : config.fluids.keySet()) {
+            Block fluid = Block.fromKey(key);
+            if (fluid != null && hooked.add(key)) hook(MinecraftServer.getBlockManager(), fluid, this);
+        }
     }
 
     private static void hook(BlockManager manager, Block block, FluidSystem system) {
@@ -181,20 +186,5 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
     /** 1.8 triggerMixEffects at {@code pos}. */
     void mixed(MechanicsWorld world, BlockVec pos) {
         Fx.play(services(), Fx.FLUID_MIX, FxContext.at(world, pos.add(0.5, 0.5, 0.5)));
-    }
-
-    /** What the fluid runs over drops by {@code rule}, as a bare hand with no one holding it. */
-    void wash(MechanicsWorld world, BlockVec pos, Block block, @Nullable DropRule rule) {
-        if (rule == null) return;
-        List<ItemStack> drops = rule.drops(new DropContext(null, block, ItemStack.AIR, 0, false, true, world, pos));
-        if (drops == null) return;
-        var rnd = ThreadLocalRandom.current();
-        for (ItemStack stack : drops) {
-            if (stack.isAir()) continue;
-            DroppedItemEntity.spawn(world,
-                    new Pos(pos.x() + rnd.nextDouble() * 0.5 + 0.25, pos.y() + rnd.nextDouble() * 0.5 + 0.25, pos.z() + rnd.nextDouble() * 0.5 + 0.25),
-                    new Vec(rnd.nextDouble() * 0.2 - 0.1, 0.2, rnd.nextDouble() * 0.2 - 0.1),
-                    stack, null, 10, ItemSpawnEvent.Cause.BLOCK_DROP, null);
-        }
     }
 }

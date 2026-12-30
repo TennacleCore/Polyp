@@ -1,6 +1,8 @@
 package io.github.term4.polyp.mechanics.hunger;
 
 import io.github.term4.polyp.MechanicsKeys;
+import io.github.term4.polyp.api.event.hunger.ExhaustionEvent;
+import io.github.term4.polyp.api.event.hunger.NaturalRegenEvent;
 import io.github.term4.polyp.mechanics.hunger.HungerConfig.HungerContext;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.ScopedSystem;
@@ -18,9 +20,12 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.event.Event;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventNode;
+import net.minestom.server.event.ListenerHandle;
 import net.minestom.server.event.player.PlayerRespawnEvent;
 import net.minestom.server.tag.Tag;
+import net.minestom.server.world.Difficulty;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Hunger: the vanilla food tick (exhaustion drain, natural regen, starvation - {@code FoodMetaData.a} /
  * {@code FoodData.tick}) plus every exhaustion source, per-scope config via {@code HUNGER}. Action sources ride
  * {@link ExhaustionSources}, the hunger effect the attribute catalog; docs/exhaustion-sources.md has the vanilla
- * catalog. Difficulty gates are dropped (Minestom has no server difficulty).
+ * catalog. Peaceful stops the drain, but its free healing and food are not here.
  */
 public final class HungerSystem extends ScopedSystem<HungerConfig> {
 
@@ -70,6 +75,9 @@ public final class HungerSystem extends ScopedSystem<HungerConfig> {
     // modern saturation fast regen (FoodData.tick): fixed cadence + per-heal saturation cap
     private static final int SATURATION_REGEN_INTERVAL = 10;
     private static final float SATURATION_REGEN_CAP = 6.0f;
+
+    private static final ListenerHandle<ExhaustionEvent> EXHAUSTED = EventDispatcher.getHandle(ExhaustionEvent.class);
+    private static final ListenerHandle<NaturalRegenEvent> REGEN = EventDispatcher.getHandle(NaturalRegenEvent.class);
 
     private final EventNode<@NotNull Event> node;
     private static final AtomicBoolean TICK_HOOK = new AtomicBoolean();
@@ -117,6 +125,12 @@ public final class HungerSystem extends ScopedSystem<HungerConfig> {
         float global = FieldValue.resolve(cfg.exhaustionScale, new HungerContext(player), 1f);
         float cost = (rule != null ? rule.cost(quantity) : quantity) * global;
         if (!(cost > 0)) return; // negated form: a NaN cost (bad rule/scale) must not poison the accumulator
+        if (EXHAUSTED.hasListener()) {
+            ExhaustionEvent event = new ExhaustionEvent(player, source, cost);
+            EventDispatcher.call(event);
+            if (event.isCancelled() || !(event.amount() > 0)) return;
+            cost = event.amount();
+        }
         player.setTag(EXHAUSTION, exhaustion(player) + cost);
     }
 
@@ -139,25 +153,26 @@ public final class HungerSystem extends ScopedSystem<HungerConfig> {
     }
 
     private void tick(TickContext ctx) {
+        Difficulty difficulty = polyp.profiles().difficulty(ctx.world());
         for (Player p : ctx.world().players()) {
             if (!ctx.owns(p) || !enabled(p)) continue;
-            drainExhaustion(p);
-            foodTick(p, configFor(p));
+            drainExhaustion(p, difficulty);
+            foodTick(p, configFor(p), difficulty);
         }
     }
 
-    /** Identical in 1.8 and modern; peaceful gate dropped. */
-    private static void drainExhaustion(Player p) {
+    /** Identical in 1.8 and modern. */
+    private static void drainExhaustion(Player p, Difficulty difficulty) {
         float ex = exhaustion(p);
         if (ex <= 4.0f) return;
         p.setTag(EXHAUSTION, ex - 4.0f);
         float sat = p.getFoodSaturation();
         if (sat > 0) p.setFoodSaturation(Math.max(sat - 1.0f, 0f));
-        else p.setFood(Math.max(p.getFood() - 1, 0));
+        else if (difficulty != Difficulty.PEACEFUL) p.setFood(Math.max(p.getFood() - 1, 0));
     }
 
     /** The vanilla food tick: regen, else starvation, on the SHARED timer. */
-    private void foodTick(Player p, HungerConfig cfg) {
+    private void foodTick(Player p, HungerConfig cfg, Difficulty difficulty) {
         float max = (float) p.getAttributeValue(Attribute.MAX_HEALTH);
         boolean hurt = p.getHealth() > 0 && p.getHealth() < max; // vanilla shouldHeal: a dead body never regenerates
         HungerContext ctx = new HungerContext(p);
@@ -166,29 +181,39 @@ public final class HungerSystem extends ScopedSystem<HungerConfig> {
             int t = timer(p) + 1;
             if (t >= scaled(p, SATURATION_REGEN_INTERVAL)) {
                 float spent = Math.min(p.getFoodSaturation(), SATURATION_REGEN_CAP);
-                p.setHealth(Math.min(p.getHealth() + spent / 6.0f, max));
-                exhaust(p, cfg, SATURATION_REGEN_COST, spent);
+                if (healed(p, SATURATION_REGEN_COST, spent / 6.0f, max)) exhaust(p, cfg, SATURATION_REGEN_COST, spent);
                 t = 0;
             }
             p.setTag(FOOD_TIMER, t);
         } else if (regen && hurt && p.getFood() >= FieldValue.resolve(cfg.regenFoodThreshold, ctx, 18)) {
             int t = timer(p) + 1;
             if (t >= scaled(p, interval(cfg, p))) {
-                p.setHealth(Math.min(p.getHealth() + 1.0f, max));
-                exhaust(p, cfg, REGEN_COST, 1.0f);
+                if (healed(p, REGEN_COST, 1.0f, max)) exhaust(p, cfg, REGEN_COST, 1.0f);
                 t = 0;
             }
             p.setTag(FOOD_TIMER, t);
         } else if (p.getFood() <= 0) {
             int t = timer(p) + 1;
             if (t >= scaled(p, interval(cfg, p))) { // vanilla starves on the same cadence + timer as regen
-                starve(p);
+                starve(p, difficulty);
                 t = 0;
             }
             p.setTag(FOOD_TIMER, t);
         } else {
             p.removeTag(FOOD_TIMER);
         }
+    }
+
+    private static boolean healed(Player p, Key source, float amount, float max) {
+        if (REGEN.hasListener()) {
+            NaturalRegenEvent event = new NaturalRegenEvent(p, source, amount);
+            EventDispatcher.call(event);
+            // a listener may have killed them
+            if (event.isCancelled() || p.isDead()) return false;
+            amount = event.amount();
+        }
+        if (amount > 0) p.setHealth(Math.min(p.getHealth() + amount, max));
+        return true;
     }
 
     private static int interval(HungerConfig cfg, Player p) {
@@ -200,10 +225,14 @@ public final class HungerSystem extends ScopedSystem<HungerConfig> {
         return Math.max(1, TickScaler.duration(ticks, polyp.profiles().resolve(p, MechanicsKeys.TICK_SCALING), KEY));
     }
 
-    /** Difficulty floors are EASY 10 / NORMAL 1 / HARD none; no server difficulty, so NORMAL's applies. */
-    private void starve(Player p) {
+    private void starve(Player p, Difficulty difficulty) {
+        float floor = switch (difficulty) {
+            case PEACEFUL, EASY -> 10f;
+            case NORMAL -> 1f;
+            case HARD -> 0f;
+        };
         DamageSystem damage = polyp.module(DamageSystem.class);
-        if (damage == null || p.getHealth() <= 1.0f) return;
+        if (damage == null || p.getHealth() <= floor) return;
         DamageSnapshot snap = DamageSnapshot.of(p, StarvationDamage.INSTANCE);
         var ctx = damage.contextFor(snap);
         if (DamageSystem.typeEnabled(ctx)) damage.apply(snap);

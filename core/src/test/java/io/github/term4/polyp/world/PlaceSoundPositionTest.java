@@ -93,6 +93,7 @@ class PlaceSoundPositionTest extends HeadlessServerTest {
      *  the refusal - the block the client proposed, at the block center - never the placement. */
     @Test
     void refusedPlacementsSoundTheirOwnKey() {
+        MinecraftServer.getSchedulerManager().processTickEnd(); // earlier classes' unread placements
         AtomicReference<Point> placed = new AtomicReference<>();
         List<Block> refused = new ArrayList<>();
         AtomicReference<Point> refusedAt = new AtomicReference<>();

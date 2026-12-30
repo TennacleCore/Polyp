@@ -104,6 +104,14 @@ public final class AttackLog {
         return box.rayDistance(from.x(), from.y() + attacker.getEyeHeight(), from.z(), look.x(), look.y(), look.z(), maxReach);
     }
 
+    /** {@link #rayReach} as a client picks: {@code -1} too when a block sits before the box. */
+    static double pickReach(Player attacker, Entity target, ClientInfoTracker clientInfo, double maxReach, Pos from) {
+        double dist = rayReach(attacker, target, clientInfo, maxReach, from);
+        if (dist <= 0) return dist;
+        Pos eye = from.add(0, attacker.getEyeHeight(), 0);
+        return Sightline.blocked(MechanicsWorld.of(attacker), eye, eye.add(from.direction().mul(dist))) ? -1 : dist;
+    }
+
     /** Whether solid terrain blocks the attacker's eye -&gt; target-centre line. A query; the reach guard does not enforce it. */
     public static boolean obstructed(Player attacker, Entity target) {
         Pos eye = attacker.getPosition().add(0, attacker.getEyeHeight(), 0);

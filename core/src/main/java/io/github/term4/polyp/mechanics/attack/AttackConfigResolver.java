@@ -4,7 +4,6 @@ import io.github.term4.polyp.codegen.CheckResolveOrder;
 import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.Services;
-import io.github.term4.polyp.presets.vanilla18.Attack;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.config.FieldValue;
 import org.jetbrains.annotations.Nullable;
@@ -32,9 +31,9 @@ public final class AttackConfigResolver {
         // no attack-level invul/buffering: the damage/knockback systems gate themselves
         return new ResolvedAttackConfig(
                 FieldValue.resolve(cfg.enabled, ctx, true),
-                FieldValue.resolve(cfg.ruleset, ctx, Attack.ruleset()),
+                FieldValue.resolve(cfg.ruleset, ctx),
                 FieldValue.resolve(cfg.criticalRule, ctx, AttackEvent.CriticalRule.DEFAULT),
-                FieldValue.resolve(cfg.fullHitScale, ctx, AttackConfig.VANILLA_FULL_HIT_SCALE),
+                FieldValue.resolve(cfg.fullHitScale, ctx, 1.0),
                 FieldValue.resolve(cfg.suppressSprintResetEcho, ctx, false),
                 FieldValue.resolve(cfg.reachPadding, ctx),
                 FieldValue.resolve(cfg.deadHitTicks, ctx),
@@ -65,12 +64,12 @@ public final class AttackConfigResolver {
         public static ResolvedAttackConfig defaults() {
             return new ResolvedAttackConfig(
                     true,
-                    Attack.ruleset(),
+                    null,
                     AttackEvent.CriticalRule.DEFAULT,
-                    AttackConfig.VANILLA_FULL_HIT_SCALE,
+                    1.0,
                     false,
-                    AttackConfig.VANILLA_REACH_PADDING,
-                    AttackConfig.PAPER_DEAD_HIT_TICKS,
+                    null,
+                    null,
                     false,
                     false,
                     false,

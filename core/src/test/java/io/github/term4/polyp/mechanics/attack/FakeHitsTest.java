@@ -102,6 +102,15 @@ class FakeHitsTest extends HeadlessServerTest {
         assertTrue(d.victim().getHealth() < 20f, "the margin graze lands as a real attack");
     }
 
+    @Test
+    void wallStopsTheFill() {
+        Duo d = duo(8.85, "W");
+        ((PolypPlayer) d.attacker().player).compat().apply(Compat18.config(), d.attacker().player);
+        d.inst().setBlock(8, 65, 10, Block.STONE);
+        seedAndSwing(d);
+        assertEquals(20f, d.victim().getHealth());
+    }
+
     /** A victim past its last hit's i-frame window only fills on the head band: a side graze at eye height stays a miss. */
     @Test
     void staleTargetSideGrazeDoesNotFill() {

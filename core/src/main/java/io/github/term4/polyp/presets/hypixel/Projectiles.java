@@ -6,6 +6,7 @@ import io.github.term4.polyp.mechanics.damage.types.projectile.FireballDamage;
 import io.github.term4.polyp.mechanics.projectile.entities.FireballEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.ManagedProjectile;
 import io.github.term4.polyp.mechanics.projectile.entities.PearlEntity;
+import io.github.term4.polyp.mechanics.projectile.types.Arrow;
 import io.github.term4.polyp.mechanics.projectile.types.Fireball;
 import io.github.term4.polyp.mechanics.projectile.types.Pearl;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
@@ -88,8 +89,11 @@ public final class Projectiles {
                 .behavior(BW_PEARL_TELEPORT)
                 .teleportDamage(0.0) // BedWars pearls deal none; SkyWars keep vanilla 5 - per-mode configs differ in knobs
                 .build();
+        ProjectileTypeConfig arrow = ProjectileTypeConfig.builder(base.typeConfig(Arrow.KEY))
+                .passedBodySkipsBlocks(false) // unmeasured
+                .build();
         return ProjectileConfig.builder(base)
-                .typeConfigs(bwFireball, bwPearl)
+                .typeConfigs(bwFireball, bwPearl, arrow)
                 .variant(FIREBALL, bwFireball)
                 .build();
     }

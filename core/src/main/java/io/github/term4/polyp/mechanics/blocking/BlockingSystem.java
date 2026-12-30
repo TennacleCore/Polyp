@@ -82,15 +82,18 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
             if (item.has(DataComponents.BLOCKS_ATTACKS)) e.setItemUseTime(0);
             return;
         }
+        if (player.isUsingItem()) { // startUsingItem: a running use is never restarted
+            e.setItemUseTime(0);
+            return;
+        }
         BlockingStartEvent start = new BlockingStartEvent(player, e.getHand(), item);
         EventDispatcher.call(start);
         if (start.isCancelled()) {
             e.setItemUseTime(0);
             return;
         }
-        // Minestom only grants a use time to a blocks_attacks item, so an unstamped-but-configured sword starts here;
-        // the already-using guard mirrors UseItemListener's, so an off-hand use can't open a second block
-        if (e.getItemUseTime() <= 0 && !player.isUsingItem()) e.setItemUseTime(BLOCK_USE_TICKS);
+        // Minestom only grants a use time to a blocks_attacks item, so an unstamped-but-configured sword starts here
+        if (e.getItemUseTime() <= 0) e.setItemUseTime(BLOCK_USE_TICKS);
     }
 
     private void onStopUsing(Player player, PlayerHand hand, ItemStack item) {

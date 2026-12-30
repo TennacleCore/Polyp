@@ -34,6 +34,8 @@ public class DamageTypeConfig extends TypeConfig<DamageContext, DamageTypeConfig
     public final @Nullable FieldValue<DamageContext, Boolean> ownsVelocityBroadcast;
     public final @Nullable FieldValue<DamageContext, Float> exhaustion;
     public final @Nullable FieldValue<DamageContext, Boolean> held;
+    /** What a worn helmet leaves of the hit, wearing for it (vanilla 0.75 from a falling block); unset, it does neither. */
+    public final @Nullable FieldValue<DamageContext, Double> helmetFactor;
 
     protected DamageTypeConfig(Builder b) {
         super(b.key, b.subConfig);
@@ -52,6 +54,7 @@ public class DamageTypeConfig extends TypeConfig<DamageContext, DamageTypeConfig
         this.ownsVelocityBroadcast = b.ownsVelocityBroadcast;
         this.exhaustion = b.exhaustion;
         this.held = b.held;
+        this.helmetFactor = b.helmetFactor;
     }
 
     /** Whether this type applies in the resolved scope (default {@code true}); resolved per victim through the config chain. */
@@ -130,6 +133,8 @@ public class DamageTypeConfig extends TypeConfig<DamageContext, DamageTypeConfig
         Boolean v = resolve(held, ctx);
         return v == null || v;
     }
+
+    public @Nullable Double helmetFactor(DamageContext ctx) { return resolve(helmetFactor, ctx); }
 
     /**
      * Merges this type config over {@code base}: this config's set fields win, unset fields fall back

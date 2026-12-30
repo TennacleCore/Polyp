@@ -8,6 +8,9 @@ import io.github.term4.polyp.mechanics.projectile.entities.FireworkEntity;
 import io.github.term4.polyp.mechanics.projectile.types.FireworkRocket;
 import io.github.term4.polyp.presets.vanilla.Projectiles;
 import io.github.term4.polyp.testsupport.FakePlayer;
+import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
+import net.minestom.server.instance.Instance;
+import io.github.term4.polyp.presets.vanilla.Vanilla;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import net.minestom.server.component.DataComponents;
@@ -77,6 +80,38 @@ class RocketUseTest extends HeadlessServerTest {
         } finally {
             for (int x = 459; x <= 461; x++) for (int y = 64; y <= 67; y++) instance.setBlock(x, y, 103, Block.AIR);
             shooter.remove();
+        }
+    }
+
+    // FireworkRocketEntity overrides calculateHorizontalHurtKnockbackDirection: away from the rocket, one push
+    @Test
+    void burstPushesFromRocket() {
+        Instance inst = flatInstance(Vanilla.profile());
+        FakePlayer shooter = FakePlayer.connect(inst, new Pos(8.5, 64, 4.5), "Rs" + System.nanoTime() % 100000);
+        FakePlayer victim = FakePlayer.connect(inst, new Pos(8.5, 64, 10.5), "Rv" + System.nanoTime() % 100000);
+        try {
+            victim.player.refreshOnGround(true);
+            ItemStack item = rocket(1);
+            var snap = ProjectileSnapshot.of(shooter.player, FireworkRocket.INSTANCE).withConfig(Projectiles.config())
+                    .withItem(item).withSpawnPos(new Pos(8.85, 65, 8.5)).withVelocity(new Vec(0, 0, 0.5));
+            FireworkEntity f = (FireworkEntity) new ProjectileSystem(Polyp.getInstance(), Projectiles.config()).launch(snap);
+            assertNotNull(f);
+            f.setRocket(item);
+            awaitSpawn(f);
+            victim.sent.clear();
+            for (int t = 1; t <= 10 && !f.isRemoved(); t++) f.tick(t * 50L);
+            assertTrue(f.isRemoved(), "the rocket burst");
+            Pos at = f.getPosition();
+            inst.tick(System.currentTimeMillis());
+            Vec v = victim.sent(EntityVelocityPacket.class).stream()
+                    .filter(p -> p.entityId() == victim.player.getEntityId()).findFirst().orElseThrow().velocity();
+            Vec away = victim.player.getPosition().sub(at).asVec().withY(0).normalize();
+            assertEquals(0.2184, Math.hypot(v.x(), v.z()), 1e-3, "one 0.4 push, halved by the ground");
+            assertTrue(Math.abs(away.x()) > 0.1, "an off-center burst");
+            assertEquals(away.x() / away.z(), v.x() / v.z(), 1e-3);
+        } finally {
+            shooter.player.remove();
+            victim.player.remove();
         }
     }
 

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.vri;
 
+import io.github.term4.polyp.api.event.item.ItemPickupAppliedEvent;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.api.event.item.ItemPickupEvent;
 import io.github.term4.polyp.vri.VriConfig;
@@ -41,6 +42,7 @@ public final class ItemPickup {
                 e.setCancelled(true);
                 return;
             }
+            EventDispatcher.call(new ItemPickupAppliedEvent(player, e.getItemEntity(), taking.stack()));
             if (player.getInstance() == null) return;
             // pitch/volume live in the ITEM_PICKUP effect, resolved from the item's scope + world
             Polyp polyp = Polyp.getInstance();

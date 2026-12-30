@@ -7,7 +7,7 @@ import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamage;
 import io.github.term4.polyp.presets.vanilla.Vanilla;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
-import io.github.term4.polyp.vri.RespawnAnchorRules;
+import io.github.term4.polyp.vri.explosives.RespawnAnchorRules;
 import io.github.term4.polyp.vri.Vri;
 import io.github.term4.polyp.vri.VriConfig;
 import io.github.term4.polyp.world.MechanicsWorld;

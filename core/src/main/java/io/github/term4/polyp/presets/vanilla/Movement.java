@@ -1,7 +1,10 @@
 package io.github.term4.polyp.presets.vanilla;
 
 import io.github.term4.polyp.tracking.motion.ClimbModel;
+import io.github.term4.polyp.tracking.motion.BounceModel;
 import io.github.term4.polyp.tracking.motion.GlideModel;
+import io.github.term4.polyp.tracking.motion.JumpModel;
+import io.github.term4.polyp.tracking.motion.NearZero;
 import io.github.term4.polyp.tracking.motion.FluidFlow;
 import io.github.term4.polyp.tracking.motion.VelocityConfig;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
@@ -21,6 +24,13 @@ public final class Movement {
                 .climbModel(ClimbModel.MODERN)
                 .glideModel(GlideModel.VANILLA)
                 .modernBlockPhysics(true)
+                .nearZero(NearZero.MODERN)
+                .jumpModel(JumpModel.MODERN)
+                .bounceModel(BounceModel.MODERN)
+                // the tick's own cut; a hit folds the motion as travel left it
+                .zeroBelowX(0.0)
+                .zeroBelowY(0.003) // 0 would read the uncut arc
+                .zeroBelowZ(0.0)
                 .build());
     }
 }

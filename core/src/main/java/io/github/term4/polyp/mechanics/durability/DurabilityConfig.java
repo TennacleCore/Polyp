@@ -40,6 +40,8 @@ public final class DurabilityConfig {
     public final @Nullable FieldValue<DurabilityContext, Integer> blockWear;
     /** Wear on each armor piece for a hit armor applies to; unset, a player's {@code max(1, damage / 4)}. */
     public final @Nullable FieldValue<DurabilityContext, Integer> armorWear;
+    /** Extra wear on a helmet something fell on; unset, {@link #armorWear}'s default. */
+    public final @Nullable FieldValue<DurabilityContext, Integer> helmetWear;
 
     private DurabilityConfig(Builder b) {
         this.enabled = b.enabled;
@@ -49,6 +51,7 @@ public final class DurabilityConfig {
         this.attackWear = b.attackWear;
         this.blockWear = b.blockWear;
         this.armorWear = b.armorWear;
+        this.helmetWear = b.helmetWear;
     }
 
     public DurabilityConfig fromBase(DurabilityConfig base) {

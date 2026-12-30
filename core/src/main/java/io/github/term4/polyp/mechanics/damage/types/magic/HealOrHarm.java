@@ -5,6 +5,7 @@ import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.damage.DamageType;
 import net.minestom.server.potion.CustomPotionEffect;
 import net.minestom.server.potion.PotionEffect;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +32,8 @@ public final class HealOrHarm {
             float amount = (int) (intensity * (6 << effect.amplifier()) + 0.5);
             if (services != null && services.damage() != null) {
                 services.damage().apply(DamageSnapshot.of(target, MagicDamage.INSTANCE)
-                        .withSource(source).withPoint(at).withAmount(amount));
+                        .withSource(source).withPoint(at).withAmount(amount)
+                        .withVanillaType(at != null ? DamageType.INDIRECT_MAGIC : null)); // thrown or lingering, not drunk
             }
             return true;
         }

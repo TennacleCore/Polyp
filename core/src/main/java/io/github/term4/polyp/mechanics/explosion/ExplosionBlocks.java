@@ -5,7 +5,9 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.containers.ContainerSystem;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.api.event.explosion.TntPrimeEvent;
+import io.github.term4.polyp.entity.Lit;
 import io.github.term4.polyp.entity.PrimedTnt;
+import io.github.term4.polyp.entity.TntMinecart;
 import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.world.FireSupport;
@@ -162,8 +164,9 @@ final class ExplosionBlocks {
                     if (modern && !inBounds(world, pos)) break;
                     Block block = loadedBlock(world, pos);
                     if (block == null) break; // unloaded reads as solid: the ray stops
-                    resistance = resistance(block, cfg, ctx, modern);
-                    breakable = cfg.canBreak(block, pos, ctx);
+                    boolean spared = spared(world, pos, block, ctx);
+                    resistance = spared ? 0 : resistance(block, cfg, ctx, modern);
+                    breakable = !spared && cfg.canBreak(block, pos, ctx);
                     uncharged = true;
                 }
                 if (resistance >= 0) {
@@ -243,11 +246,15 @@ final class ExplosionBlocks {
                             Math.floor(center.z()) + dz);
                     Block block = loadedBlock(world, pos);
                     if (block == null || block.air() || Double.isInfinite(cfg.resistance(block, ctx))) continue;
-                    if (cfg.canBreak(block, pos, ctx)) hit.add(pos);
+                    if (!spared(world, pos, block, ctx) && cfg.canBreak(block, pos, ctx)) hit.add(pos);
                 }
             }
         }
         return hit;
+    }
+
+    private static boolean spared(MechanicsWorld world, Point pos, Block block, ExplosionContext ctx) {
+        return ctx.source() instanceof TntMinecart cart && cart.spares(world, pos, block);
     }
 
     /** {@code null} when the chunk is not loaded - a blast must read it as solid, never reach through or edit it.
@@ -307,7 +314,7 @@ final class ExplosionBlocks {
         Polyp polyp = Polyp.getInstance();
         ExplosionSystem explosions = polyp.isInitialized() ? polyp.module(ExplosionSystem.class) : null;
         if (explosions == null) return;
-        Entity igniter = source instanceof PrimedTnt tnt && tnt.igniter() != null ? tnt.igniter() : source;
+        Entity igniter = source instanceof Lit tnt && tnt.igniter() != null ? tnt.igniter() : source;
         // world scope, not the igniter's: the chained block belongs to the blast's world
         PrimedTnt.Config base = TntConfigResolver.resolve(polyp.profiles().resolveWorld(world, MechanicsKeys.TNT),
                 igniter, world, TntPrimeEvent.Cause.EXPLOSION, polyp.services());

@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import io.github.term4.polyp.vri.explosives.TntIgnite;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import java.util.List;
 
@@ -202,6 +203,7 @@ public class ManagedProjectile extends ProjectileEntity {
                 getShooterOriginPos(), hit, 0);
         EventDispatcher.call(ev);
         if (ev.isCancelled()) return false;
+        TntIgnite.byProjectile(this, Boolean.TRUE.equals(FieldValue.resolve(typeConfig().lightsTnt, context())));
         behavior.onStuck(this);
         fireImpact(null);
         return ev.removeOnHit(); // block hit -> removeOnBlockHit (override ?? resolved)

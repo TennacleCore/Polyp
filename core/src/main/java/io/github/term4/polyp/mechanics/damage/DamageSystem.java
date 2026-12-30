@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.damage;
 
+import net.kyori.adventure.text.Component;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.ScopedSystem;
 import io.github.term4.polyp.Polyp;
@@ -8,7 +9,6 @@ import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.fx.FxEffect;
 import io.github.term4.polyp.mechanics.damage.DeathConfig;
 import io.github.term4.polyp.mechanics.damage.DeathConfig.DeathContext;
-import io.github.term4.polyp.presets.vanilla18.Knockback;
 import io.github.term4.polyp.mechanics.blocking.BlockingSystem;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.mechanics.attribute.defense.Bypass;
@@ -38,7 +38,6 @@ import io.github.term4.polyp.mechanics.projectile.entities.arrow.StuckArrows;
 import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.util.tick.TickState;
-import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import io.github.term4.polyp.world.Recipients;
 import io.github.term4.polyp.platform.player.HitHold;
 import io.github.term4.polyp.platform.player.PacketDelay;
@@ -58,6 +57,11 @@ import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.entity.damage.Damage;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.network.packet.server.play.DamageEventPacket;
+import net.minestom.server.network.packet.server.play.HitAnimationPacket;
+import net.minestom.server.coordinate.Point;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.coordinate.Vec;
+import io.github.term4.polyp.tracking.ClientFact;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.ListenerHandle;
@@ -120,7 +124,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         super(polyp, MechanicsKeys.DAMAGE, config);
         this.node = EventNode.all("polyp:damage");
         this.services = polyp.services();
-        this.calc = new DamageCalculator(this.services, Vanilla18.damage());
+        this.calc = new DamageCalculator(this.services);
         this.registry = new DamageTypeRegistry(this, polyp).registerVanillaDefaults();
         // window stamps ride the victim's per-instance clock; the TickState future-guard misses a coinciding long-lived instance
         this.node.addListener(PlayerSpawnEvent.class, e -> clearDamageWindow(e.getPlayer()));
@@ -258,13 +262,27 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         return land(snap, () -> applyNow(snap));
     }
 
-    private DamageOutcome applyNow(DamageSnapshot snap) {
-        if (snap.target() instanceof Hurtable hurtable) {
-            return hurtable.hurt(snap, services) ? DamageOutcome.FRESH_DAMAGE : DamageOutcome.BLOCKED;
+    // the events as for a living target, then the entity's own hurtServer
+    private DamageOutcome hurt(Hurtable hurtable, DamageSnapshot snap) {
+        DamageSnapshot working = snap;
+        if (PRE_DAMAGE.hasListener()) {
+            PreDamageEvent pre = new PreDamageEvent(working, services);
+            EventDispatcher.call(pre);
+            if (pre.isCancelled()) return DamageOutcome.IMMUNE;
+            working = pre.finalSnap();
         }
+        DamageEvent event = new DamageEvent(working, calc.compute(working).amount(), services);
+        EventDispatcher.call(event);
+        if (event.isCancelled()) return DamageOutcome.IMMUNE;
+        return hurtable.hurt(event.finalSnap().withAmount(event.amount()), services)
+                ? DamageOutcome.FRESH_DAMAGE : DamageOutcome.BLOCKED;
+    }
+
+    private DamageOutcome applyNow(DamageSnapshot snap) {
+        if (snap.target() instanceof Hurtable hurtable) return hurt(hurtable, snap);
         if (!(snap.target() instanceof LivingEntity)) return DamageOutcome.BLOCKED;
 
-        // config: snapshot -> victim scope -> install (none = inert, empty = vanilla floor)
+        // config: snapshot -> victim scope -> install
         DamageConfig effective = snap.config() != null ? snap.config() : configFor(snap.target());
         if (effective == null) return DamageOutcome.BLOCKED;
 
@@ -319,6 +337,12 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         if (replacement && !overdamage) return DamageOutcome.BLOCKED;
 
         amount = applyComponents(typeCtx, event, amount, replacement);
+        Double helmet = typeCfg.helmetFactor(typeCtx);
+        if (helmet != null && amount > 0 && !living.getHelmet().isAir()) {
+            var durability = services.durability();
+            if (durability != null) durability.helmet(living, amount, type);
+            amount *= helmet.floatValue();
+        }
         // vanilla gates and subtracts raw amounts; blocking and mitigation see only the difference, with a fresh roll
         float raw = amount;
         if (replacement) {
@@ -348,6 +372,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             Boolean odSilent = pick(typeCfg.overdamageSilent(typeCtx), resolved.overdamageSilent());
             boolean replacementSilent = odSilent != null ? odSilent : generalSilent;
             // fully mitigated still counts: vanilla's damageEntity returns true
+            float absorbed = absorbed(living, amount);
             boolean replaced = amount <= 0 || applyDamage(living, type, finalSnap, amount, replacementSilent, false);
             if (replaced) {
                 living.setTag(LAST_DAMAGE, raw);
@@ -356,7 +381,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
                 // (EntityHuman.attack applies fire aspect whenever damageEntity returns true)
                 dispatchWeaponOnHit(living, finalSnap);
             }
-            fireDamageApplied(finalSnap, replaced ? Math.max(amount, 0f) : 0f, DamageOutcome.OVERDAMAGE, blocked, !replaced);
+            fireDamageApplied(finalSnap, replaced ? Math.max(amount, 0f) : 0f, replaced ? absorbed : 0f, DamageOutcome.OVERDAMAGE, blocked, !replaced);
             return DamageOutcome.OVERDAMAGE;
         }
 
@@ -368,6 +393,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         // on different partition threads both read the gate above, only one opens the window
         if (!claimWindow(living, window, bypassInvul)) return DamageOutcome.BLOCKED;
 
+        float absorbed = absorbed(living, amount);
         boolean landed = applyDamage(living, type, finalSnap, amount, generalSilent, true);
         if (blocked && living instanceof Player defender) blocking.playBlocked(defender, block.item());
         if (landed) {
@@ -375,16 +401,21 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             living.setTag(LAST_DAMAGE, raw);
             living.setTag(LAST_DAMAGE_TYPE, type);
         }
+        if (landed && !blocked && !generalSilent && Boolean.TRUE.equals(resolved.hurtTilt()) && !finalSnap.noKnockback()
+                && living instanceof Player victim) {
+            tilt(victim, finalSnap);
+        }
         Boolean ownsFlag = typeCfg.ownsVelocityBroadcast(typeCtx);
         boolean ownsVelocity = ownsFlag != null ? ownsFlag : knockbackOwnsVelocity(type);
         if (Boolean.TRUE.equals(resolved.syncHurtVelocity())
                 && !ownsVelocity
+                && resolved.hurtKnockback() != null
                 && !DROWN_KEY.equals(type.key())) {
-            applyHurtKnockback(living, resolved.hurtKnockback());
+            applyHurtKnockback(living, finalSnap, resolved.hurtKnockback());
         }
         // a cancelled kill took nothing: no enchant on-hit, and the feed says zero
         if (landed) dispatchWeaponOnHit(living, finalSnap);
-        fireDamageApplied(finalSnap, landed ? amount : 0f, DamageOutcome.FRESH_DAMAGE, blocked, !landed);
+        fireDamageApplied(finalSnap, landed ? amount : 0f, landed ? absorbed : 0f, DamageOutcome.FRESH_DAMAGE, blocked, !landed);
         return DamageOutcome.FRESH_DAMAGE;
     }
 
@@ -397,14 +428,14 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
     }
 
     // applyDamage is false only for a cancelled fatal
-    private void fireDamageApplied(DamageSnapshot snap, float dealt, DamageOutcome outcome, boolean blocked,
+    private void fireDamageApplied(DamageSnapshot snap, float dealt, float absorbed, DamageOutcome outcome, boolean blocked,
                                    boolean fatalCancelled) {
         AttributeSystem attrs = services.attributes();
         if (attrs != null && !fatalCancelled && (!blocked || dealt > 0) && snap.target() instanceof LivingEntity victim) {
             attrs.hurt(victim, snap, dealt);
         }
         if (DAMAGE_APPLIED.hasListener()) {
-            EventDispatcher.call(new DamageAppliedEvent(snap, dealt, outcome, blocked, fatalCancelled, services));
+            EventDispatcher.call(new DamageAppliedEvent(snap, dealt, absorbed, outcome, blocked, fatalCancelled, services));
         }
     }
 
@@ -441,8 +472,6 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
 
     /** Vanilla {@code damageEntity}: drowning is the one source that never triggers {@code ac()}. */
     private static final Key DROWN_KEY = Key.key("minecraft:drown");
-    /** Fallback hurt knockback when no config sets one (built once - it is immutable). */
-    private static final KnockbackConfig DEFAULT_HURT_KB = Knockback.hurt();
 
     /** Hands the hit to {@link AttributeSystem#mitigate} (armor → resistance → EPF, vanilla order; absorption is Minestom's). */
     private float applyMitigation(LivingEntity living, DamageType type, DamageTypeConfig typeCfg, DamageContext ctx, float amount) {
@@ -462,18 +491,37 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         return attrs.mitigate(living, amount, req);
     }
 
-    /** The hurt velocity broadcast, routed through the {@link KnockbackSystem} with a zero-impulse config so all velocity sends share one path. */
-    private void applyHurtKnockback(LivingEntity living, @Nullable KnockbackConfig cfg) {
+    private void tilt(Player victim, DamageSnapshot snap) {
+        if (!polyp.clientInfo().has(victim, ClientFact.HURT_TILT)) return;
+        Vec toSource = Vec.ZERO;
+        Pos at = victim.getPosition();
+        Point from = hurtOrigin(snap);
+        if (snap.detail() instanceof Entity shot) toSource = shot.getVelocity().neg(); // a projectile's flight, not its place
+        else if (from != null) toSource = new Vec(from.x() - at.x(), 0, from.z() - at.z());
+        float yaw = (float) Math.toDegrees(Math.atan2(toSource.z(), toSource.x())) - at.yaw();
+        victim.sendPacket(new HitAnimationPacket(victim.getEntityId(), yaw));
+    }
+
+    // DamageSource.getSourcePosition
+    private static @Nullable Point hurtOrigin(DamageSnapshot snap) {
+        if (snap.point() != null) return snap.point();
+        return snap.source() != null ? snap.source().getPosition() : null;
+    }
+
+    /** The hurt velocity broadcast, routed through the {@link KnockbackSystem} so all velocity sends share one path. */
+    private void applyHurtKnockback(LivingEntity living, DamageSnapshot hit, KnockbackConfig cfg) {
         KnockbackSystem kb = services.knockback();
         if (kb == null) return;
-        // LEGACY rolls to negate (1:1 with vanilla); MODERN's ×(1-resistance) scale folds in with the KB stage list later.
+        Point from = hurtOrigin(hit);
+        KnockbackSnapshot snap = new KnockbackSnapshot(living, false, null,
+                from != null ? from : living.getPosition(), living.getPosition().direction(), cfg);
         AttributeSystem attrs = services.attributes();
         double resistance = attrs != null ? attrs.knockbackResistance(living)
                 : living.getAttributeValue(Attribute.KNOCKBACK_RESISTANCE);
-        if (ThreadLocalRandom.current().nextDouble() < resistance) return;
-        kb.apply(new KnockbackSnapshot(living, false, null,
-                living.getPosition(), living.getPosition().direction(),
-                cfg != null ? cfg : DEFAULT_HURT_KB));
+        // 1.8 rolls to negate; a config that scales does its own
+        if (resistance > 0 && kb.resolveConfig(snap).resistance() == KnockbackConfig.Resistance.NONE
+                && ThreadLocalRandom.current().nextDouble() < resistance) return;
+        kb.apply(snap);
     }
 
     private float applyComponents(DamageContext ctx, DamageEvent event, float amount, boolean overdamage) {
@@ -499,11 +547,27 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         return target.getTag(OPENING_ITEM);
     }
 
+    private final class LoggedDamage extends Damage {
+        LoggedDamage(DamageSnapshot snap, float amount) {
+            super(snap.minecraftType(), snap.source(), snap.source(), snap.point(), amount);
+        }
+
+        @Override public @Nullable Component buildDeathMessage(Player killed) {
+            return polyp.combat().deathMessage(killed, super.buildDeathMessage(killed));
+        }
+
+        @Override public @Nullable Component buildDeathScreenText(Player killed) {
+            return polyp.combat().deathMessage(killed, super.buildDeathScreenText(killed));
+        }
+    }
+
     /** {@code false} when a {@link FatalDamageEvent} listener kept them up: nothing was applied. */
     private boolean applyDamage(LivingEntity living, DamageType type, DamageSnapshot snap, float amount, boolean silent,
                                 boolean fresh) {
-        if (wouldKill(living, amount) && saved(living, snap)) {
-            if (fresh && !silent) hurtEffectsOnly(living, type, snap, amount, FxContext.of(living));
+        boolean fatalBlow = wouldKill(living, amount);
+        polyp.combat().record(snap, amount, fatalBlow);
+        if (fatalBlow && saved(living, snap)) {
+            if (fresh && !silent) hurtFlash(living, snap, amount); // hurtServer: a pop plays neither the hurt nor the death sound
             return true;
         }
         if (FATAL_DAMAGE.hasListener() && wouldKill(living, amount)) {
@@ -511,6 +575,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             FxContext at = FxContext.of(living); // a listener that respawns the victim moves them before the feedback
             EventDispatcher.call(fatal);
             if (fatal.isCancelled()) {
+                polyp.combat().decided(living);
                 // vanilla's replacement hit carries no hurt feedback, killing or not (attackEntityFrom's flag is false)
                 if (fresh && !silent) hurtEffectsOnly(living, type, snap, amount, at);
                 return false;
@@ -529,7 +594,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
             }
         }
         Entity source = snap.source();
-        Damage damage = new Damage(snap.minecraftType(), source, source, snap.point(), amount);
+        Damage damage = new LoggedDamage(snap, amount);
         if (fresh && wouldKill(living, amount)) {
             living.damage(damage);
             return true;
@@ -594,6 +659,10 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         return death != null && Boolean.TRUE.equals(death.deathProtection(ctx)) && DeathProtections.save(living, snap, death, ctx);
     }
 
+    private static float absorbed(LivingEntity living, float amount) {
+        return living instanceof Player p ? Math.clamp(amount, 0f, p.getAdditionalHearts()) : 0f;
+    }
+
     private static boolean wouldKill(LivingEntity living, float amount) {
         float absorb = living instanceof Player p ? p.getAdditionalHearts() : 0f;
         return amount >= living.getHealth() + absorb;
@@ -602,6 +671,14 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
     // a cancelled fatal still connected: hurt flash to everyone, hurt sound to viewers only (the victim's
     // client predicts its own - see the EntityDamageEvent listener)
     private void hurtEffectsOnly(LivingEntity living, DamageType type, DamageSnapshot snap, float amount, FxContext at) {
+        SoundEvent sound = hurtFlash(living, snap, amount).getSound(living);
+        if (sound == null) return;
+        sound = playerHurtSound(living, snap, sound);
+        Sound.Source category = living instanceof Player ? Sound.Source.PLAYER : Sound.Source.HOSTILE;
+        at.emit(Recipients.VIEWERS, FxEffect.sound(sound, category, 1.0f, voicePitch()));
+    }
+
+    private static Damage hurtFlash(LivingEntity living, DamageSnapshot snap, float amount) {
         Entity source = snap.source();
         Damage damage = new Damage(snap.minecraftType(), source, source, snap.point(), amount);
         living.sendPacketToViewersAndSelf(new DamageEventPacket(
@@ -609,11 +686,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
                 source == null ? null : source.getEntityId(),
                 source == null ? null : source.getEntityId(),
                 damage.getSourcePosition()));
-        SoundEvent sound = damage.getSound(living);
-        if (sound == null) return;
-        sound = playerHurtSound(living, snap, sound);
-        Sound.Source category = living instanceof Player ? Sound.Source.PLAYER : Sound.Source.HOSTILE;
-        at.emit(Recipients.VIEWERS, FxEffect.sound(sound, category, 1.0f, voicePitch()));
+        return damage;
     }
 
     /**
@@ -623,11 +696,13 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
     public int defaultInvulTicks(@Nullable DamageType type) {
         // only constant invul values resolve without a snapshot
         if (type != null) {
+            DamageConfig config = config();
             DamageTypeConfig tcfg = config != null ? config.typeConfig(type.key()) : null;
             if (tcfg == null) tcfg = type.defaultConfig();
             Integer v = tcfg.invulTicksConstant();
             if (v != null) return v;
         }
+        DamageConfig config = config();
         Integer v = config != null && config.invulTicks != null ? config.invulTicks.constantOrNull() : null;
         return v != null ? v : DEFAULT_INVUL_TICKS;
     }
@@ -643,12 +718,11 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
     public EventNode<@NotNull Event> node() { return node; }
 
     /**
-     * Installs reading the GLOBAL profile's {@link DamageConfig}: its {@code typeConfigs} start the self-driven
-     * producers (fall/fire/cactus/...). Set the profile before installing. With no global profile this is inert
-     * (a hit with no scoped or snapshot config is a no-op). {@code extraTypes} registers + enables custom types.
+     * Installs reading every config off the profiles, set before or after: a {@code typeConfigs} entry in any scope
+     * starts that type's producer. A hit no scope configures is a no-op. {@code extraTypes} registers + enables custom types.
      */
     public static DamageSystem install(Polyp polyp, DamageType... extraTypes) {
-        return install(polyp, polyp.profiles().resolve(null, MechanicsKeys.DAMAGE), extraTypes);
+        return install(polyp, (DamageConfig) null, extraTypes);
     }
 
     /** Whether {@code key}'s producer is running: a scoped config naming a disabled type is inert. */

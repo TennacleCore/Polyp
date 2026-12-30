@@ -156,6 +156,10 @@ public final class Fx {
     public static final Key DRAGON_DEATH_BURST = Key.key("polyp:dragon_death_burst");
     /** Lava meeting water (1.8 triggerMixEffects). */
     public static final Key FLUID_MIX = Key.key("polyp:fluid_mix");
+    /** A falling anvil placed, then one that broke; a stalactite shattering. */
+    public static final Key ANVIL_LAND = Key.key("polyp:anvil_land");
+    public static final Key ANVIL_BREAK = Key.key("polyp:anvil_break");
+    public static final Key STALACTITE_LAND = Key.key("polyp:stalactite_land");
     /** A landing that hurts; {@link Fall} rides {@code detail}. The faller's own client plays it. */
     public static final Key FALL = Key.key("polyp:fall");
     /** An elytra flight into a wall; {@link Fall} rides {@code detail}. Server-only in 26, so the glider never hears it. */
@@ -282,6 +286,7 @@ public final class Fx {
                 .register(DRAGON_BREAK, FxHandler.particle(Particle.EXPLOSION, 1, 0, 0f))
                 .register(DRAGON_DEATH, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.SOUND_DRAGON_DEATH.id(), 0, true)))
                 .register(DRAGON_DEATH_BURST, FxHandler.particle(Particle.EXPLOSION_EMITTER, 1, 0, 0f))
+                .register(ANVIL_LAND, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.SOUND_ANVIL_LAND.id(), 0)))
                 .register(FLUID_MIX, fluidMix());
     }
 
@@ -472,6 +477,8 @@ public final class Fx {
                 .register(LEVEL_UP, levelUp())
                 // ThrownEnderpearl.playSound: positional at the destination, PLAYERS category
                 .register(PEARL_TELEPORT, pearlTeleport())
+                .register(ANVIL_BREAK, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.SOUND_ANVIL_BROKEN.id(), 0)))
+                .register(STALACTITE_LAND, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.SOUND_POINTED_DRIPSTONE_LAND.id(), 0)))
                 .register(FLUID_MIX, ctx -> ctx.emit(Recipients.WATCHERS, FxEffect.worldEvent(WorldEvent.LAVA_FIZZ.id(), 0)))
                 .register(BUCKET_EMPTY, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_EMPTY, Sound.Source.BLOCK, 1.0f, 1.0f))
                 .register(BUCKET_FILL, ctx -> ctx.viewerSound(SoundEvent.ITEM_BUCKET_FILL, Sound.Source.BLOCK, 1.0f, 1.0f))

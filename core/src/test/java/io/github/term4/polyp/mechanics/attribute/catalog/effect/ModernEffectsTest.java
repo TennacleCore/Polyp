@@ -14,7 +14,6 @@ import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.event.EventNode;
-import net.minestom.server.event.entity.EntityTickEvent;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.network.packet.server.play.EntityImpulsePacket;
@@ -86,7 +85,7 @@ class ModernEffectsTest extends HeadlessServerTest {
             p.player.setFood(10);
             p.player.setFoodSaturation(0f);
             p.player.addEffect(new Potion(PotionEffect.SATURATION, 1, 20));
-            MinecraftServer.getGlobalEventHandler().call(new EntityTickEvent(p.player));
+            p.player.tick(0L);
             assertEquals(12, p.player.getFood());
             assertEquals(4f, p.player.getFoodSaturation(), 1e-6);
         } finally {

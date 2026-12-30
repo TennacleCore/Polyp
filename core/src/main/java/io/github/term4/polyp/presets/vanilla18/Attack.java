@@ -21,7 +21,11 @@ public final class Attack {
                 .enabled(true)
                 .ruleset(ruleset())
                 .criticalRule(AttackEvent.CriticalRule.vanilla())
+                .fullHitScale(AttackConfig.VANILLA_FULL_HIT_SCALE)
+                .reachPadding(AttackConfig.VANILLA_REACH_PADDING)
+                .deadHitTicks(AttackConfig.PAPER_DEAD_HIT_TICKS)
                 .legacySightGate(true)
+                .suppressSprintResetEcho(false)
                 .build();
     }
 

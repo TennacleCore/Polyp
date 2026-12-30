@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.durability;
 
+import java.util.concurrent.ThreadLocalRandom;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Unbreaking;
 import io.github.term4.polyp.mechanics.attribute.defense.ProtectionCategory;
@@ -62,6 +63,11 @@ public final class Wear {
         if (block.registry().hardness() == 0) return 0;
         if (tagged("swords", m)) return 2;
         return tagged("pickaxes", m) || tagged("axes", m) || tagged("shovels", m) ? 1 : 0;
+    }
+
+    /** 1.8 {@code EntityLiving.damageEntity}: four to six points per half heart. */
+    public static int legacyHelmet(DurabilityContext ctx) {
+        return (int) (ctx.damage() * 4 + ThreadLocalRandom.current().nextFloat() * ctx.damage() * 2);
     }
 
     /** {@code doHurtEquipment}, a player's only in both eras; the piece's {@code damage_resistant} (fire) spares it. */

@@ -13,6 +13,7 @@ import io.github.term4.polyp.mechanics.knockback.sync.Landing;
 import io.github.term4.polyp.mechanics.knockback.sync.Latency;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 import net.minestom.server.coordinate.Vec;
+import net.minestom.server.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -210,6 +211,35 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
      */
     public final FieldValue<KnockbackContext, Double> velocityCap;
     /** Transform on the final wire velocity ({@link WireRule}); unset = none. */
+    /**
+     * Ticks before the victim's velocity packet goes out. A wait sends what the server's motion is by then, stepped
+     * by each tick between, as a tracker pass does; players only.
+     */
+    @FunctionalInterface
+    public interface SendDelay {
+
+        int ticks(KnockbackContext ctx);
+
+        SendDelay NOW = ctx -> 0;
+
+        /**
+         * 26.x: a player's melee ({@code Player.attack} sends its own) and anything a client packet causes (the tracker
+         * pass after the packets) go out that tick; one from a tick (projectiles, mobs, burning) misses that pass and
+         * goes next tick, stepped once.
+         */
+        SendDelay TRACKER = ctx -> ctx.snap().melee() && ctx.snap().source() instanceof Player || ctx.fromInput() ? 0 : 1;
+
+        static SendDelay ticks(int ticks) {
+            return ctx -> ticks;
+        }
+
+        static void registerFactories() {
+            FieldFns.register(SendDelay.class, "now", "sent at once", args -> NOW);
+            FieldFns.register(SendDelay.class, "tracker", "input hits at once, ticked ones a tick later (26.x)", args -> TRACKER);
+            FieldFns.register(SendDelay.class, "ticks(n)", "a fixed wait", args -> ticks(args.arity(1).integer(0)));
+        }
+    }
+
     /** What the victim's knockback resistance leaves of a push: 1 keeps it whole, 0 or less cancels it. */
     @FunctionalInterface
     public interface Resistance {
@@ -231,6 +261,8 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
     public final FieldValue<KnockbackContext, WireRule> wireRule;
     /** Whether viewers are sent a melee hit's velocity too; vanilla sends it to the victim alone. Unset: viewers too. */
     public final FieldValue<KnockbackContext, Boolean> meleeVelocityToViewers;
+    /** Unset: {@link SendDelay#NOW}. */
+    public final FieldValue<KnockbackContext, SendDelay> sendDelay;
     /**
      * Whether an airborne victim gets vertical knockback. {@code true} (1.8): always lifts. {@code false} (26.1): an
      * off-ground victim keeps its {@code motY} (the anti-juggle rule), gated on the reconstructed onGround; horizontal is unaffected.
@@ -308,6 +340,7 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         syncLanding = b.syncLanding;
         syncAdvanceAirborne = b.syncAdvanceAirborne;
         meleeVelocityToViewers = b.meleeVelocityToViewers;
+        sendDelay = b.sendDelay;
         customComponents = b.customComponents;
         frictionRule = b.frictionRule;
         combineRule = b.combineRule;

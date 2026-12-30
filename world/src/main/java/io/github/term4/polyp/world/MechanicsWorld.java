@@ -40,6 +40,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * The gameplay world an entity acts in. {@link InstanceWorld} wraps a plain Minestom {@link Instance} 1:1;
@@ -230,6 +231,7 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
 
     final class Holder {
         private static volatile Resolver RESOLVER = Resolver.DEFAULT;
+        private static final List<BlockChangeHook> CHANGES = new CopyOnWriteArrayList<>();
         private Holder() {}
     }
 
@@ -251,6 +253,24 @@ public interface MechanicsWorld extends Block.Getter, ForwardingAudience, Taggab
      * already chains the base pipeline's rule updates; virtual worlds override.
      */
     default void applyPhysics(@NotNull Point pos) {}
+
+    /** For a virtual world's {@link #setBlock} to call; an instance fires Minestom's own update event instead. */
+    default void blockChanged(@NotNull Point pos, @NotNull Block previous, @NotNull Block now) {
+        for (BlockChangeHook hook : Holder.CHANGES) hook.changed(this, pos, previous, now);
+    }
+
+    static boolean blockChangesHeard() { return !Holder.CHANGES.isEmpty(); }
+
+    @FunctionalInterface
+    interface BlockChangeHook {
+        void changed(@NotNull MechanicsWorld world, @NotNull Point pos, @NotNull Block previous, @NotNull Block now);
+    }
+
+    /** Virtual worlds' single writes, a batch or a reset excepted. The returned runnable drops the hook. */
+    static @NotNull Runnable onBlockChange(@NotNull BlockChangeHook hook) {
+        Holder.CHANGES.add(hook);
+        return () -> Holder.CHANGES.remove(hook);
+    }
 
     /** {@code player} breaks the block at {@code pos} through the break event, as their dig would. */
     default void breakBlock(@NotNull Player player, @NotNull Point pos, @NotNull BlockFace face) {

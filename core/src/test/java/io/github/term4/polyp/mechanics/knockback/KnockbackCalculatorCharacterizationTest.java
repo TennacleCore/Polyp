@@ -19,7 +19,7 @@ class KnockbackCalculatorCharacterizationTest extends HeadlessServerTest {
     private static final double EPS = 1e-9;
 
     private KnockbackCalculator calc() {
-        return new KnockbackCalculator(services, Knockback.melee());
+        return new KnockbackCalculator(services);
     }
 
     private static void assertVec(Vec expected, Vec actual) {

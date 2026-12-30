@@ -5,6 +5,8 @@ import io.github.term4.polyp.config.ConfigBuilder;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.damage.DamageConfigResolver.DamageContext;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
+import net.kyori.adventure.key.Key;
+import net.minestom.server.instance.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
@@ -31,6 +33,10 @@ public final class FallDamageConfig extends DamageTypeConfig {
     public final @Nullable FieldValue<DamageContext, Double> damageModifier;
     public final @Nullable FieldValue<DamageContext, Double> fallDamageMultiplier;
     public final @Nullable FieldValue<DamageContext, Boolean> flyAbilityExempt;
+    /** The step that touches down counts toward the distance (26); unset, only the steps before it (1.8). */
+    public final @Nullable FieldValue<DamageContext, Boolean> countsTouchdown;
+    /** What each block makes of a landing; unset, every block is {@link Landing#PLAIN}. */
+    public final @Nullable FieldValue<DamageContext, Landing.Rule> landing;
 
     private FallDamageConfig(Builder b) {
         super(b.common);
@@ -39,6 +45,8 @@ public final class FallDamageConfig extends DamageTypeConfig {
         this.damageModifier = b.damageModifier;
         this.fallDamageMultiplier = b.fallDamageMultiplier;
         this.flyAbilityExempt = b.flyAbilityExempt;
+        this.countsTouchdown = b.countsTouchdown;
+        this.landing = b.landing;
     }
 
     public @Nullable Formula formula(DamageContext ctx) { return resolve(formula, ctx); }
@@ -54,6 +62,11 @@ public final class FallDamageConfig extends DamageTypeConfig {
 
     /** The fly ability (creative, {@code /fly}) blocks landing damage - vanilla 1.8 + 26.1; {@code false} = mayfly landings still hurt. */
     public @Nullable Boolean flyAbilityExempt(DamageContext ctx) { return resolve(flyAbilityExempt, ctx); }
+
+    public Landing landing(DamageContext ctx, Block on) {
+        Landing.Rule rule = resolve(landing, ctx);
+        return rule != null ? rule.on(on) : Landing.PLAIN;
+    }
 
     /** Explicit {@code baseAmount} when set, else the configured {@link #formula} and knobs. */
     @Override
@@ -120,6 +133,8 @@ public final class FallDamageConfig extends DamageTypeConfig {
         @Override protected Builder self() { return this; }
         private final DamageTypeConfig.Builder common = new DamageTypeConfig.Builder().key(FallDamage.KEY);
 
+        public Builder key(Key key) { common.key(key); return this; }
+        public Builder exhaustion(Float v) { common.exhaustion(v); return this; }
         public Builder baseAmount(Double v) { common.baseAmount(v); return this; }
         public Builder baseAmount(Function<DamageContext, Double> fn) { common.baseAmount(fn); return this; }
         public Builder baseAmount(Double fallback, Function<DamageContext, Double> fn) { common.baseAmount(fallback, fn); return this; }

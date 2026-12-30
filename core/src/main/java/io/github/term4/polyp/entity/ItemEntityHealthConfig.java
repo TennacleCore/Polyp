@@ -1,0 +1,145 @@
+package io.github.term4.polyp.entity;
+
+import io.github.term4.polyp.codegen.GenerateBuilder;
+import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.config.SubjectContext;
+import net.minestom.server.entity.Entity;
+import net.kyori.adventure.key.Key;
+import net.minestom.server.item.Material;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * A dropped item's health and what it shrugs off, per scope ({@code item-damage} profile member). The hits come
+ * through the damage system's own types; every key here is a damage type key. No config: items take no damage.
+ */
+@GenerateBuilder
+public final class ItemEntityHealthConfig {
+
+    /** What an item-damage knob resolves against: the dropped item entity. */
+    public record ItemHealthContext(@Nullable Entity subject) implements SubjectContext {}
+
+    /** Unset = active. */
+    public final @Nullable FieldValue<ItemHealthContext, Boolean> enabled;
+    /** Starting health of a dropped item (vanilla 5, both eras). */
+    public final @Nullable FieldValue<ItemHealthContext, Integer> health;
+    /** Honour the stack's own {@code damage_resistant} component (26.1's rule: netherite shrugs off fire); unset = on. */
+    public final @Nullable FieldValue<ItemHealthContext, Boolean> itemResistance;
+    /** Ticks a ground item lasts; vanilla 6000. {@code 0} = forever. */
+    public final @Nullable FieldValue<ItemHealthContext, Integer> despawnTicks;
+    /** Per-item health, overriding {@link #health()}. */
+    public final Map<Material, Integer> healthPerItem;
+    /** Per-type price; unset = the hit's own amount. */
+    public final Map<Key, Float> damage;
+    /** Per-item added immunity: material -&gt; the damage types it shrugs off. */
+    public final Map<Material, Set<Key>> immune;
+    /** Per-item REMOVED immunity; beats {@link #immune}, the resistance component and the vanilla defaults. */
+    public final Map<Material, Set<Key>> vulnerable;
+
+    private ItemEntityHealthConfig(Builder b) {
+        this.enabled = b.enabled;
+        this.health = b.health;
+        this.itemResistance = b.itemResistance;
+        this.despawnTicks = b.despawnTicks;
+        this.healthPerItem = Map.copyOf(b.healthPerItem);
+        this.damage = Map.copyOf(b.damage);
+        this.immune = copy(b.immune);
+        this.vulnerable = copy(b.vulnerable);
+    }
+
+    private static Map<Material, Set<Key>> copy(Map<Material, Set<Key>> in) {
+        Map<Material, Set<Key>> out = new LinkedHashMap<>();
+        in.forEach((m, keys) -> out.put(m, Set.copyOf(keys)));
+        return Map.copyOf(out);
+    }
+
+    /** Starting health for {@code material}, or null = {@link #health()}. */
+    public @Nullable Integer health(Material material) { return healthPerItem.get(material); }
+
+    public @Nullable Float damage(Key type) { return damage.get(type); }
+
+    /** Whether the scope adds immunity to {@code source} for {@code material}. */
+    public boolean immune(Material material, Key source) {
+        Set<Key> keys = immune.get(material);
+        return keys != null && keys.contains(source);
+    }
+
+    /** Whether the scope STRIPS immunity to {@code source} for {@code material} (beats every other rule). */
+    public boolean vulnerable(Material material, Key source) {
+        Set<Key> keys = vulnerable.get(material);
+        return keys != null && keys.contains(source);
+    }
+
+    /** Merges this config over {@code base}; the maps overlay entry-wise. */
+    public ItemEntityHealthConfig fromBase(ItemEntityHealthConfig base) {
+        Builder b = new Builder();
+        b.mergeKnobs(this, base);
+        b.healthPerItem.putAll(base.healthPerItem);
+        b.healthPerItem.putAll(healthPerItem);
+        b.damage.putAll(base.damage);
+        b.damage.putAll(damage);
+        merge(b.immune, base.immune); merge(b.immune, immune);
+        merge(b.vulnerable, base.vulnerable); merge(b.vulnerable, vulnerable);
+        return b.build();
+    }
+
+    private static void merge(Map<Material, Set<Key>> into, Map<Material, Set<Key>> from) {
+        from.forEach((m, keys) -> into.computeIfAbsent(m, k -> new LinkedHashSet<>()).addAll(keys));
+    }
+
+    public static Builder builder() { return new Builder(); }
+    public Builder toBuilder() { return new Builder(this); }
+
+    public static final class Builder extends ItemEntityHealthConfigBuilderBase<Builder> {
+
+        @Override protected Builder self() { return this; }
+
+        private final Map<Material, Integer> healthPerItem = new LinkedHashMap<>();
+        private final Map<Key, Float> damage = new LinkedHashMap<>();
+        private final Map<Material, Set<Key>> immune = new LinkedHashMap<>();
+        private final Map<Material, Set<Key>> vulnerable = new LinkedHashMap<>();
+
+        Builder() {}
+        Builder(ItemEntityHealthConfig c) {
+            super(c);
+            healthPerItem.putAll(c.healthPerItem);
+            damage.putAll(c.damage);
+            merge(immune, c.immune);
+            merge(vulnerable, c.vulnerable);
+        }
+
+        /** Health for one item; {@code null} drops the override back to the global {@link #health(Integer)}. */
+        public Builder health(Material material, @Nullable Integer v) {
+            if (v == null) healthPerItem.remove(material); else healthPerItem.put(material, v);
+            return this;
+        }
+
+        /** {@code null} clears it back to the hit's own amount. */
+        public Builder damage(Key type, @Nullable Float amount) {
+            if (amount == null) damage.remove(type); else damage.put(type, amount);
+            return this;
+        }
+
+        /** {@code material} shrugs off these sources. */
+        public Builder immune(Material material, Key... sources) {
+            immune.computeIfAbsent(material, k -> new LinkedHashSet<>()).addAll(Set.of(sources));
+            Set<Key> stripped = vulnerable.get(material);
+            if (stripped != null) stripped.removeAll(Set.of(sources));
+            return this;
+        }
+
+        /** {@code material} takes these sources even if vanilla, its component, or {@link #immune} exempts it. */
+        public Builder vulnerable(Material material, Key... sources) {
+            vulnerable.computeIfAbsent(material, k -> new LinkedHashSet<>()).addAll(Set.of(sources));
+            Set<Key> granted = immune.get(material);
+            if (granted != null) granted.removeAll(Set.of(sources));
+            return this;
+        }
+
+        public ItemEntityHealthConfig build() { return new ItemEntityHealthConfig(this); }
+    }
+}

@@ -1,5 +1,6 @@
 package io.github.term4.polyp;
 
+import io.github.term4.polyp.tracking.combat.CombatConfig;
 import io.github.term4.polyp.mechanics.experience.ExperienceConfig;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attribute.AttributeConfig;
@@ -11,12 +12,12 @@ import io.github.term4.polyp.mechanics.consumable.ConsumableConfig;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.DeathConfig;
 import io.github.term4.polyp.mechanics.durability.DurabilityConfig;
-import io.github.term4.polyp.mechanics.glide.GlideConfig;
+import io.github.term4.polyp.mechanics.movement.GlideConfig;
 import io.github.term4.polyp.fx.FxRegistry;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.hunger.HungerConfig;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
-import io.github.term4.polyp.mechanics.lightning.LightningConfig;
+import io.github.term4.polyp.entity.lightning.LightningConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.item.ItemRegistry;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
@@ -25,11 +26,12 @@ import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.mechanics.explosion.TntConfig;
-import io.github.term4.polyp.mechanics.itemdamage.ItemDamageConfig;
+import io.github.term4.polyp.entity.ItemEntityHealthConfig;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfig;
 import io.github.term4.polyp.mechanics.mobs.MobsConfig;
 import io.github.term4.polyp.vri.VriConfig;
 import io.github.term4.polyp.util.tick.TickScalingConfig;
+import net.minestom.server.world.Difficulty;
 
 /** Catalog of the built-in {@link MechanicsProfile} config keys. */
 public final class MechanicsKeys {
@@ -38,6 +40,8 @@ public final class MechanicsKeys {
 
     public static final ConfigKey<AttackConfig> ATTACK = ConfigKey.of("polyp:attack", AttackConfig.class);
     public static final ConfigKey<DamageConfig> DAMAGE = ConfigKey.of("polyp:damage", DamageConfig.class);
+    /** Kill credit and death messages. */
+    public static final ConfigKey<CombatConfig> COMBAT = ConfigKey.of("polyp:combat", CombatConfig.class);
     public static final ConfigKey<DeathConfig> DEATH = ConfigKey.of("polyp:death", DeathConfig.class);
     public static final ConfigKey<KnockbackConfig> KNOCKBACK = ConfigKey.of("polyp:knockback", KnockbackConfig.class);
     public static final ConfigKey<PlayerConfig> PLAYER = ConfigKey.of("polyp:player", PlayerConfig.class);
@@ -65,7 +69,9 @@ public final class MechanicsKeys {
     /** Dropped-item environment physics: 1.8 sink vs 26.1 float. */
     public static final ConfigKey<DroppedItemEntity.Model> ITEM_PHYSICS = ConfigKey.of("polyp:item-physics", DroppedItemEntity.Model.class);
     /** What destroys a dropped item: explosions, fire, lava, cactus, the void. */
-    public static final ConfigKey<ItemDamageConfig> ITEM_DAMAGE = ConfigKey.of("polyp:item-damage", ItemDamageConfig.class);
+    public static final ConfigKey<ItemEntityHealthConfig> ITEM_DAMAGE = ConfigKey.of("polyp:item-damage", ItemEntityHealthConfig.class);
+    /** One per world; unset = the server's own, {@code MinecraftServer.getDifficulty()}. */
+    public static final ConfigKey<Difficulty> DIFFICULTY = ConfigKey.of("polyp:difficulty", Difficulty.class);
     public static final ConfigKey<ExplosionConfig> EXPLOSION = ConfigKey.of("polyp:explosion", ExplosionConfig.class);
     /** The primed-TNT knobs (fuse/wire/bounce/place-ignition); ignition sources resolve it per scope and prime. */
     public static final ConfigKey<TntConfig> TNT = ConfigKey.of("polyp:tnt", TntConfig.class);

@@ -4,6 +4,10 @@ import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.ScopedSystem;
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.vri.explosives.EndCrystals;
+import io.github.term4.polyp.vri.explosives.RespawnAnchors;
+import io.github.term4.polyp.vri.explosives.TntIgnite;
+import io.github.term4.polyp.vri.explosives.TntMinecarts;
 import io.github.term4.polyp.world.WorldPolicy;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
@@ -61,6 +65,7 @@ public final class Vri extends ScopedSystem<VriConfig> {
         TntIgnite.install(system.node, system);
         EndCrystals.install(system.node, system);
         RespawnAnchors.install(system.node, system);
+        TntMinecarts.install(system.node, system);
         return polyp.installModule(system);
     }
 }

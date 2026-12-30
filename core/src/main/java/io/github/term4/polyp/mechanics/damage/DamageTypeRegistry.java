@@ -23,6 +23,14 @@ import io.github.term4.polyp.mechanics.damage.types.mob.MobDamage;
 import io.github.term4.polyp.mechanics.damage.types.projectile.FireballDamage;
 import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
 import io.github.term4.polyp.mechanics.damage.types.projectile.TridentDamage;
+import io.github.term4.polyp.mechanics.damage.types.world.VoidDamage;
+import io.github.term4.polyp.mechanics.damage.types.world.BorderDamage;
+import io.github.term4.polyp.mechanics.damage.types.world.CrammingDamage;
+import io.github.term4.polyp.mechanics.damage.types.burning.CampfireDamage;
+import io.github.term4.polyp.mechanics.damage.types.bush.SweetBerryDamage;
+import io.github.term4.polyp.mechanics.damage.types.fall.StalagmiteDamage;
+import io.github.term4.polyp.mechanics.damage.types.falling.FallingAnvilDamage;
+import io.github.term4.polyp.mechanics.damage.types.falling.FallingStalactiteDamage;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.Nullable;
 
@@ -131,6 +139,14 @@ public final class DamageTypeRegistry {
         register(SuffocationDamage.INSTANCE);
         register(FreezeDamage.INSTANCE);
         register(ExplosionDamage.INSTANCE);
+        register(VoidDamage.INSTANCE);
+        register(BorderDamage.INSTANCE);
+        register(CrammingDamage.INSTANCE);
+        register(CampfireDamage.INSTANCE);
+        register(SweetBerryDamage.INSTANCE);
+        register(StalagmiteDamage.INSTANCE);
+        register(FallingAnvilDamage.INSTANCE);
+        register(FallingStalactiteDamage.INSTANCE);
         return this;
     }
 }

@@ -79,6 +79,7 @@ public final class Crossbow implements Shootable {
             ItemStack crossbow = p.getItemInHand(hand);
             if (crossbow.material() != Material.CROSSBOW || crossbow.has(DataComponents.CHARGED_PROJECTILES)
                     && !crossbow.get(DataComponents.CHARGED_PROJECTILES, List.of()).isEmpty()) continue;
+            if (!system.carries(p, this)) continue;
             charge(p, hand, crossbow, (int) p.getCurrentItemUseTime(), system);
         }
     }

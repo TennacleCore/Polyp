@@ -92,7 +92,7 @@ public final class SwingStrikes {
         double bestDist = Double.MAX_VALUE;
         for (Entity e : MechanicsWorld.of(p).nearbyEntities(from, cfg.reach() + 3)) {
             if (e == p || e.isRemoved() || !cfg.targets().contains(e.getEntityType()) || !WorldPolicy.canAffect(p, e)) continue;
-            double dist = AttackLog.rayReach(p, e, polyp.clientInfo(), cfg.reach(), from);
+            double dist = AttackLog.pickReach(p, e, polyp.clientInfo(), cfg.reach(), from);
             if (dist >= 0 && dist < bestDist) {
                 best = e;
                 bestDist = dist;

@@ -1,5 +1,7 @@
 package io.github.term4.polyp.mechanics.damage.types.burning;
 
+import io.github.term4.polyp.mechanics.damage.Hurtable;
+import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.damage.DamageConfigResolver;
@@ -66,9 +68,10 @@ final class BurningTicker implements EnvironmentalTickProducer {
     }
 
     @Override
-    public void tick(LivingEntity living, DamageSystem sys) {
+    public void tick(Entity entity, DamageSystem sys) {
+        if (entity instanceof Hurtable h && h.fireImmune()) return;
         boolean[] contact = new boolean[3]; // water, lava, fire
-        BlockContact.scan(living, block -> {
+        BlockContact.scan(entity, block -> {
             if (block.compare(Block.WATER)) contact[0] = true;
             else if (block.compare(Block.LAVA)) contact[1] = true;
             else if (block.compare(Block.FIRE) || block.compare(Block.SOUL_FIRE)) contact[2] = true;
@@ -77,30 +80,31 @@ final class BurningTicker implements EnvironmentalTickProducer {
         boolean wet = contact[0]; // water contact only: vanilla's isWet also counts rain, which nothing here models
         boolean inHazard = contact[1] || contact[2];
 
-        if (wet && living.getFireTicks() > 0) {
-            living.setFireTicks(0);
+        if (wet && Ignite.fireTicks(entity) > 0) {
+            Ignite.setFireTicks(entity, 0);
             // viewers only, like 1.8's makeSound: the doused player hears nothing (their client forces fireTicks 0)
-            Fx.play(sys.services(), Fx.FIRE_EXTINGUISH, FxContext.of(living));
+            Fx.play(sys.services(), Fx.FIRE_EXTINGUISH, FxContext.of(entity));
         }
 
         if (!inHazard) {
-            living.removeTag(CONTACT_TICKS);
+            entity.removeTag(CONTACT_TICKS);
         } else {
-            Integer prev = living.getTag(CONTACT_TICKS);
+            Integer prev = entity.getTag(CONTACT_TICKS);
             int contactTicks = (prev != null ? prev : 0) + 1;
-            living.setTag(CONTACT_TICKS, contactTicks);
+            entity.setTag(CONTACT_TICKS, contactTicks);
             if (contact[1] && active.contains(LavaDamage.KEY)) {
-                contact(sys, living, LavaDamage.INSTANCE, wet, contactTicks);
+                contact(sys, entity, LavaDamage.INSTANCE, wet, contactTicks);
             } else if (contact[2] && active.contains(InFireDamage.KEY)) {
-                contact(sys, living, InFireDamage.INSTANCE, wet, contactTicks);
+                contact(sys, entity, InFireDamage.INSTANCE, wet, contactTicks);
             }
         }
 
-        if (active.contains(BurningDamage.KEY)) burnTick(sys, living, contact[1]);
+        if (active.contains(BurningDamage.KEY)) burnTick(sys, entity, contact[1]);
+        Ignite.burnDown(entity);
     }
 
-    private static void contact(DamageSystem sys, LivingEntity living, DamageType type, boolean wet, int contactTicks) {
-        DamageSnapshot snap = DamageSnapshot.of(living, type);
+    private static void contact(DamageSystem sys, Entity entity, DamageType type, boolean wet, int contactTicks) {
+        DamageSnapshot snap = DamageSnapshot.of(entity, type);
         DamageContext ctx = sys.contextFor(snap);
         DamageTypeConfig cfg = ctx.typeConfig();
         if (!DamageSystem.typeEnabled(ctx) || !(cfg instanceof BurningConfig bc)) return;
@@ -108,26 +112,27 @@ final class BurningTicker implements EnvironmentalTickProducer {
         if (!wet) {
             Integer ignite = bc.igniteTicks(ctx);
             if (ignite != null && ignite > 0) {
-                int invul = resolvedInvul(sys, ctx, bc);
-                int warmup = TickScaler.duration(living, bc.resolveIgniteWarmup(ctx, invul), DamageSystem.KEY);
-                boolean pin = living.getFireTicks() > 0 || contactTicks >= warmup;
+                // a non-living entity's maxFireTicks is 1: lit on its first tick in the flame
+                int warmup = entity instanceof LivingEntity
+                        ? TickScaler.duration(entity, bc.resolveIgniteWarmup(ctx, resolvedInvul(sys, ctx, bc)), DamageSystem.KEY) : 1;
+                boolean pin = Ignite.fireTicks(entity) > 0 || contactTicks >= warmup;
                 // every vanilla ignition routes through setOnFire, so Fire Protection cuts this one too
-                if (pin) Ignite.ignite(living, ignite, DamageSystem.KEY);
+                if (pin) Ignite.ignite(entity, ignite, DamageSystem.KEY);
             }
         }
 
-        int interval = TickScaler.duration(living, interval(bc.contactIntervalTicks(ctx), DEFAULT_CONTACT_INTERVAL), DamageSystem.KEY);
+        int interval = TickScaler.duration(entity, interval(bc.contactIntervalTicks(ctx), DEFAULT_CONTACT_INTERVAL), DamageSystem.KEY);
         if ((contactTicks - 1) % interval != 0) return;
 
-        if (DamageSystem.absorbedByWindow(living, ctx.baseAmount())) return;
+        if (entity instanceof LivingEntity living && DamageSystem.absorbedByWindow(living, ctx.baseAmount())) return;
         sys.apply(snap);
     }
 
-    private static void burnTick(DamageSystem sys, LivingEntity living, boolean inLava) {
-        int fireTicks = living.getFireTicks();
+    private static void burnTick(DamageSystem sys, Entity entity, boolean inLava) {
+        int fireTicks = Ignite.fireTicks(entity);
         if (fireTicks <= 0) return;
 
-        DamageSnapshot snap = DamageSnapshot.of(living, BurningDamage.INSTANCE);
+        DamageSnapshot snap = DamageSnapshot.of(entity, BurningDamage.INSTANCE);
         DamageContext ctx = sys.contextFor(snap);
         DamageTypeConfig cfg = ctx.typeConfig();
         if (!DamageSystem.typeEnabled(ctx)) return;
@@ -136,12 +141,12 @@ final class BurningTicker implements EnvironmentalTickProducer {
             return;
         }
 
-        int interval = TickScaler.duration(living, cfg instanceof BurningConfig bc
+        int interval = TickScaler.duration(entity, cfg instanceof BurningConfig bc
                 ? interval(bc.intervalTicks(ctx), DEFAULT_BURN_INTERVAL)
                 : DEFAULT_BURN_INTERVAL, DamageSystem.KEY);
         if (fireTicks % interval != 0) return;
 
-        if (DamageSystem.absorbedByWindow(living, ctx.baseAmount())) return;
+        if (entity instanceof LivingEntity living && DamageSystem.absorbedByWindow(living, ctx.baseAmount())) return;
         sys.apply(snap);
     }
 

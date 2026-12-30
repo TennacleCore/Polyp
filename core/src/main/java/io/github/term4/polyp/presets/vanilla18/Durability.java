@@ -16,6 +16,7 @@ public final class Durability {
                 .attackWear(Wear::legacyWeapon)
                 .blockWear(Wear::legacyTool)
                 .armorWear(Wear::armorQuarter)
+                .helmetWear(Wear::legacyHelmet)
                 .build();
     }
 }

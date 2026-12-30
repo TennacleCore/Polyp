@@ -20,6 +20,7 @@ public final class KnockbackEvent extends CancellableMechanicsEvent<KnockbackSna
 
     private @Nullable Vec velocity;
     private @Nullable Vec direction;
+    private @Nullable Integer sendDelay;
 
     public KnockbackEvent(KnockbackSnapshot snap, Services services) {
         super(snap, services);
@@ -40,6 +41,10 @@ public final class KnockbackEvent extends CancellableMechanicsEvent<KnockbackSna
     /** If set, used instead of running the calculator. */
     public @Nullable Vec velocity() { return velocity; }
     public void velocity(@Nullable Vec velocity) { this.velocity = velocity; }
+
+    /** Ticks until the velocity packet goes out; {@code null} = the config's {@code sendDelay}. */
+    public @Nullable Integer sendDelay() { return sendDelay; }
+    public void sendDelay(@Nullable Integer ticks) { this.sendDelay = ticks; }
 
     /** Overrides the computed horizontal direction (keeps the magnitude). */
     public @Nullable Vec direction() { return direction; }

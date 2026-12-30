@@ -17,6 +17,8 @@ public final class ClientVersion {
     public static final int FATIGUE_POWER_PROTOCOL = 777;
     /** 1.20.3, the first client with a tick rate. */
     public static final int TICK_RATE_PROTOCOL = 765;
+    /** 1.19.4: the hurt animation packet. */
+    public static final int HURT_TILT_PROTOCOL = 762;
     /** 1.21.5, the first client that reads {@code blocks_attacks}. */
     public static final int BLOCKS_ATTACKS_PROTOCOL = 770;
     /** 1.21.2, the first client that reads {@code item_model}. */

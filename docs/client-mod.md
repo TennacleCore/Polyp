@@ -57,6 +57,8 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `legacy_mining` | switch | nothing: the client digs by modern numbers, and `DigTime` counts by the same ones | yes |
 | `modern_uses_off` | switch | nothing: the client shows a stripped log until the server puts it back | yes |
 | `waterlogging_off` | switch | nothing; `FluidsConfig.waterlogging` asks for the rule when it is off | yes |
+| `legacy_chests` | switch | nothing: a modern client pairs a chest its own way until the server corrects it; `BlocksConfig.chestPlacement` asks for the rule when it is `LEGACY` | yes |
+| `legacy_rails`, `legacy_facing`, `legacy_attach`, `legacy_ground` | switch | nothing: a modern client shows its own placement until the server corrects it; `BlocksConfig`'s `railPlacement`, `facingPlacement`, `attachPlacement` and `groundPlacement` ask for them when they are `LEGACY` | yes |
 | `explosion_push` | wire | `ADD_ENTITY_MOTION`, rounded | yes |
 | `legacy_interpolation` | switch, with `steps` and `grid` | nothing | yes |
 | `legacy_drop` | switch | nothing: a modern client takes a dropped item out of its own hand | yes |

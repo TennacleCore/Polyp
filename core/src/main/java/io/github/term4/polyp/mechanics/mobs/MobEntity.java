@@ -282,7 +282,7 @@ public abstract class MobEntity extends LivingEntity implements PolypEntity {
     public int maxFallHeight() {
         if (attackTarget == null) return 3;
         int i = (int) (getHealth() - getAttributeValue(Attribute.MAX_HEALTH) * 0.33f);
-        i -= (3 - mobs.difficulty(ctx()).id()) * 4;
+        i -= (3 - ctx().services().profiles().difficulty(ctx().world()).ordinal()) * 4;
         if (i < 0) i = 0;
         return i + 3;
     }

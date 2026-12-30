@@ -1,5 +1,26 @@
 package io.github.term4.polyp;
 
+import io.github.term4.polyp.tracking.combat.CombatTracker;
+import io.github.term4.polyp.mechanics.attack.AttackSystem;
+import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
+import io.github.term4.polyp.mechanics.blocking.BlockingSystem;
+import io.github.term4.polyp.mechanics.consumable.ConsumableSystem;
+import io.github.term4.polyp.mechanics.containers.ContainerSystem;
+import io.github.term4.polyp.mechanics.cooldown.CooldownSystem;
+import io.github.term4.polyp.mechanics.damage.DamageSystem;
+import io.github.term4.polyp.mechanics.durability.DurabilitySystem;
+import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
+import io.github.term4.polyp.mechanics.fluids.FluidSystem;
+import io.github.term4.polyp.mechanics.hunger.HungerSystem;
+import io.github.term4.polyp.mechanics.knockback.KnockbackSystem;
+import io.github.term4.polyp.mechanics.mobs.MobsSystem;
+import io.github.term4.polyp.platform.clientmods.ModContext;
+import io.github.term4.polyp.platform.fixes.FixesLegacy;
+import io.github.term4.polyp.platform.fixes.FixesSystem;
+import io.github.term4.polyp.presets.Preset;
+import io.github.term4.polyp.vri.Vri;
+import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
+import io.github.term4.polyp.mechanics.blocks.BlocksSystem;
 import io.github.term4.polyp.mechanics.experience.Experience;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.platform.compatibility.SpectatorHud;
@@ -28,12 +49,13 @@ import io.github.term4.polyp.platform.player.InputOrder;
 import io.github.term4.polyp.tracking.AttackStrengthTracker;
 import io.github.term4.polyp.tracking.ClientInfoTracker;
 import io.github.term4.polyp.tracking.ClientProfile;
-import io.github.term4.polyp.mechanics.glide.Gliding;
+import io.github.term4.polyp.mechanics.movement.Gliding;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.tracking.SprintTracker;
 import io.github.term4.polyp.tracking.Tracker;
 import io.github.term4.polyp.fx.WorldSounds;
 import io.github.term4.polyp.platform.player.CraftingGrid;
+import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.util.tick.TickSystem;
 import io.github.term4.polyp.util.tick.TickScaler;
 import io.github.term4.polyp.mechanics.attribute.catalog.EffectParticles;
@@ -48,6 +70,8 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.function.Consumer;
+import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -105,6 +129,7 @@ public final class Polyp {
 
     private @Nullable SprintTracker sprintTracker;
     private @Nullable MotionTracker motionTracker;
+    private CombatTracker combat;
 
     /** Installed systems, keyed by concrete type. */
     private final Map<Class<? extends MechanicsModule>, MechanicsModule> modules = new ConcurrentHashMap<>();
@@ -127,6 +152,7 @@ public final class Polyp {
     public void unregister(Class<? extends MechanicsModule> type) {
         MechanicsModule previous = modules.remove(type);
         if (previous == null) return;
+        if (previous instanceof ScopedSystem<?> system) profiles.dropValidator(system.key());
         previous.uninstall();
         if (previous.node() != null) uninstall(previous.node());
     }
@@ -149,6 +175,8 @@ public final class Polyp {
 
     public @Nullable SprintTracker sprintTracker() { return sprintTracker; }
     public @Nullable MotionTracker motionTracker() { return motionTracker; }
+    /** Who hit whom lately: {@code combat().of(player).killer()}. */
+    public @NotNull CombatTracker combat() { return combat; }
 
     /** Installs with the current options; a failed init resets the flag instead of latching a partial installation. */
     public synchronized void init() {
@@ -162,6 +190,53 @@ public final class Polyp {
             initialized = false;
             throw e;
         }
+    }
+
+    /**
+     * {@link #init}, {@code preset} as the global profile with its compat layer and a legacy preset's client fixes, then
+     * every system. A system already installed is kept, one in {@code without} is left out. Register other block
+     * placement rules first: the block systems wrap what is there.
+     */
+    @SafeVarargs
+    public final void start(@NotNull Preset preset, Class<? extends MechanicsModule>... without) {
+        init();
+        MechanicsProfile.Builder profile = preset.profile().toBuilder().set(MechanicsKeys.COMPAT, preset.compat());
+        if (preset.era() == ModContext.Era.LEGACY_18 && profile.get(MechanicsKeys.FIXES) == null) {
+            profile.set(MechanicsKeys.FIXES, FixesLegacy.config());
+        }
+        profiles.setGlobal(profile.build());
+        installAll(without);
+    }
+
+    /** Every system not yet installed but those in {@code without}, reading whatever profiles are set, now or later. */
+    @SafeVarargs
+    public final void installAll(Class<? extends MechanicsModule>... without) {
+        Set<Class<? extends MechanicsModule>> skip = Set.of(without);
+        SYSTEMS.forEach((type, install) -> {
+            if (!skip.contains(type) && module(type) == null) install.accept(this);
+        });
+    }
+
+    // ordered: BlocksSystem wraps the placement rules there are, FluidSystem then chains onto its
+    private static final Map<Class<? extends MechanicsModule>, Consumer<Polyp>> SYSTEMS = new LinkedHashMap<>();
+    static {
+        SYSTEMS.put(BlocksSystem.class, BlocksSystem::install);
+        SYSTEMS.put(ContainerSystem.class, ContainerSystem::install);
+        SYSTEMS.put(AttackSystem.class, AttackSystem::install);
+        SYSTEMS.put(DamageSystem.class, DamageSystem::install);
+        SYSTEMS.put(KnockbackSystem.class, KnockbackSystem::install);
+        SYSTEMS.put(ProjectileSystem.class, ProjectileSystem::install);
+        SYSTEMS.put(MobsSystem.class, MobsSystem::install);
+        SYSTEMS.put(FluidSystem.class, FluidSystem::install);
+        SYSTEMS.put(AttributeSystem.class, AttributeSystem::install);
+        SYSTEMS.put(CooldownSystem.class, CooldownSystem::install);
+        SYSTEMS.put(ConsumableSystem.class, ConsumableSystem::install);
+        SYSTEMS.put(BlockingSystem.class, BlockingSystem::install);
+        SYSTEMS.put(HungerSystem.class, HungerSystem::install);
+        SYSTEMS.put(DurabilitySystem.class, DurabilitySystem::install);
+        SYSTEMS.put(FixesSystem.class, FixesSystem::install);
+        SYSTEMS.put(Vri.class, Vri::install);
+        SYSTEMS.put(ExplosionSystem.class, ExplosionSystem::install);
     }
 
     private void doInit() {
@@ -206,11 +281,15 @@ public final class Polyp {
         if (installWorldSounds) WorldSounds.install(this);
         if (guardCraftingGrid) CraftingGrid.install(this);
         profiles.onChange(changed -> {
+            ProjectileSystem projectiles = module(ProjectileSystem.class);
+            if (projectiles != null) projectiles.profileChanged(changed);
             if (changed != null) {
                 if (installPlayerProvider) PlayerConfigApplier.apply(this, changed);
                 return;
             }
             refreshGlobalScaling();
+            FixesSystem fixes = module(FixesSystem.class);
+            if (fixes != null) fixes.profileChanged();
             if (installPlayerProvider) PlayerConfigApplier.applyAll(this);
         });
         refreshGlobalScaling();
@@ -225,6 +304,7 @@ public final class Polyp {
 
         if (installSprintTracker) mountTracker(sprintTracker = new SprintTracker());
         if (installMotionTracker) mountTracker(motionTracker = new MotionTracker(profiles));
+        mountTracker(combat = new CombatTracker(profiles));
         if (installAttackStrengthTracker) mountTracker(new AttackStrengthTracker());
         // the client-info hub also routes mod handshakes
         if (viaConnectionDetails || installPlayerProvider) mountTracker(clientInfo);
@@ -244,6 +324,10 @@ public final class Polyp {
                     ? Set.of(Capability.ARMOR_SWAP_OFF) : Set.of());
             clientMods.demand(p -> services().fluids() != null && p.getInstance() != null && !services().fluids().waterlogging(p)
                     ? Set.of(Capability.WATERLOGGING_OFF) : Set.of());
+            clientMods.demand(p -> {
+                BlocksSystem blocks = module(BlocksSystem.class);
+                return blocks != null && p.getInstance() != null ? blocks.predictions(MechanicsWorld.viewed(p)) : Set.of();
+            });
             // custom BLOCK_PLACE handlers must reach the placer by ClientFact.SERVER_PLACE_SOUND too
             clientMods.demand(p -> installWorldSounds && WorldSounds.placeSounds(this, p)
                     ? Set.of(Capability.SERVER_PLACE_SOUND) : Set.of());

@@ -58,7 +58,10 @@ import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
+import net.minestom.server.event.player.PlayerSpawnEvent;
+import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.event.entity.EntityAttackEvent;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.Instance;
@@ -105,6 +108,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
             Entity by = e.getEntity();
             target.scheduler().scheduleNextTick(() -> { if (!target.isRemoved()) target.deflectBy(by); });
         });
+        node.addListener(PlayerSpawnEvent.class, e -> mountLaunchers(configFor(e.getPlayer())));
     }
 
     public EventNode<@NotNull Event> node() { return node; }
@@ -309,6 +313,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         entity.setAerodynamics(new Aerodynamics(flight.gravity(), flight.horizontalDrag(), flight.verticalDrag()));
         entity.setWaterPhysics(flight.waterDrag(), flight.waterPush(), flight.waterModel());
         entity.setLegacyBlockRay(flight.legacyBlockRay());
+        entity.setPassedBodySkipsBlocks(flight.passedBodySkipsBlocks());
         entity.setBroadcastMovement(flight.broadcastMovement());
         entity.setSynchronizationTicks(TickScaler.clientTicks(scope, flight.syncInterval()));
         entity.setVelocitySyncInterval(TickScaler.clientTicks(scope, flight.velocitySyncInterval()));
@@ -422,6 +427,39 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         teardown.clear();
     }
 
+    private static final List<Shootable> DEFAULT_LAUNCHERS = List.of(new Bow(), new FishingRod());
+    private final Map<Shootable, Boolean> launchers = new ConcurrentHashMap<>();
+
+    private static List<Shootable> launchersOf(ProjectileConfig cfg) {
+        return cfg.shootables().isEmpty() ? DEFAULT_LAUNCHERS : cfg.shootables();
+    }
+
+    /** Whether {@code player}'s scope lists {@code launcher}; a config that lists none has the bow and the rod. */
+    public boolean carries(Player player, Shootable launcher) {
+        return launchersOf(configFor(player)).contains(launcher);
+    }
+
+    /** Mounts what {@code changed}'s scope lists, or every online player's. A mounted launcher stays, silent where no scope lists it. */
+    public void profileChanged(@Nullable Player changed) {
+        if (changed != null) {
+            mountLaunchers(configFor(changed));
+            return;
+        }
+        for (Player p : MinecraftServer.getConnectionManager().getOnlinePlayers()) mountLaunchers(configFor(p));
+    }
+
+    private void mountLaunchers(ProjectileConfig cfg) {
+        for (Shootable launcher : launchersOf(cfg)) {
+            launchers.computeIfAbsent(launcher, l -> {
+                EventNode<@NotNull Event> own = EventNode.event("polyp:launcher", EventFilter.ALL,
+                        e -> !(e instanceof PlayerEvent pe) || carries(pe.getPlayer(), l));
+                l.install(own, this);
+                node.addChild(own);
+                return true;
+            });
+        }
+    }
+
     private void mount(ProjectileType type) {
         mounted.computeIfAbsent(type.key(), key -> {
             Runnable unmount = type.enable(this, polyp);
@@ -447,27 +485,28 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         return this;
     }
 
-    /** Installs from the GLOBAL profile's {@link ProjectileConfig} if set; scoped profiles arm their own types either way. */
+    /** Installs reading every config off the profiles, set before or after. */
     public static ProjectileSystem install(Polyp polyp) {
-        ProjectileConfig global = polyp.profiles().resolve(null, MechanicsKeys.PROJECTILES);
-        return install(polyp, global != null ? global : ProjectileConfig.builder().build());
+        return install(polyp, ProjectileConfig.builder().build());
     }
 
-    /** Mounts every registered type's trigger and the config's {@code shootables} ({@link Bow} + {@link FishingRod} when it declares none). Custom types register + {@link #enable} explicitly. */
+    /** Mounts every registered type's trigger and the config's {@code shootables}; a scoped profile's mount when it first applies. Custom types register + {@link #enable} explicitly. */
     public static ProjectileSystem install(Polyp polyp, ProjectileConfig cfg) {
         ProjectileSystem system = new ProjectileSystem(polyp, cfg);
         system.registerVanillaDefaults();
-        for (Key key : cfg.typeConfigs.keySet()) { // before the install: a refused config must leave nothing registered
-            if (!system.types.containsKey(key)) throw new IllegalArgumentException("No projectile type registered for " + key.asString());
-        }
+        // before the install: a refused config must leave nothing registered
+        system.requireTypes(cfg);
+        system.requireTypes(system.config());
         polyp.installModule(system);
         for (ProjectileType type : system.types.values()) system.mount(type);
-        if (cfg.shootables().isEmpty()) {
-            new Bow().install(system.node, system);
-            new FishingRod().install(system.node, system);
-        } else {
-            for (Shootable shootable : cfg.shootables()) shootable.install(system.node, system);
-        }
+        system.mountLaunchers(cfg);
+        system.profileChanged(null);
         return system;
+    }
+
+    private void requireTypes(ProjectileConfig cfg) {
+        for (Key key : cfg.typeConfigs.keySet()) {
+            if (!types.containsKey(key)) throw new IllegalArgumentException("No projectile type registered for " + key.asString());
+        }
     }
 }

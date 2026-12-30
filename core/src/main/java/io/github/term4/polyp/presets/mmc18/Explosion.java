@@ -9,6 +9,7 @@ import io.github.term4.polyp.mechanics.projectile.entities.FireballEntity;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.ItemEntity;
+import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
 
 /**
@@ -85,6 +86,7 @@ public final class Explosion {
     public static ExplosionConfig config() {
         ExplosionConfig base = Vanilla18.explosion();
         return ExplosionConfig.builder(base)
+                .clear("difficultyScaling") // captured below 1 on EASY, which 1.8's scaling never leaves
                 .knockbackMultiplier(KB_SCALE)
                 .blockBreaking(ctx -> ctx.source() instanceof FireballEntity ? FIREBALL_RAYS : TNT_RAYS)
                 .blockBreakDelayTicks(1) // observed in play: a head hitter over a TNT jump still stands for the push
@@ -113,6 +115,7 @@ public final class Explosion {
     // 1.8 getHeadHeight (eye − 0.08 sneaking); the −1e-6 is the captured knife-edge: a blast exactly at the sneak eye
     // pushes DOWN, at the standing eye UP
     private static double pushEye(Entity e) {
+        if (!(e instanceof LivingEntity)) return 0.0;
         double eye = e.getEntityType().eyeHeight();
         return e instanceof Player p && p.isSneaking() ? eye - 0.08 - 1.0e-6 : eye;
     }

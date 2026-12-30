@@ -1,7 +1,6 @@
 package io.github.term4.polyp.presets.vanilla18;
 
-import io.github.term4.polyp.mechanics.mobs.Difficulty;
-import io.github.term4.polyp.mechanics.mobs.DifficultyScaling;
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import io.github.term4.polyp.mechanics.mobs.MeleeReach;
 import io.github.term4.polyp.mechanics.mobs.MobKindConfig;
 import io.github.term4.polyp.mechanics.mobs.MobSound;
@@ -40,7 +39,6 @@ public final class Mobs {
     public static MobsConfig config() {
         return MobsConfig.builder()
                 .sides(Sides.SCOREBOARD)
-                .difficulty(Difficulty.EASY) // server.properties' default
                 .difficultyScaling(DifficultyScaling.LEGACY)
                 .goalTickRate(3)
                 .defaults(MobKindConfig.builder()

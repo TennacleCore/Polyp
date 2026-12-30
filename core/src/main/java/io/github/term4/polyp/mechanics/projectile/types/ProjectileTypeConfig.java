@@ -1,6 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile.types;
 
-import io.github.term4.polyp.mechanics.fishing.FishingRules;
+import io.github.term4.polyp.vri.fishing.FishingRules;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.config.TypeConfig;
 import io.github.term4.polyp.config.FieldValue;
@@ -179,6 +179,10 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
      *  envelope corners the exact shapes let through. {@code false} (default) = exact collision shapes (modern). */
     public final @Nullable FieldValue<ProjectileContext, Boolean> legacyBlockRay;
 
+    /** A body the projectile passes through takes the place of the tick's block hit, so it flies through the wall
+     *  behind them (1.8 {@code EntityArrow}). {@code false} (default) = it still strikes the block. */
+    public final @Nullable FieldValue<ProjectileContext, Boolean> passedBodySkipsBlocks;
+
     /** Forward spawn offset along the shooter's look direction (blocks). */
     public final @Nullable FieldValue<ProjectileContext, Double> spawnOffsetForward;
     /** Vertical spawn offset from the shooter's eye height (blocks). */
@@ -307,6 +311,8 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
     public final @Nullable FieldValue<ProjectileContext, DamageType> damageType;
     public final @Nullable FieldValue<ProjectileContext, Boolean> removeOnEntityHit;
     public final @Nullable FieldValue<ProjectileContext, Boolean> removeOnBlockHit;
+    /** Whether it lights the TNT it hits while on fire, where {@code VriConfig.tntIgnite} is on: 1.8 only arrows, modern anything. */
+    public final @Nullable FieldValue<ProjectileContext, Boolean> lightsTnt;
     /** Whether a damaging arrow adds the cosmetic stuck-in-body count (vanilla {@code true}); arrow-only. */
     public final @Nullable FieldValue<ProjectileContext, Boolean> stuckInBody;
     /** Bow draw curve for this type ({@link DrawPower});
@@ -359,6 +365,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         waterPush = b.waterPush;
         waterModel = b.waterModel;
         legacyBlockRay = b.legacyBlockRay;
+        passedBodySkipsBlocks = b.passedBodySkipsBlocks;
         spawnOffsetForward = b.spawnOffsetForward;
         spawnOffsetVertical = b.spawnOffsetVertical;
         spawnOffsetSideways = b.spawnOffsetSideways;
@@ -416,6 +423,7 @@ public final class ProjectileTypeConfig extends TypeConfig<ProjectileContext, Pr
         damageType = b.damageType;
         removeOnEntityHit = b.removeOnEntityHit;
         removeOnBlockHit = b.removeOnBlockHit;
+        lightsTnt = b.lightsTnt;
         stuckInBody = b.stuckInBody;
         drawPower = b.drawPower;
         minDrawPower = b.minDrawPower;

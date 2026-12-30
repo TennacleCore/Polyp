@@ -192,7 +192,7 @@ public final class FakeHits {
         if (s.lastPacketTick == TickSystem.tick(atk)) return false;
         if (rule.emptyHandOnly() && !atk.getItemInMainHand().isAir()) return false;
         if (!polyp.clientInfo().isLegacy(atk) && AttackLog.digging(atk)) return false;
-        double dist = AttackLog.rayReach(atk, victim, polyp.clientInfo(), rule.reach(), from);
+        double dist = AttackLog.pickReach(atk, victim, polyp.clientInfo(), rule.reach(), from);
         if (dist < 0) return false;
         boolean stale = rule.fullBoxWhileInvul() && TickSystem.tick(victim) > s.victimExpiryTick;
         if (stale && !entersAboveBoxTop(atk, victim, from, dist)) return false;

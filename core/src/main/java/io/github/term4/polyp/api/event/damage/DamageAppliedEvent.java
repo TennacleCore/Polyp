@@ -21,26 +21,28 @@ public final class DamageAppliedEvent implements WorldEvent, EntityEvent {
     private final DamageSnapshot snapshot;
     private final Services services;
     private final float dealt;
+    private final float absorbed;
     private final DamageOutcome outcome;
     private final boolean blocked;
     private final boolean fatalCancelled;
 
     public DamageAppliedEvent(DamageSnapshot snapshot, float dealt, DamageOutcome outcome, Services services) {
-        this(snapshot, dealt, outcome, false, false, services);
+        this(snapshot, dealt, 0f, outcome, false, false, services);
     }
 
     public DamageAppliedEvent(DamageSnapshot snapshot, float dealt, DamageOutcome outcome, boolean blocked,
                               Services services) {
-        this(snapshot, dealt, outcome, blocked, false, services);
+        this(snapshot, dealt, 0f, outcome, blocked, false, services);
     }
 
-    public DamageAppliedEvent(DamageSnapshot snapshot, float dealt, DamageOutcome outcome, boolean blocked,
+    public DamageAppliedEvent(DamageSnapshot snapshot, float dealt, float absorbed, DamageOutcome outcome, boolean blocked,
                               boolean fatalCancelled, Services services) {
         this.fatalCancelled = fatalCancelled;
         this.blocked = blocked;
         this.snapshot = snapshot;
         this.services = services;
         this.dealt = dealt;
+        this.absorbed = absorbed;
         this.outcome = outcome;
     }
 
@@ -50,6 +52,9 @@ public final class DamageAppliedEvent implements WorldEvent, EntityEvent {
 
     /** Amount actually applied (after overdamage/mitigation); {@code 0} for a zero-damage hit (an egg, a snowball) or a {@link #fatalCancelled} one. */
     public float dealt() { return dealt; }
+
+    /** The part of {@link #dealt()} absorption hearts took instead of health. */
+    public float absorbed() { return absorbed; }
 
     public DamageOutcome outcome() { return outcome; }
 

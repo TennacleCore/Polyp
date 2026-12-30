@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.explosion;
 
 import io.github.term4.polyp.codegen.GenerateBuilder;
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import net.minestom.server.coordinate.Point;
 import java.util.List;
 import io.github.term4.polyp.config.Config;
@@ -66,7 +67,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final FieldValue<ExplosionContext, Double> knockbackMultiplier;
     /** What the victim's gear takes off the push; default {@link PushReduction#NONE}. */
     public final FieldValue<ExplosionContext, PushReduction> pushReduction;
-    /** Damage-knockback on a fresh hit (before the push); {@code null} = the vanilla 1.8 {@code a()}. Only used when {@link #baseKnockback} is 0. */
+    /** Damage-knockback on a fresh hit (before the push): 1.8's {@code a()}; {@code null} = none, the push alone (26's {@code #no_knockback}). Only used when {@link #baseKnockback} is 0. */
     public final @Nullable KnockbackConfig damageKnockback;
     /** Client-applied push (an impulse behind the explosion packet) when the velocity path doesn't fire (default, vanilla); false = velocity-only, blocked hits get nothing (MineMen sends an all-zero packet). */
     public final FieldValue<ExplosionContext, Boolean> packetPush;
@@ -98,8 +99,11 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final @Nullable Predicate<Entity> knockbackTargets;
     /** Projectiles the blast hands to its source's owner (vanilla {@code #redirectable_projectile}); {@code null} = none. */
     public final @Nullable Predicate<Entity> redirects;
-    /** Per-victim eye height for the push direction (living entities only); {@code null} = the standing registry eye (Hypixel pushes from 1.62 even sneaking; vanilla/MineMen use the sneak-aware head height). */
+    /** Height over the victim's feet the push comes from; {@code null} = {@link PushEyes#modern}. */
     public final @Nullable Function<Entity, Double> pushEye;
+
+    /** The world's difficulty on a player's blast damage, before armor. {@code null} = none (the networks' captured numbers have theirs in them). */
+    public final FieldValue<ExplosionContext, DifficultyScaling> difficultyScaling;
 
     private ExplosionConfig(Builder b) {
         super(b.subConfig);
@@ -107,6 +111,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
         damageConstant = b.damageConstant;
         floorDamage = b.floorDamage;
         damageModel = b.damageModel;
+        difficultyScaling = b.difficultyScaling;
         itemDamage = b.itemDamage;
         damageBypass = b.damageBypass;
         blockBreaking = b.blockBreaking;

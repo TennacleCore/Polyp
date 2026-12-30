@@ -14,7 +14,12 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class TntPrimeEvent implements WorldEvent, CancellableEvent {
 
-    public enum Cause { FLINT_AND_STEEL, FIRE_CHARGE, EXPLOSION, PLACEMENT, API }
+    public enum Cause {
+        FLINT_AND_STEEL, FIRE_CHARGE, PROJECTILE,
+        /** Never fired here: for whatever runs the app's fire spread. */
+        FIRE,
+        EXPLOSION, PLACEMENT, API
+    }
 
     private final PrimedTnt tnt;
     private final MechanicsWorld world;

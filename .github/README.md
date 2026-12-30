@@ -23,18 +23,29 @@ modern server, with the mechanics themselves tunable per scope down to individua
 
 ```java
 Polyp polyp = Polyp.getInstance();
+polyp.start(Preset.MMC18);                        // the preset, its compat and client fixes, every system
+polyp.start(Preset.MMC18, HungerSystem.class);    // or all but the ones named
+```
+
+Or pick the systems yourself, in any order around the profile. `BlocksSystem` and `FluidSystem` wrap the block
+placement rules already registered, so they go after yours:
+
+```java
 polyp.init();
-
-polyp.profiles().setGlobal(Preset.MMC18.profile().toBuilder()
-        .set(MechanicsKeys.COMPAT, Compat18.config())   // 1.8 behavior for modern clients
-        .set(MechanicsKeys.FIXES, FixesLegacy.config())     // legacy-client wire fixes
-        .build());
-
+polyp.profiles().setGlobal(Preset.MMC18.profile());
 AttackSystem.install(polyp);
 DamageSystem.install(polyp);
-KnockbackSystem.install(polyp);
-ProjectileSystem.install(polyp);
-// ...each system is optional; see test/ExampleServer.java for a full setup
+```
+
+A profile set on a world, shard or player overrides the global one; the systems themselves are server-wide.
+
+Who gets the kill, and what the chat says:
+
+```java
+CombatLog fight = polyp.combat().of(victim);
+fight.killer();         // or null
+fight.assists();        // everyone else, most damage first
+fight.deathMessage();   // vanilla's line, in the client's language
 ```
 
 Requires the published `net.minestom:minestom` artifact (see `minestomVersion` in the build) — no Minestom fork.

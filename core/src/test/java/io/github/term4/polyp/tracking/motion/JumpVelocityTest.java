@@ -14,20 +14,20 @@ class JumpVelocityTest {
 
     @Test
     void noJumpBoostIsBareBase() {
-        assertEquals(BASE, MotionTracker.jumpSeed(BASE, -1), 0.0);
+        assertEquals(BASE, JumpModel.LEGACY.takeoff(BASE, MotionTracker.jumpBoost(-1), 1, 0), 0.0);
     }
 
     @Test
     void jumpBoostAddsFloatExactTenthPerLevel() {
         // vanilla: motY += (double)((float)(amplifier + 1) * 0.1f)
-        assertEquals(BASE + (double) (1f * 0.1f), MotionTracker.jumpSeed(BASE, 0), 0.0); // Jump Boost I
-        assertEquals(BASE + (double) (2f * 0.1f), MotionTracker.jumpSeed(BASE, 1), 0.0); // Jump Boost II
-        assertEquals(BASE + (double) (5f * 0.1f), MotionTracker.jumpSeed(BASE, 4), 0.0); // Jump Boost V
+        assertEquals(BASE + (double) (1f * 0.1f), JumpModel.LEGACY.takeoff(BASE, MotionTracker.jumpBoost(0), 1, 0), 0.0); // Jump Boost I
+        assertEquals(BASE + (double) (2f * 0.1f), JumpModel.LEGACY.takeoff(BASE, MotionTracker.jumpBoost(1), 1, 0), 0.0); // Jump Boost II
+        assertEquals(BASE + (double) (5f * 0.1f), JumpModel.LEGACY.takeoff(BASE, MotionTracker.jumpBoost(4), 1, 0), 0.0); // Jump Boost V
     }
 
     @Test
     void passesAnArbitraryBaseThrough() {
         // the +0.1/level term stays float-exact (0.1f widens to 0.10000000149...)
-        assertEquals(0.5 + (double) (1f * 0.1f), MotionTracker.jumpSeed(0.5, 0), 0.0);
+        assertEquals(0.5 + (double) (1f * 0.1f), JumpModel.LEGACY.takeoff(0.5, MotionTracker.jumpBoost(0), 1, 0), 0.0);
     }
 }

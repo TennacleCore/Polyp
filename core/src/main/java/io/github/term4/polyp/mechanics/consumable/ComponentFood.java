@@ -19,13 +19,16 @@ public final class ComponentFood {
     private ComponentFood() {}
 
     private static final ConsumableBehavior RESTORE = new ConsumableBehavior() {
-        @Override public void onFinish(ConsumableContext ctx) {
-            Food food = ctx.item().get(DataComponents.FOOD);
-            HungerSystem hunger = ctx.services() != null ? ctx.services().hunger() : null;
-            // saturationModifier is a misnomer: the codec maps the component's FINAL "saturation" value onto it
-            if (food != null && hunger != null) hunger.restore(ctx.user(), food.nutrition(), food.saturationModifier());
-        }
+        @Override public void onFinish(ConsumableContext ctx) { restore(ctx); }
     };
+
+    /** The eaten item's {@code food} component, restored. */
+    public static void restore(ConsumableContext ctx) {
+        Food food = ctx.item().get(DataComponents.FOOD);
+        HungerSystem hunger = ctx.services() != null ? ctx.services().hunger() : null;
+        // saturationModifier is a misnomer: the codec maps the component's FINAL "saturation" value onto it
+        if (food != null && hunger != null) hunger.restore(ctx.user(), food.nutrition(), food.saturationModifier());
+    }
 
     static final Consumable TYPE = Consumable.builder(KEY)
             .defaultConfig(ConsumableTypeConfig.builder(KEY)

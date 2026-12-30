@@ -4,21 +4,9 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.player.PolypPlayer;
-import io.github.term4.polyp.mechanics.attack.AttackSystem;
-import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
-import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.explosion.ExplosionSystem;
-import io.github.term4.polyp.mechanics.knockback.KnockbackSystem;
-import io.github.term4.polyp.mechanics.projectile.ProjectileSystem;
-import io.github.term4.polyp.platform.fixes.FixesSystem;
-import io.github.term4.polyp.vri.Vri;
-import io.github.term4.polyp.vri.VriConfig;
-import io.github.term4.polyp.platform.fixes.FixesLegacy;
 import io.github.term4.polyp.platform.compatibility.Compat18;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
-import io.github.term4.polyp.mechanics.consumable.ConsumableSystem;
-import io.github.term4.polyp.mechanics.hunger.HungerSystem;
-import io.github.term4.polyp.mechanics.blocking.BlockingSystem;
 import io.github.term4.polyp.mechanics.blocking.catalog.VanillaBlocking;
 
 import io.github.term4.polyp.tracking.ClientVersion;
@@ -75,27 +63,8 @@ public class ExampleServer {
 
         Polyp polyp = Polyp.getInstance();
         polyp.viaConnectionDetails = true;
-        polyp.init();
-
-        // Everything the server runs lives on one profile: the mmc18 mechanics, the general 1.8 compat layer, and the
-        // legacy-client fixes. Each system below just enables itself and reads its config from here, so swapping the
-        // profile swaps the whole setup.
-        polyp.profiles().setGlobal(PRESET.profile().toBuilder()
-                .set(MechanicsKeys.COMPAT, Compat18.config())
-                .set(MechanicsKeys.FIXES, FixesLegacy.config())
-                .build());
-
-        AttackSystem.install(polyp);
-        DamageSystem.install(polyp);
-        KnockbackSystem.install(polyp);
-        ProjectileSystem.install(polyp);
-        AttributeSystem.install(polyp);
-        ConsumableSystem.install(polyp);
-        BlockingSystem.install(polyp);
-        HungerSystem.install(polyp);
-        FixesSystem.install(polyp);
-        Vri.install(polyp); // the preset's VriConfig, through the profile
-        ExplosionSystem explosions = ExplosionSystem.install(polyp); // explosion config comes from the profile (EXPLOSION key)
+        polyp.start(PRESET);
+        ExplosionSystem explosions = polyp.module(ExplosionSystem.class);
 
         InstanceManager instanceManager = MinecraftServer.getInstanceManager();
         InstanceContainer instanceContainer = instanceManager.createInstanceContainer();

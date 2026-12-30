@@ -26,6 +26,7 @@ public final class Attributes {
                 .sources(VanillaAttributes.effects())
                 .armor(ArmorConfig.builder().formula(ArmorConfig.Formula.LEGACY_LINEAR).build())
                 .protection(ProtectionConfig.builder().formula(ProtectionConfig.Formula.LEGACY_RANDOMIZED).build())
+                .hiddenEffects(false)
                 .build();
     }
 }

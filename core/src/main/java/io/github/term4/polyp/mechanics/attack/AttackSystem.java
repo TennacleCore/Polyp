@@ -122,7 +122,7 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
 
     public AttackConfigResolver.@Nullable ResolvedAttackConfig resolvedFor(Player player) {
         AttackConfig scoped = profiles.resolve(player, MechanicsKeys.ATTACK);
-        AttackConfig effective = scoped != null ? scoped : config;
+        AttackConfig effective = scoped != null ? scoped : config();
         if (effective == null) return null;
         AttackSnapshot snap = new AttackSnapshot(player, null, effective);
         return AttackConfigResolver.resolve(effective, AttackConfigResolver.AttackContext.of(snap, services));
@@ -142,11 +142,10 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
             if (pre.isCancelled()) return;
             snap = pre.finalSnap();
         }
-        // none = inert, empty = vanilla floor
         AttackConfig effective = snap.config();
         if (effective == null) {
             AttackConfig scoped = profiles.resolve(snap.attacker(), MechanicsKeys.ATTACK);
-            effective = scoped != null ? scoped : config;
+            effective = scoped != null ? scoped : config();
         }
         if (effective == null) return;
         if (snap.config() == null) snap = snap.withConfig(effective);
@@ -164,15 +163,13 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
         if (api.isCancelled() || !api.process() || !api.resolvedConfig().enabled()) return;
         AttackStrengthTracker.reset(snap.attacker());
 
-        AttackEvent.AttackRule proc = api.processor() != null
-                ? api.processor().create(services)
-                : api.resolvedConfig().ruleset().create(services);
-        proc.processAttack(api);
+        AttackEvent.AttackRule.Ruleset ruleset = api.processor() != null ? api.processor() : api.resolvedConfig().ruleset();
+        if (ruleset != null) ruleset.create(services).processAttack(api);
 
         if (ATTACK_APPLIED.hasListener()) EventDispatcher.call(new AttackAppliedEvent(api.finalSnap(), services));
     }
 
-    /** Installs inert (no install-level config): a detected hit with no scoped or snapshot config is dropped. Pass an empty config to process at the vanilla floor. */
+    /** Installs inert (no install-level config): a detected hit with no scoped or snapshot config is dropped. */
     // vanilla's server gate: 1.8 takes 6 blocks center to center, modern range + 3 from the eye to the box
     private static boolean withinReach(AttackSnapshot snap, @Nullable Double padding) {
         if (padding == null || padding < 0 || snap.target() == null || !(snap.attacker() instanceof LivingEntity p)) return true;

@@ -29,6 +29,8 @@ import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.player.PlayerPacketEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.network.packet.client.play.ClientAttackPacket;
+import net.minestom.server.world.Difficulty;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import io.github.term4.polyp.mechanics.mobs.MobKindConfig;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
@@ -53,6 +55,9 @@ class MobsTest extends HeadlessServerTest {
     private static MobsSystem mobs;
     private static MechanicsWorld world;
 
+    @AfterAll
+    static void restore() { MinecraftServer.setDifficulty(Difficulty.NORMAL); }
+
     @BeforeAll
     static void install() {
         // an idle 1.8 silverfish crawls into the stone floor one time in sixty: the hunt test needs it above ground
@@ -65,6 +70,7 @@ class MobsTest extends HeadlessServerTest {
                         .build())
                 .build());
         AttackSystem.install(polyp, Attack.config(), HitDetection.PACKET);
+        MinecraftServer.setDifficulty(Difficulty.EASY);
         world = MechanicsWorld.of(instance);
         for (int cx = -1; cx <= 6; cx++) instance.loadChunk(cx, Z >> 4).join();
     }

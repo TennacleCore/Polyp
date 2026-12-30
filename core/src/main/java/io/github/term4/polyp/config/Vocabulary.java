@@ -1,5 +1,7 @@
 package io.github.term4.polyp.config;
 
+import io.github.term4.polyp.tracking.combat.DeathMessage;
+import io.github.term4.polyp.tracking.combat.KillCredit;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.fx.FxAudiences;
@@ -7,6 +9,7 @@ import io.github.term4.polyp.fx.FxEffect;
 import io.github.term4.polyp.mechanics.blocking.BlockPush;
 import io.github.term4.polyp.mechanics.containers.ContainerFill;
 import io.github.term4.polyp.mechanics.containers.ContainerKey;
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import io.github.term4.polyp.mechanics.explosion.DamageModel;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionExposure;
@@ -42,6 +45,7 @@ public final class Vocabulary {
             installing = true;
             try {
             DamageModel.registerFactories();
+            DifficultyScaling.registerFactories();
             KeySet.registerFactories();
             DrawPower.registerFactories();
             FxAudiences.registerFactories();
@@ -49,9 +53,12 @@ public final class Vocabulary {
             KnockbackConfig.DirectionMode.registerFactories();
             KnockbackConfig.FrictionMode.registerFactories();
             KnockbackConfig.Resistance.registerFactories();
+            KnockbackConfig.SendDelay.registerFactories();
             Latency.registerFactories();
             Horizon.registerFactories();
             Landing.registerFactories();
+            KillCredit.registerFactories();
+            DeathMessage.registerFactories();
             BlockPush.registerFactories();
             ExplosionConfig.FireScope.registerFactories();
             ExplosionExposure.Rays.registerFactories();

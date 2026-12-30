@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.attribute.catalog.enchant;
 
 import io.github.term4.polyp.mechanics.attribute.combat.DamageImmunity;
+import io.github.term4.polyp.mechanics.damage.types.burning.CampfireDamage;
 import io.github.term4.polyp.mechanics.damage.types.floor.HotFloorDamage;
 import java.util.Set;
 import io.github.term4.polyp.Services;
@@ -33,7 +34,7 @@ public final class FrostWalker {
     /** Places the ice and nothing more: aging and melting are the world's block behavior. */
     public static final BiConsumer<MechanicsWorld, BlockVec> FROSTED_ICE = (world, cell) -> world.setBlock(cell, Block.FROSTED_ICE);
 
-    public static final Source INSTANCE = of(level -> Math.min(16, 3 + (level - 1)), FROSTED_ICE, Set.of(HotFloorDamage.KEY));
+    public static final Source INSTANCE = of(level -> Math.min(16, 3 + (level - 1)), FROSTED_ICE, Set.of(HotFloorDamage.KEY, CampfireDamage.KEY));
 
     private FrostWalker() {}
 

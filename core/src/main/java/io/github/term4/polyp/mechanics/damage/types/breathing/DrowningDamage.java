@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.damage.types.breathing;
 
+import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.item.Enchants;
@@ -87,7 +88,8 @@ public final class DrowningDamage extends DamageType implements EnvironmentalTic
     }
 
     @Override
-    public void tick(LivingEntity living, DamageSystem sys) {
+    public void tick(Entity entity, DamageSystem sys) {
+        if (!(entity instanceof LivingEntity living)) return;
         if (living.getInstance() == null) return;
         // the cheap state first: a dry entity with full air has nothing to drain or refill, and the resolve below
         // is a snapshot, a context and an overlay per entity per tick

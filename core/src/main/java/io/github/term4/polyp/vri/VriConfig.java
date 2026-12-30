@@ -5,6 +5,8 @@ import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.entity.EndCrystalEntity;
+import io.github.term4.polyp.entity.TntMinecart;
+import io.github.term4.polyp.vri.explosives.RespawnAnchorRules;
 import net.minestom.server.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,12 +29,16 @@ public final class VriConfig {
     public final @Nullable FieldValue<VriContext, Boolean> itemDrop;
     /** Fire parity on breaks: direct-break fizz + orphaned-fire removal. Default off. */
     public final @Nullable FieldValue<VriContext, Boolean> fireBreaks;
-    /** Hand ignition (flint and steel / fire charge); redstone, fire spread, dispensers and flaming projectiles are not. Default off. */
+    /** Lit by hand (flint and steel, fire charge) or by a burning projectile ({@code lightsTnt}); redstone, fire spread and dispensers are not. Default off. */
     public final @Nullable FieldValue<VriContext, Boolean> tntIgnite;
     /** Placing end crystals. Default off. */
     public final @Nullable FieldValue<VriContext, Boolean> endCrystals;
     /** Charging respawn anchors, and their blast outside the Nether; setting a spawn is not. Default off. */
     public final @Nullable FieldValue<VriContext, Boolean> respawnAnchors;
+    /** Placing TNT minecarts on rails. Default off. */
+    public final @Nullable FieldValue<VriContext, Boolean> tntMinecarts;
+    /** Read from the placer, or a cart no one placed. Unset = {@link TntMinecart#MODERN}. */
+    public final @Nullable FieldValue<VriContext, TntMinecart.Rules> tntMinecartRules;
     /** Read from the placer. Unset = {@link EndCrystalEntity#VANILLA}. */
     public final @Nullable FieldValue<VriContext, EndCrystalEntity.Rules> endCrystalRules;
     /** Unset = {@link RespawnAnchorRules#VANILLA}. */
@@ -50,6 +56,8 @@ public final class VriConfig {
         tntIgnite = b.tntIgnite;
         endCrystals = b.endCrystals;
         respawnAnchors = b.respawnAnchors;
+        tntMinecarts = b.tntMinecarts;
+        tntMinecartRules = b.tntMinecartRules;
         endCrystalRules = b.endCrystalRules;
         respawnAnchorRules = b.respawnAnchorRules;
         tossRules = b.tossRules;
@@ -71,7 +79,7 @@ public final class VriConfig {
     public static VriConfig all() {
         return builder().blockBreakProgress(true)
                 .blockDrops(BlockDrops.SELF).itemPickup(true).itemDrop(true).fireBreaks(true).tntIgnite(true)
-                .endCrystals(true).respawnAnchors(true).build();
+                .endCrystals(true).respawnAnchors(true).tntMinecarts(true).build();
     }
 
     public Builder toBuilder() { return new Builder(this); }

@@ -23,6 +23,12 @@ public interface Behavior {
         onApply(entity, newLevel);
     }
 
+    /** Applied, but a stronger or longer one stays active over it. */
+    default void onCovered(Entity entity, int level) {}
+
+    /** The one over it ended. */
+    default void onUncovered(Entity entity, int oldLevel, int newLevel) { onRefresh(entity, oldLevel, newLevel); }
+
     /** Ticks between {@link #onTick} calls; {@code 0} = never. */
     default int tickInterval(int level) { return 0; }
 

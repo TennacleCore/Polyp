@@ -6,10 +6,8 @@ import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.damage.types.explosion.FireworksDamage;
-import io.github.term4.polyp.mechanics.knockback.KnockbackSnapshot;
 import io.github.term4.polyp.mechanics.mobs.path.Sight;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ProjectileContext;
-import io.github.term4.polyp.mechanics.projectile.ProjectileConfigResolver.ResolvedHit;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
@@ -174,14 +172,8 @@ public class FireworkEntity extends ManagedProjectile {
     private void hurt(Services s, LivingEntity target, float amount, Pos center) {
         DamageSnapshot snap = DamageSnapshot.of(target, FireworksDamage.INSTANCE)
                 .withSource(shooter).withPoint(center).withDetail(this).withAmount(amount);
-        ResolvedHit hit = resolveHit(target);
-        s.damage().land(snap, () -> {
-            var outcome = s.damage().apply(snap);
-            if (outcome.landed() && hit.knockback() != null && s.knockback() != null) {
-                s.knockback().apply(new KnockbackSnapshot(target, false, null, center, null, hit.knockback()));
-            }
-            return outcome;
-        });
+        // the push is the damage's own hurtKnockback, away from the rocket (its calculateHorizontalHurtKnockbackDirection)
+        s.damage().land(snap, () -> s.damage().apply(snap));
     }
 
     // the feet, then mid-body

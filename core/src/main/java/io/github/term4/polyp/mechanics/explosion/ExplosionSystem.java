@@ -13,14 +13,12 @@ import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
 import io.github.term4.polyp.mechanics.damage.DamageSystem;
 import io.github.term4.polyp.mechanics.damage.Hurtable;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
-import io.github.term4.polyp.mechanics.itemdamage.ItemDamageSystem;
 import io.github.term4.polyp.mechanics.damage.types.explosion.ExplosionDamage;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfigResolver.ExplosionContext;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfigResolver.ResolvedExplosionConfig;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.mechanics.knockback.KnockbackSnapshot;
 import io.github.term4.polyp.mechanics.knockback.KnockbackSystem;
-import io.github.term4.polyp.presets.vanilla18.Knockback;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
 import io.github.term4.polyp.tracking.motion.VelocityContext;
@@ -36,6 +34,7 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import io.github.term4.polyp.api.event.explosion.TntPrimeEvent;
+import io.github.term4.polyp.entity.Lit;
 import io.github.term4.polyp.entity.PrimedTnt;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
 import io.github.term4.polyp.platform.player.HitHold;
@@ -274,12 +273,7 @@ public final class ExplosionSystem implements MechanicsModule {
             if (entity == source && !resolved.affectsSource()) continue;
             double distance = entity.getPosition().distance(center);
             if (distance > doubleRadius) continue;
-            // default = STANDING eye even when sneaking (Hypixel); pushEye overrides (MineMen = sneak-aware getHeadHeight).
-            // Non-living TNT = feet/0 (vanilla), not the 0.15 registry eye.
-            double headHeight = !living ? 0.0
-                    : resolved.pushEye() != null ? resolved.pushEye().apply(entity)
-                    : entity.getEntityType().eyeHeight();
-            Point eyeOrigin = entity.getPosition().add(0, headHeight, 0);
+            Point eyeOrigin = entity.getPosition().add(0, resolved.pushEye().apply(entity), 0);
             // players keep intact-geometry rays: their blast KB was fitted on those, the crater read is measured on TNT only
             float exposure = resolved.exposure().of(world, center, entity, living ? null : cleared, resolved.exposureGrid());
             ExplosionCalculator.Hit hit = ExplosionCalculator.compute(center, power, eyeOrigin, distance, exposure,
@@ -290,6 +284,9 @@ public final class ExplosionSystem implements MechanicsModule {
             float damage = !damages ? 0f : entity instanceof ItemEntity || hurtable ? hit.damage() : !living ? 0f
                     : resolved.damageModel().amount(
                             new DamageModel.Hit(entity, distance, exposure, hit.damage()));
+            if (entity instanceof Player && resolved.difficultyScaling() != null) {
+                damage = resolved.difficultyScaling().scale(services.profiles().difficulty(world), damage);
+            }
             Vec push = kbTarget ? reduced(hit.knockback(), entity, distance, power, exposure, resolved) : null; // a non-KB target (mob) still takes damage, no push
             targets.add(new ExplosionEvent.Target(entity, distance, exposure, push, damage));
         }
@@ -371,10 +368,10 @@ public final class ExplosionSystem implements MechanicsModule {
         }
     }
 
-    // the blast's damage-source entity: a shot's shooter, a TNT's igniter
+    // the blast's damage-source entity
     private static @Nullable Entity owner(@Nullable Entity source) {
         if (source instanceof ProjectileEntity shot) return shot.getShooter();
-        if (source instanceof PrimedTnt tnt) return tnt.igniter();
+        if (source instanceof Lit tnt) return tnt.igniter();
         return source;
     }
 
@@ -387,16 +384,14 @@ public final class ExplosionSystem implements MechanicsModule {
     private DamageSystem.DamageOutcome damageTarget(@Nullable DamageSystem damage, ExplosionEvent.Target target,
                                                     @Nullable Entity source, Point center, @Nullable Bypass bypass,
                                                     @Nullable ResolvedExplosionConfig resolved) {
-        if (target.entity() instanceof ItemEntity item && target.damage() > 0f) {
-            ItemDamageSystem items = services.items();
-            // per-blast item price (MineMen: fireball 2, TNT 3 against vanilla health 5); unset = the curve
-            if (items != null) items.hurt(item, ItemDamageSystem.EXPLOSION,
-                    resolved != null && resolved.itemDamage() != null ? resolved.itemDamage().floatValue() : target.damage());
-            return DamageSystem.DamageOutcome.BLOCKED; // items never enter the living damage pipeline
+        float amount = target.damage();
+        // per-blast item price (MineMen: fireball 2, TNT 3 against vanilla health 5); unset = the curve
+        if (amount > 0f && target.entity() instanceof ItemEntity && resolved != null && resolved.itemDamage() != null) {
+            amount = resolved.itemDamage().floatValue();
         }
         if (damage == null || !(target.entity() instanceof LivingEntity || target.entity() instanceof Hurtable)
-                || target.damage() <= 0f) return DamageSystem.DamageOutcome.BLOCKED;
-        return damage.apply(explosionDamage(target.entity(), source, center, target.damage(), bypass));
+                || amount <= 0f) return DamageSystem.DamageOutcome.BLOCKED;
+        return damage.apply(explosionDamage(target.entity(), source, center, amount, bypass));
     }
 
     /** Hypixel gate: the direct-hit player below the falloff impact floor gets no explosion KB (bystanders + block hits are never gated). */
@@ -417,11 +412,12 @@ public final class ExplosionSystem implements MechanicsModule {
             Vec velocity = perSecond(push != null ? base.add(push) : base);
             velocitySends.accept(() -> knockback.deliver(player, velocity));
         } else if (push != null) {
-            if (outcome == DamageSystem.DamageOutcome.FRESH_DAMAGE && knockback != null && source != null) {
-                KnockbackConfig damageKb = resolved.damageKnockback() != null ? resolved.damageKnockback() : Knockback.melee();
+            KnockbackConfig damageKb = resolved.damageKnockback();
+            boolean hurt = outcome == DamageSystem.DamageOutcome.FRESH_DAMAGE && knockback != null;
+            if (hurt && source != null && damageKb != null) {
                 Vec impulse = perSecond(push);
                 velocitySends.accept(() -> knockback.apply(new KnockbackSnapshot(player, false, source, null, null, damageKb), impulse)); // a() fold, then push
-            } else if (resolved.packetPush()) {
+            } else if (resolved.packetPush() && !(hurt && damageKb == null)) { // a hurt sends the whole motion anyway
                 packetPush.put(player, push); // i-frame: rides the explosion packet, not a velocity packet
             } else if (knockback != null && outcome != DamageSystem.DamageOutcome.BLOCKED) {
                 // velocity-only (MineMen): push ADDED to the tracked motion (a same-tick contact KB is already folded in)
@@ -483,11 +479,14 @@ public final class ExplosionSystem implements MechanicsModule {
     }
 
     public EventNode<@NotNull Event> node() { return node; }
-    public @Nullable ExplosionConfig config() { return config; }
+    /** The global profile's config as it stands now, else the install config. */
+    public @Nullable ExplosionConfig config() {
+        return services.polyp().profiles().resolveOr(null, MechanicsKeys.EXPLOSION, config);
+    }
 
-    /** Installs at the global {@code EXPLOSION} profile, else the modern-vanilla baseline (never inert - a null config resolves to vanilla TNT). */
+    /** Installs reading {@code EXPLOSION} off the profiles, set before or after; never inert, no config is vanilla TNT. */
     public static ExplosionSystem install(Polyp polyp) {
-        return install(polyp, polyp.profiles().resolve(null, MechanicsKeys.EXPLOSION));
+        return install(polyp, null);
     }
 
     public static ExplosionSystem install(Polyp polyp, @Nullable ExplosionConfig config) {

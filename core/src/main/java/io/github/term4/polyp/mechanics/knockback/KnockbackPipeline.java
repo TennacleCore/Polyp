@@ -81,6 +81,12 @@ public final class KnockbackPipeline {
         s.kb = new Vec(s.kb.x() / 2 + s.extra.x(), s.kb.y() / 2 + power, s.kb.z() / 2 + s.extra.z());
     };
 
+    /** 26.x Punch ({@code AbstractArrow.doKnockback}): a plain push, unhalved and past the airborne gate; its lift is a flat {@code extraVertical}. */
+    public static final Stage PUSH_EXTRA = s -> {
+        if (s.extra == null) return;
+        s.kb = new Vec(s.kb.x() + s.extra.x(), s.kb.y() + s.cfg.extraVertical(), s.kb.z() + s.extra.z());
+    };
+
     /** 26.x's order: {@link #SECOND_PUSH} in place of {@link #COMBINE_EXTRA}. */
     public static List<Stage> modern() {
         return new ArrayList<>(List.of(FRICTION, BASE_BOUNDS, SECOND_PUSH, EXTRA_BOUNDS, COMPONENTS, AIRBORNE_GATE));

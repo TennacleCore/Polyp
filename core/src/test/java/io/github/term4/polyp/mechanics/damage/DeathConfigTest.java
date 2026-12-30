@@ -6,6 +6,7 @@ import io.github.term4.polyp.api.event.damage.DeathProtectionEvent;
 import io.github.term4.polyp.mechanics.attribute.catalog.VanillaPotions;
 import io.github.term4.polyp.mechanics.damage.types.generic.GenericDamage;
 import io.github.term4.polyp.mechanics.attribute.catalog.effect.Speed;
+import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
@@ -16,6 +17,8 @@ import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.network.packet.server.play.DamageEventPacket;
+import net.minestom.server.network.packet.server.play.SoundEffectPacket;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.tag.Tag;
@@ -104,6 +107,33 @@ class DeathConfigTest extends HeadlessServerTest {
             assertTrue(refused.isDead());
         } finally {
             MinecraftServer.getGlobalEventHandler().removeChild(refuse);
+            polyp.profiles().setGlobal(prev);
+        }
+    }
+
+    @Test
+    void totemPopFeedback() {
+        MechanicsProfile prev = polyp.profiles().global();
+        polyp.profiles().setGlobal(MechanicsProfile.builder().set(MechanicsKeys.DEATH, DeathConfig.builder().deathProtection(true).build()).build());
+        FakePlayer victim = FakePlayer.connect(instance, new Pos(540.5, 65, 520.5), "TotemVictim");
+        FakePlayer viewer = FakePlayer.connect(instance, new Pos(541.5, 65, 520.5), "TotemViewer");
+        try {
+            victim.player.addViewer(viewer.player);
+            victim.player.setItemInHand(PlayerHand.MAIN, ItemStack.of(Material.TOTEM_OF_UNDYING));
+            victim.player.setItemInHand(PlayerHand.OFF, ItemStack.of(Material.TOTEM_OF_UNDYING));
+            victim.sent.clear();
+            viewer.sent.clear();
+            DamageSnapshot hit = DamageSnapshot.of(victim.player, GenericDamage.INSTANCE);
+            assertEquals(DamageSystem.DamageOutcome.FRESH_DAMAGE, polyp.services().damage().apply(hit.withAmount(100f)));
+            assertEquals(1f, victim.player.getHealth());
+            assertTrue(victim.player.getItemInMainHand().isAir());
+            assertFalse(victim.player.getItemInOffHand().isAir());
+            assertEquals(1, victim.sent(DamageEventPacket.class).size());
+            assertEquals(0, viewer.sent(SoundEffectPacket.class).size());
+            assertEquals(DamageSystem.DamageOutcome.BLOCKED, polyp.services().damage().apply(hit.withAmount(99f)));
+        } finally {
+            viewer.player.remove();
+            victim.player.remove();
             polyp.profiles().setGlobal(prev);
         }
     }

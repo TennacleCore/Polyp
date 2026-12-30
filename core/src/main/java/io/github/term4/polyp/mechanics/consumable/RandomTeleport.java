@@ -1,5 +1,7 @@
 package io.github.term4.polyp.mechanics.consumable;
 
+import net.minestom.server.event.EventDispatcher;
+import io.github.term4.polyp.api.event.consume.RandomTeleportEvent;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.util.BlockContact;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -35,6 +37,10 @@ public record RandomTeleport(int attempts, @Nullable SoundEvent sound) {
             double z = from.z() + (random.nextDouble() - 0.5) * diameter;
             Pos to = landing(world, instance, from.withCoord(x, y, z), dim.minY());
             if (to == null || !clear(world, user, to)) continue;
+            RandomTeleportEvent event = new RandomTeleportEvent(user, from, to);
+            EventDispatcher.call(event);
+            if (event.isCancelled()) return false;
+            to = event.target();
             if (user.getVehicle() != null) user.getVehicle().removePassenger(user);
             user.teleport(to);
             user.sendPacketToViewersAndSelf(new EntityStatusPacket(user.getEntityId(), TELEPORT_PARTICLES));

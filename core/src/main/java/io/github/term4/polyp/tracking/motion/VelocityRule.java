@@ -104,6 +104,12 @@ public interface VelocityRule {
         return c != null ? c.glideModel(ctx) : GlideModel.VANILLA;
     }
 
+    static NearZero nearZero(@Nullable VelocityRule rule, VelocityContext ctx) { return configFor(rule).nearZero(ctx); }
+
+    static JumpModel jumpModel(@Nullable VelocityRule rule, VelocityContext ctx) { return configFor(rule).jumpModel(ctx); }
+
+    static BounceModel bounceModel(@Nullable VelocityRule rule, VelocityContext ctx) { return configFor(rule).bounceModel(ctx); }
+
     /** Read once per tick. */
     static Aerodynamics aerodynamics(@Nullable VelocityRule rule, VelocityContext ctx) {
         return configFor(rule).aerodynamics(ctx);

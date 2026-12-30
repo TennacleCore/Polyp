@@ -197,7 +197,7 @@ public final class ContainerSystem extends ScopedSystem<ContainersConfig> {
         ContainerStore store = ContainerStore.existing(world);
         ContainerTypeConfig declared = store == null ? null : store.declared.get(pos.asBlockVec());
         ContainersConfig cfg = viewer != null ? configFor(viewer) : polyp.profiles().resolveWorld(world, MechanicsKeys.CONTAINERS);
-        if (cfg == null) cfg = config;
+        if (cfg == null) cfg = config();
         return ContainersConfigResolver.resolve(cfg, declared, context(world, pos, block, viewer));
     }
 

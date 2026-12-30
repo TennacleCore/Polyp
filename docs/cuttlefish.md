@@ -213,6 +213,8 @@ Two things stay modern: a jump of more than 64 blocks is shown at once, where 1.
 | Rule | What it matches |
 |---|---|
 | `legacy_placement` | No placing against a block that was just broken. Whoever is in the way, the player too, is checked by 1.8.9's boxes before anything is sent, and a refused click uses the item instead |
+| `legacy_chests` | Chests pair as on a 1.8 server (below) |
+| `legacy_rails`, `legacy_facing`, `legacy_attach`, `legacy_ground` | Rails, pistons, torches, beds and the like land as on a 1.8 server (below) |
 | `armor_swap_off` | Armor used from the hand only fills an empty slot. Since 1.19.4 it trades places with what is worn. The server decides, with Polyp's `armorSwap`, and asks for this rule by itself |
 | `drop_swing_off` | Dropping an item swings nothing |
 | `legacy_drop` | A dropped item leaves the hand when the server says so |
@@ -251,6 +253,43 @@ The server decides, with Polyp's `FluidsConfig.waterlogging`, and asks for the r
 
 `legacy_blocks` covers fire: it cannot be aimed at, so a hit puts out the fire on the face it lands on. In creative the client
 does that itself and leaves the block.
+
+### Chests: `legacy_chests`
+
+The server decides, with Polyp's `BlocksConfig.chestPlacement`, and asks for the rule by itself. It is never a required rule.
+
+| | 1.8.9 | Modern |
+|---|---|---|
+| Beside a chest that faces another way | They join, and the old one turns | Two single chests |
+| Sneaking | Joins all the same | Joins only the chest that is clicked |
+| Placed along the pair | South or east, unless the old one faces the other way or a full block stands on one side | Two single chests |
+| Beside a pair, or two chests | Refused; with `legacy_placement`, not even sent | A single chest |
+
+1.8.9's own client leaves the turn of a chest placed along the pair to the server. The rule shows the server's answer at once.
+
+### How other blocks land: `legacy_rails`, `legacy_facing`, `legacy_attach`, `legacy_ground`
+
+One rule per Polyp setting in `BlocksConfig`: `railPlacement`, `facingPlacement`, `attachPlacement`, `groundPlacement`. The
+server asks for each by itself where it is `LEGACY`, and none is ever required. Stairs, slabs, logs, furnaces, anvils, hoppers
+and ender chests land the same in 1.8.9 and 26.2.
+
+| Rule | Block | 1.8.9 | Modern |
+|---|---|---|---|
+| `legacy_rails` | Rails | Turn to the rails beside them; a lone one runs north to south | A lone one runs the way you look, and powered, detector and activator rails keep to it at a corner |
+| `legacy_facing` | Pistons, dispensers, droppers | Up or down by where you stand: within 2 blocks, eye more than 2 above its floor or below it | By where you look |
+| `legacy_attach` | Buttons, levers | The clicked side or nothing. A button on a floor or ceiling has no direction, a lever there one of two | Another side if the clicked one does not hold it |
+| | Torches, ladders | If the clicked side does not hold it, the first of north, east, south, west | The side nearest your look |
+| | Those and tripwire hooks | Not on the side of glass, ice, leaves, TNT or glowstone; all but torches not on redstone blocks | On any full side |
+| | Signs, heads | Not from below a block | Tries the other sides |
+| | Vines | One side to a block | Another click adds a side |
+| `legacy_ground` | Beds | On the top of a block, with a solid floor under both halves | Anywhere there is room |
+| | Trapdoors | Only on the side of a full block, slab or stair | Anywhere |
+| | Fence gates, pumpkins | Need a floor | Anywhere |
+
+1.8.9's own client shows a rail north to south until the server turns it, and shows no bed, sign or head until told. The rules
+show the server's answer at once. A powered junction of three rails takes its other curve. The rule
+predicts that for the rail you place; the server alone turns one whose power comes or goes later, and as in 1.8 a redstone block or
+torch set right beside a junction turns it only at the next redstone change there.
 
 ### Eating again: `legacy_item_use`
 

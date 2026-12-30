@@ -6,6 +6,7 @@ import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfigResolver.FluidContext;
+import io.github.term4.polyp.vri.BlockDrops;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.network.packet.server.play.BlockChangePacket;
 import net.minestom.server.collision.Shape;
@@ -89,7 +90,7 @@ final class Buckets {
         }
         if (!container && !there.air() && !there.liquid()) {
             Spread.Rules r = system.rulesOf(world, at, fluid, waterlogging, player);
-            system.wash(world, at, there, r != null ? r.washes() : null);
+            BlockDrops.fall(world, at, there, r != null ? r.washes() : null);
         }
         system.set(world, at, landing);
         system.placed(world, at);

@@ -24,6 +24,7 @@ final class FluidPlacementRule extends BlockPlacementRule {
     @Override
     public @Nullable Block blockPlace(PlacementState state) {
         Block placed = previous != null ? previous.blockPlace(state) : state.block();
+        if (!system.installed()) return placed;
         MechanicsWorld world = MechanicsWorld.ofView(state.instance());
         if (world != null && placed != null && Fluids.waterlogged(placed) && !system.waterlogging(world, state.placePosition().asBlockVec(), null))
             placed = placed.withProperty("waterlogged", "false");
@@ -35,6 +36,7 @@ final class FluidPlacementRule extends BlockPlacementRule {
     @Override
     public Block blockUpdate(UpdateState state) {
         Block block = previous != null ? previous.blockUpdate(state) : state.currentBlock();
+        if (!system.installed()) return block;
         MechanicsWorld world = MechanicsWorld.ofView(state.instance());
         if (world == null || !block.compare(getBlock())) return block;
         BlockVec pos = state.blockPosition().asBlockVec();

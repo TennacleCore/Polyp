@@ -2,20 +2,24 @@ package io.github.term4.polyp.mechanics.projectile.entities;
 
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.api.event.projectile.SplashEffectEvent;
 import io.github.term4.polyp.mechanics.attribute.catalog.VanillaPotions;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.util.Directions;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.event.EventListener;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.PotionContents;
 import net.minestom.server.network.packet.server.play.WorldEventPacket;
+import net.minestom.server.potion.CustomPotionEffect;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.potion.PotionType;
@@ -23,6 +27,7 @@ import net.minestom.server.potion.TimedPotion;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -80,6 +85,35 @@ class SplashPotionTest extends HeadlessServerTest {
         potion.onImpact(null);
         assertEquals(900, effect(far, PotionEffect.SPEED).orElseThrow().potion().duration()); // 1 - 6/8
         far.remove();
+        potion.remove();
+    }
+
+    @Test
+    void listenerSparesAndScales() {
+        Pos at = BASE.add(32, 0, 96);
+        instance.loadChunk(at).join();
+        LivingEntity spared = zombie(at.add(1, 0, 0));
+        LivingEntity scaled = zombie(at.add(2, 0, 0));
+        LivingEntity plain = zombie(at.add(-2, 0, 0));
+        var listener = EventListener.of(SplashEffectEvent.class, e -> {
+            if (e.getEntity() == spared) e.setCancelled(true);
+            if (e.getEntity() != scaled) return;
+            e.intensity(1);
+            e.effects().add(new CustomPotionEffect(PotionEffect.JUMP_BOOST, 0, 200, false, true, true));
+        });
+        MinecraftServer.getGlobalEventHandler().addListener(listener);
+        SplashPotionEntity potion = potionAt(at, PotionType.SWIFTNESS);
+        try {
+            potion.onImpact(null);
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeListener(listener);
+        }
+        assertTrue(spared.getActiveEffects().isEmpty());
+        assertEquals(3600, effect(scaled, PotionEffect.SPEED).orElseThrow().potion().duration());
+        assertEquals(200, effect(scaled, PotionEffect.JUMP_BOOST).orElseThrow().potion().duration());
+        assertEquals(1800, effect(plain, PotionEffect.SPEED).orElseThrow().potion().duration());
+        assertEquals(1, plain.getActiveEffects().size());
+        for (LivingEntity e : List.of(spared, scaled, plain)) e.remove();
         potion.remove();
     }
 

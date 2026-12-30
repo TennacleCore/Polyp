@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.player;
 
+import org.jetbrains.annotations.ApiStatus;
 import net.minestom.server.network.packet.server.play.DestroyEntitiesPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerActionPacket;
 import io.github.term4.polyp.tracking.SprintTracker;
@@ -187,10 +188,12 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     private long drainedServerTick = -1;
 
     /** Null = arrival order in the update. A shard on its own clock always drains first; only the rank applies there. */
+    @ApiStatus.Internal
     public @Nullable InputOrder inputOrder() {
         return inputOrder;
     }
 
+    @ApiStatus.Internal
     public void inputOrder(@Nullable InputOrder order) {
         inputOrder = order;
     }
@@ -255,7 +258,24 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         }
     }
 
+    private static final ThreadLocal<Boolean> HANDLING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** Whether this thread is handling a client packet: vanilla's packet phase, ahead of the tick's tracker pass. */
+    @ApiStatus.Internal
+    public static boolean handlingInput() {
+        return HANDLING.get();
+    }
+
     private void process(List<ClientPacket> batch) {
+        HANDLING.set(Boolean.TRUE);
+        try {
+            processBatch(batch);
+        } finally {
+            HANDLING.set(Boolean.FALSE);
+        }
+    }
+
+    private void processBatch(List<ClientPacket> batch) {
         InputOrder order = inputOrder;
         var rank = order != null ? order.rank() : null;
         if (rank != null) batch.sort(Comparator.comparingInt(rank)); // stable: arrival order within a rank
@@ -271,6 +291,47 @@ public class PolypPlayer extends Player implements ExternallyTickable {
                 punching = false;
                 stabbing = false;
             }
+        }
+    }
+
+    private volatile @Nullable Integer latencyInterval;
+    private volatile int measuredLatency;
+
+    @Nullable Integer latencyInterval() { return latencyInterval; }
+    void latencyInterval(@Nullable Integer ticks) { this.latencyInterval = ticks; }
+
+    @Override
+    public int getLatency() { return measuredLatency; }
+
+    @Override
+    public void refreshLatency(int latency) {
+        this.measuredLatency = latency;
+        if (latencyInterval == null) super.refreshLatency(latency);
+        else LatencyBatch.add(this);
+    }
+
+    private volatile boolean maskHealth;
+    private boolean showingToViewer;
+
+    void maskHealth(boolean mask) {
+        if (maskHealth == mask) return;
+        maskHealth = mask;
+        sendPacketToViewers(super.getMetadataPacket()); // what they hold is from the other mode
+    }
+
+    @Override
+    public EntityMetaDataPacket getMetadataPacket() {
+        EntityMetaDataPacket packet = super.getMetadataPacket();
+        return maskHealth && showingToViewer ? HealthMask.apply(packet) : packet;
+    }
+
+    @Override
+    public void updateNewViewer(@NotNull Player player) {
+        showingToViewer = true;
+        try {
+            super.updateNewViewer(player);
+        } finally {
+            showingToViewer = false;
         }
     }
 
@@ -325,6 +386,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     /** Set by {@code MetaFix} around the client-input listeners; while {@code true}, self-bound echoes are filtered. */
+    @ApiStatus.Internal
     public void setProcessingClientInput(boolean value) {
         this.processingClientInput = value;
     }
@@ -366,6 +428,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     /** Whether a viewer of {@code entity} has a {@link #packetDelay}: Minestom's batched relays would pass it by. */
+    @ApiStatus.Internal
     public static boolean viewersDelayed(@NotNull Entity entity) {
         return Outbox.anyDelayed(entity.getViewers());
     }
@@ -384,6 +447,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     /** Runs {@code action} with this player's own velocity packets kept from its viewers. */
+    @ApiStatus.Internal
     public void velocityToSelfOnly(@NotNull Runnable action) {
         velocityToSelfOnly = true;
         try {
@@ -478,6 +542,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         }
     }
 
+    @ApiStatus.Internal
     public @NotNull InventorySync inventorySync() { return inventorySync; }
 
     @Override
@@ -538,7 +603,13 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     @Override
     protected void showPlayer(@NotNull PlayerConnection connection) {
         if (connection.getPlayer() instanceof PolypPlayer viewer) viewer.outbox.release();
-        super.showPlayer(connection);
+        boolean nested = showingToViewer;
+        showingToViewer = true;
+        try {
+            super.showPlayer(connection);
+        } finally {
+            showingToViewer = nested;
+        }
     }
 
     // bulk equipment resends (respawn/teleport) group into a CachedPacket the per-viewer transform can't unwrap,
@@ -546,6 +617,9 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     @Override
     public void sendPacketToViewers(@NotNull SendablePacket packet) {
         SendablePacket rewritten = EquipmentSlotsFix.rewrite(packet);
+        if (maskHealth && rewritten instanceof EntityMetaDataPacket meta && meta.entityId() == getEntityId()) {
+            rewritten = HealthMask.apply(meta);
+        }
         // The blocking-pose stamp is per-VIEWER (a modern client poses the block off ITS copy of the held item), so
         // equipment must arrive bare for each viewer's own item view to apply - grouping would share one CachedPacket.
         if (rewritten instanceof EntityEquipmentPacket && anyViewerRewritesItems() || ViewRewrites.bare(rewritten)) {
@@ -615,16 +689,19 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     /** Position-broadcast cadence to viewers: 1 = every tick (Minestom), 2 = every other (Spigot). */
+    @ApiStatus.Internal
     public void setPositionBroadcastInterval(int interval) {
         if (interval < 1) throw new IllegalArgumentException("interval must be >= 1");
         this.positionBroadcastInterval = interval;
     }
 
+    @ApiStatus.Internal
     public int getPositionBroadcastInterval() {
         return positionBroadcastInterval;
     }
 
     /** The tracker's gates on what of this player's movement goes out; null relays every move at the interval. */
+    @ApiStatus.Internal
     public void setPositionRelay(PlayerConfig.@Nullable PositionRelay relay) {
         if (Objects.equals(relay, positionRelay)) return;
         this.positionRelay = relay;
@@ -634,6 +711,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         relayedMeta = metadata();
     }
 
+    @ApiStatus.Internal
     public PlayerConfig.@Nullable PositionRelay getPositionRelay() {
         return positionRelay;
     }
@@ -672,6 +750,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     /** A knockback landed: the tracker looks at this body this tick, off the beat ({@code EntityLiving} sets isAirBorne). */
+    @ApiStatus.Internal
     public void relayImpulse() {
         PlayerConfig.PositionRelay gates = positionRelay;
         if (gates == null || !gates.impulse()) return;
@@ -748,6 +827,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         lastHeard = System.nanoTime();
         if (packet instanceof ClientPongPacket pong) tickPing.pong(pong.id());
         outbox.heard();
+        if (!InboundPackets.admit(this, packet)) return;
         packet = LegacyPlacementHalfFix.rewrite(packet, this, placementHalfGate);
         attackSync.intercept(packet, attackSyncGate, aimSyncStage);
     }
@@ -809,6 +889,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
     }
 
     /** Armed by {@code LegacySelfPlacementFix} while this player's own placement is processed; lets a passable block into their body. */
+    @ApiStatus.Internal
     public void setSelfPlacing(boolean value) {
         this.selfPlacing = value;
     }

@@ -44,6 +44,7 @@ public final class Attributes {
                 .sources(SwiftSneak.INSTANCE, SweepingEdge.INSTANCE, Thorns.MODERN, SoulSpeed.INSTANCE, FrostWalker.INSTANCE, Mending.INSTANCE)
                 .armor(ArmorConfig.builder().formula(ArmorConfig.Formula.MODERN_TOUGHNESS).effectiveness(Breach.INSTANCE).build())
                 .protection(ProtectionConfig.builder().formula(ProtectionConfig.Formula.MODERN_LINEAR).build())
+                .hiddenEffects(true)
                 .build();
     }
 }

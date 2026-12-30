@@ -7,4 +7,7 @@ public interface Hurtable {
 
     /** Vanilla's {@code hurtServer}: whether the hit counted. */
     boolean hurt(DamageSnapshot snap, Services services);
+
+    /** Vanilla {@code fireImmune}: never lit, and flame, lava and burning pass it by. */
+    default boolean fireImmune() { return false; }
 }

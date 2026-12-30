@@ -44,10 +44,13 @@ public final class Consumables {
                                         VanillaConsumables.eff(PotionEffect.HUNGER, 3, 300),
                                         VanillaConsumables.eff(PotionEffect.NAUSEA, 1, 300)))
                                 .build(),
+                        ConsumableTypeConfig.builder(VanillaConsumables.SUSPICIOUS_STEW.key())
+                                .canConsume(ctx -> VanillaConsumables.modernCanEat(ctx, true)).build(),
                         ConsumableTypeConfig.builder(ComponentFood.KEY)
                                 .canConsume(ctx -> VanillaConsumables.modernCanEat(ctx, ComponentFood.alwaysEdible(ctx.item())))
                                 .build())
                 .types(VanillaConsumables.types())
+                .types(VanillaConsumables.SUSPICIOUS_STEW)
                 .consumeEffects(VanillaConsumeEffects.VANILLA)
                 .build();
     }

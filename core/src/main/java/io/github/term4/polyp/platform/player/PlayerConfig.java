@@ -36,6 +36,10 @@ public final class PlayerConfig {
     public final @Nullable FieldValue<PlayerContext, PacketDelay> packetDelay;
     /** When and in what order the player's packets are handled. Unset = Minestom's: arrival order, in the update. */
     public final @Nullable FieldValue<PlayerContext, InputOrder> inputOrder;
+    /** Ticks between tab-list ping updates, every changed ping in one packet. Unset sends each keep-alive answer at once. */
+    public final @Nullable FieldValue<PlayerContext, Integer> latencyInterval;
+    /** Other clients learn only whether the player lives, not their health or absorption. Unset sends both, as vanilla does. */
+    public final @Nullable FieldValue<PlayerContext, Boolean> maskHealth;
 
     /**
      * The tracker's gates on a player's relayed movement ({@code EntityTrackerEntry}). {@code impulse}: a knockback, a
@@ -70,6 +74,8 @@ public final class PlayerConfig {
         tickPing = b.tickPing;
         packetDelay = b.packetDelay;
         inputOrder = b.inputOrder;
+        latencyInterval = b.latencyInterval;
+        maskHealth = b.maskHealth;
     }
 
     public Builder toBuilder() { return new Builder(this); }

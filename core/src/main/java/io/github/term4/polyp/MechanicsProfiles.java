@@ -4,11 +4,13 @@ import io.github.term4.polyp.world.MechanicsWorld;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.tag.Tag;
 import net.minestom.server.tag.Taggable;
+import net.minestom.server.world.Difficulty;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -84,21 +86,34 @@ public final class MechanicsProfiles {
 
     /**
      * A system's own check on a value written into any scope, targeted values included. It runs on the WRITE,
-     * never on a resolve: the place a system starts what a scoped config asks for and its install never did.
+     * never on a resolve: the place a system starts what a scoped config asks for and its install never did. What the
+     * global profile, the instances and the online players already hold is checked here, so install order is free.
      */
     @SuppressWarnings("unchecked")
     public <C> void validator(@NotNull ConfigKey<C> key, @NotNull Consumer<C> check) {
         validators.put(key, (Consumer<Object>) check);
+        validate(global, key, (Consumer<Object>) check);
+        for (Instance instance : MinecraftServer.getInstanceManager().getInstances()) {
+            validate(instance(instance), key, (Consumer<Object>) check);
+            MechanicsWorld.of(instance).forEachInFamily(world -> validate(world(world), key, (Consumer<Object>) check));
+        }
+        for (Player player : MinecraftServer.getConnectionManager().getOnlinePlayers()) {
+            validate(player(player), key, (Consumer<Object>) check);
+        }
+    }
+
+    void dropValidator(ConfigKey<?> key) { validators.remove(key); }
+
+    private void validate(@Nullable MechanicsProfile profile) {
+        validators.forEach((key, check) -> validate(profile, key, check));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private void validate(@Nullable MechanicsProfile profile) {
+    private static void validate(@Nullable MechanicsProfile profile, ConfigKey<?> key, Consumer<Object> check) {
         if (profile == null) return;
-        validators.forEach((key, check) -> {
-            Object value = profile.get((ConfigKey) key);
-            if (value != null) check.accept(value);
-            for (Object t : profile.targeted((ConfigKey) key)) check.accept(((MechanicsProfile.Targeted<?>) t).value());
-        });
+        Object value = profile.get((ConfigKey) key);
+        if (value != null) check.accept(value);
+        for (Object t : profile.targeted((ConfigKey) key)) check.accept(((MechanicsProfile.Targeted<?>) t).value());
     }
 
     // single-member assignment: merges into the scope's existing profile instead of replacing it
@@ -139,6 +154,11 @@ public final class MechanicsProfiles {
     public <C> @Nullable C resolveWorld(@Nullable MechanicsWorld world, ConfigKey<C> key) {
         Instance in = world != null ? world.instance() : null;
         return walk(null, world != null ? world.getTag(PROFILE) : null, in != null ? in.getTag(PROFILE) : null, global, key, null);
+    }
+
+    public Difficulty difficulty(@Nullable MechanicsWorld world) {
+        Difficulty scoped = resolveWorld(world, MechanicsKeys.DIFFICULTY);
+        return scoped != null ? scoped : MinecraftServer.getDifficulty();
     }
 
     /** THE scope chain, player -> world -> instance -> global, each scope answering for {@code subject} first

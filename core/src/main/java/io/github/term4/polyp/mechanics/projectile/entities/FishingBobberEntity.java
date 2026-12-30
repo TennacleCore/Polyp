@@ -1,7 +1,7 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
-import io.github.term4.polyp.mechanics.fishing.CatchLoop;
-import io.github.term4.polyp.mechanics.fishing.FishingRules;
+import io.github.term4.polyp.vri.fishing.CatchLoop;
+import io.github.term4.polyp.vri.fishing.FishingRules;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.api.event.item.ItemSpawnEvent;

@@ -43,6 +43,8 @@ public record ClientFact(@NotNull ClientRange versions, @Nullable Capability cap
     public static final ClientFact SERVER_SOUNDS = new ClientFact(ClientRange.LEGACY, null);
     /** Hears its own block placing only from the server. */
     public static final ClientFact SERVER_PLACE_SOUND = new ClientFact(ClientRange.LEGACY, Capability.SERVER_PLACE_SOUND);
+    /** Tilts from a hurt animation packet; ViaBackwards turns it into a second hurt for an older client. */
+    public static final ClientFact HURT_TILT = new ClientFact(ClientRange.from(ClientVersion.HURT_TILT_PROTOCOL), null);
     /** Slows to the tick rate it is sent; none runs past 20. */
     public static final ClientFact TICK_RATE = new ClientFact(ClientRange.from(ClientVersion.TICK_RATE_PROTOCOL), null);
 

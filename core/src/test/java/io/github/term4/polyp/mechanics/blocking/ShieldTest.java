@@ -1,5 +1,7 @@
 package io.github.term4.polyp.mechanics.blocking;
 
+import net.minestom.server.event.player.PlayerUseItemEvent;
+import net.minestom.server.event.EventDispatcher;
 import io.github.term4.polyp.mechanics.attack.AttackSnapshot;
 import io.github.term4.polyp.mechanics.attack.AttackSystem;
 import io.github.term4.polyp.mechanics.cooldown.CooldownSystem;
@@ -71,6 +73,16 @@ class ShieldTest extends HeadlessServerTest {
         swing(180f, 6, Material.IRON_SWORD, (a, d) -> {
             assertEquals(20f, d.player.getHealth());
             assertFalse(pushed(d));
+            assertTrue(d.player.isUsingItem());
+        });
+    }
+
+    @Test
+    void repeatedUseKeepsTheRaise() {
+        swing(180f, 6, Material.IRON_SWORD, (a, d) -> {
+            var use = new PlayerUseItemEvent(d.player, PlayerHand.OFF, d.player.getItemInOffHand(), 72000);
+            EventDispatcher.call(use);
+            assertEquals(0, use.getItemUseTime(), "Minestom restarts a use only when given a time");
             assertTrue(d.player.isUsingItem());
         });
     }

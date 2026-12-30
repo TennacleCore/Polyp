@@ -1,5 +1,6 @@
 package io.github.term4.polyp.platform.compatibility;
 
+import io.github.term4.polyp.api.event.movement.SetbackEvent;
 import io.github.term4.polyp.mechanics.blocks.DigTime;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.MechanicsKeys;
@@ -22,6 +23,7 @@ import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.RelativeFlags;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventListener;
 import net.minestom.server.event.EventNode;
@@ -130,9 +132,12 @@ public final class CompatMovement {
         Set<BlockVec> open = c.setbackRefusedBreak() ? Set.of() : c.dug().keySet();
         boolean legacy = collision && clientInfo.has(player, ClientFact.LEGACY_SHAPES);
         BlockVec entered = collision ? enteredBlock(world, box, from, to, open, legacy) : null;
-        if (entered != null) {
-            boolean stood = c.dug().containsKey(entered); // the server never lost it, so the player was already up against it
-            Pos back = stood ? from : clearOf(world, box, entered, from, c, legacy);
+        boolean stood = entered != null && c.dug().containsKey(entered); // the server never lost it, so the player was already up against it
+        SetbackEvent setback = entered == null ? null
+                : new SetbackEvent(player, from, to, entered, stood ? from : clearOf(world, box, entered, from, c, legacy));
+        if (setback != null) EventDispatcher.call(setback);
+        if (setback != null && !setback.isCancelled()) {
+            Pos back = setback.back();
             Pos pos = hold(player, back, to);
             c.setSetback(new CompatState.Setback(back, TickSystem.tick(player)));
             c.setLastStep(null);

@@ -5,6 +5,7 @@ import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.attribute.defense.Bypass;
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.entity.Entity;
@@ -48,6 +49,7 @@ public final class ExplosionConfigResolver {
                 FieldValue.resolve(cfg != null ? cfg.damageConstant : null, ctx, 7.0),
                 FieldValue.resolve(cfg != null ? cfg.floorDamage : null, ctx, false),
                 FieldValue.resolve(cfg != null ? cfg.damageModel : null, ctx, DamageModel.CURVE),
+                FieldValue.resolve(cfg != null ? cfg.difficultyScaling : null, ctx),
                 FieldValue.resolve(cfg != null ? cfg.itemDamage : null, ctx),
                 cfg != null ? cfg.damageBypass : null,
                 FieldValue.resolve(cfg != null ? cfg.knockbackMultiplier : null, ctx, 1.0),
@@ -66,7 +68,7 @@ public final class ExplosionConfigResolver {
                 FieldValue.resolve(cfg != null ? cfg.affectsSource : null, ctx, false),
                 cfg != null ? cfg.knockbackTargets : null,
                 cfg != null ? cfg.redirects : null,
-                cfg != null ? cfg.pushEye : null,
+                cfg != null && cfg.pushEye != null ? cfg.pushEye : PushEyes::modern,
                 breaking,
                 FieldValue.resolve(cfg != null ? cfg.blockBreakDelayTicks : null, ctx, 0),
                 FieldValue.resolve(cfg != null ? cfg.exposureAfterBreak : null, ctx, false),
@@ -79,6 +81,7 @@ public final class ExplosionConfigResolver {
             double damageConstant,
             boolean floorDamage,
             DamageModel damageModel,
+            @Nullable DifficultyScaling difficultyScaling,
             @Nullable Double itemDamage,
             @Nullable Bypass damageBypass,
             double knockbackMultiplier,
@@ -97,14 +100,14 @@ public final class ExplosionConfigResolver {
             boolean affectsSource,
             @Nullable Predicate<Entity> knockbackTargets,
             @Nullable Predicate<Entity> redirects,
-            @Nullable Function<Entity, Double> pushEye,
+            Function<Entity, Double> pushEye,
             @Nullable BlockBreaking blockBreaking,
             int blockBreakDelayTicks,
             boolean exposureAfterBreak,
             ExplosionExposure.Grid exposureGrid
     ) {
         public ResolvedExplosionConfig with(Blast blast) {
-            return new ResolvedExplosionConfig(power, damageConstant, floorDamage, damageModel, itemDamage, damageBypass,
+            return new ResolvedExplosionConfig(power, damageConstant, floorDamage, damageModel, difficultyScaling, itemDamage, damageBypass,
                     knockbackMultiplier * blast.knockbackScale(), pushReduction, damageKnockback, packetPush, baseKnockback,
                     baseHeight, baseScale, baseScaleOverAir, baseScaleUnderFeet, exposure, knockbackImpactFloor,
                     blast.fire() != null ? blast.fire() : fire, fireScope, affectsSource, knockbackTargets, redirects, pushEye,

@@ -1,7 +1,7 @@
 package io.github.term4.polyp.loot;
 
 import io.github.term4.polyp.mechanics.containers.ContainersConfigResolver.ContainerContext;
-import io.github.term4.polyp.mechanics.fishing.FishLoot;
+import io.github.term4.polyp.vri.fishing.FishLoot;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityType;
 import net.kyori.adventure.key.Key;

@@ -88,6 +88,7 @@ public final class ProjectileConfigResolver {
                 FieldValue.resolve(tc.waterPush, ctx, 0.014), // 1.8 Entity.W() current
                 FieldValue.resolve(tc.waterModel, ctx, ProjectileTypeConfig.WaterModel.LEGACY),
                 FieldValue.resolve(tc.legacyBlockRay, ctx, Boolean.FALSE), // 1.8 selection-box ray for >1-tall blocks
+                FieldValue.resolve(tc.passedBodySkipsBlocks, ctx, Boolean.FALSE),
 
                 FieldValue.resolve(tc.spawnOffsetForward, ctx, 0.0),
                 FieldValue.resolve(tc.spawnOffsetVertical, ctx, 0.0),
@@ -162,6 +163,7 @@ public final class ProjectileConfigResolver {
             double waterPush,
             ProjectileTypeConfig.WaterModel waterModel,
             boolean legacyBlockRay,
+            boolean passedBodySkipsBlocks,
             double spawnOffsetForward,
             double spawnOffsetVertical,
             double spawnOffsetSideways,

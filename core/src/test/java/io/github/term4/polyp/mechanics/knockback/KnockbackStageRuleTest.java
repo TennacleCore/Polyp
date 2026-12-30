@@ -17,7 +17,7 @@ class KnockbackStageRuleTest extends HeadlessServerTest {
 
     private static final double TPS = ServerProperties.SERVER_TICKS_PER_SECOND.get();
 
-    private KnockbackCalculator calc() { return new KnockbackCalculator(services, Knockback.melee()); }
+    private KnockbackCalculator calc() { return new KnockbackCalculator(services); }
 
     private KnockbackSnapshot snap(KnockbackConfig config) {
         LivingEntity attacker = zombie(new Pos(0, 64, 700));

@@ -3,6 +3,9 @@ package io.github.term4.polyp.mechanics.blocks;
 import io.github.term4.polyp.util.BlockContact;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.block.BlockFace;
+import net.minestom.server.instance.block.rule.BlockPlacementRule;
+import net.minestom.server.instance.block.rule.BlockPlacementRule.PlacementState;
 import net.minestom.server.utils.Direction;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,11 +16,20 @@ import java.util.Locale;
  * {@code checkForSurroundingChests} on the new chest and its neighbour, then {@code postPlace} with the look's
  * opposite on both halves when the join crosses it, on neither otherwise. Writes the modern {@code type} too.
  */
-public final class LegacyChestPlacement {
+final class LegacyChestPlacement implements LegacyPlacement {
 
-    private LegacyChestPlacement() {}
+    @Override
+    public boolean allows(Block.Getter world, Point at, BlockFace side, float yaw, Block placing) {
+        return canPlace(world, at, placing);
+    }
 
-    public static boolean isChest(Block block) {
+    @Override
+    public Block place(PlacementState state, @Nullable BlockPlacementRule modern) {
+        return place(state.instance(), (Block.Setter) state.instance(), state.placePosition(),
+                LegacyPlacement.waterlogged(state, state.block()), LegacyPlacement.yaw(state));
+    }
+
+    static boolean isChest(Block block) {
         return block.compare(Block.CHEST) || block.compare(Block.TRAPPED_CHEST);
     }
 

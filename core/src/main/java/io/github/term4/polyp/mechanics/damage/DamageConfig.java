@@ -40,10 +40,12 @@ public final class DamageConfig extends Config<DamageContext, DamageConfig> {
     /** When true, fresh hits (except drowning) broadcast the victim's current velocity (vanilla {@code ac()}/{@code hurtMarked}). */
     public final FieldValue<DamageContext, Boolean> syncHurtVelocity;
     /**
-     * The knockback config the {@link #syncHurtVelocity hurt broadcast} routes through the KnockbackSystem - a
-     * zero-impulse config whose velocity fold is the broadcast (default {@code Vanilla18.hurtKb()}). Keeps one send path.
+     * The knockback config the {@link #syncHurtVelocity hurt broadcast} routes through the KnockbackSystem - for a
+     * plain broadcast a zero-impulse config whose velocity fold is the send. Unset = no broadcast.
      */
     public final FieldValue<DamageContext, KnockbackConfig> hurtKnockback;
+    /** Tilts a hurt player's camera away from the source (26's {@code indicateDamage}); 1.8 never does. */
+    public final @Nullable FieldValue<DamageContext, Boolean> hurtTilt;
     /** How what a hit on a player sends waits ({@link PacketDelay}); unset lands it at once. A type opts out with {@link DamageTypeConfig#held}. */
     public final @Nullable FieldValue<DamageContext, PacketDelay> hitHold;
     /** What viewers hear when a player is hurt; unset Minestom's (on-fire for {@code on_fire}, else the plain hurt). */
@@ -67,6 +69,7 @@ public final class DamageConfig extends Config<DamageContext, DamageConfig> {
         overdamageSilent = b.overdamageSilent;
         syncHurtVelocity = b.syncHurtVelocity;
         hurtKnockback = b.hurtKnockback;
+        hurtTilt = b.hurtTilt;
         hitHold = b.hitHold;
         playerHurtSound = b.playerHurtSound;
         enabledTypes = b.enabledTypes;

@@ -4,6 +4,7 @@ import io.github.term4.polyp.codegen.CheckResolveOrder;
 import io.github.term4.polyp.config.SubjectContext;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Services;
+import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.knockback.sync.Horizon;
 import io.github.term4.polyp.mechanics.knockback.sync.KnockbackSync;
@@ -41,6 +42,10 @@ public final class KnockbackConfigResolver {
          */
         public KnockbackContext withVelocity(@Nullable VelocityRule rule) {
             return new KnockbackContext(snap, services, rule);
+        }
+        /** Whether a client packet's handling dealt this knockback. */
+        public boolean fromInput() {
+            return PolypPlayer.handlingInput();
         }
         public boolean victimOnGround() {
             return MotionTracker.onGround(snap.target());
@@ -119,6 +124,7 @@ public final class KnockbackConfigResolver {
                 FieldValue.resolve(cfg.syncLanding, ctx, DEFAULT_LANDING),
                 FieldValue.resolve(cfg.syncAdvanceAirborne, ctx, Boolean.FALSE),
                 FieldValue.resolve(cfg.meleeVelocityToViewers, ctx, Boolean.TRUE),
+                FieldValue.resolve(cfg.sendDelay, ctx, KnockbackConfig.SendDelay.NOW),
                 cfg.customComponents,
                 cfg.frictionRule,
                 cfg.combineRule,
@@ -166,6 +172,7 @@ public final class KnockbackConfigResolver {
             Landing syncLanding,
             boolean syncAdvanceAirborne,
             boolean meleeVelocityToViewers,
+            KnockbackConfig.SendDelay sendDelay,
             @Nullable List<KnockbackComponent> customComponents,
             @Nullable KnockbackConfig.FrictionRule frictionRule,
             @Nullable KnockbackConfig.CombineRule combineRule,

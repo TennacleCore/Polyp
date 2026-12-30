@@ -1,6 +1,6 @@
 package io.github.term4.polyp.presets.vanilla;
 
-import io.github.term4.polyp.mechanics.mobs.DifficultyScaling;
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import io.github.term4.polyp.mechanics.mobs.MeleeReach;
 import io.github.term4.polyp.mechanics.mobs.MobKindConfig;
 import io.github.term4.polyp.mechanics.mobs.MobSound;

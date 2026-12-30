@@ -7,6 +7,7 @@ import io.github.term4.polyp.api.event.damage.DamageAppliedEvent;
 import io.github.term4.polyp.api.event.damage.DamageEvent;
 import io.github.term4.polyp.api.event.damage.PreDamageEvent;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.mobs.MobsConfigResolver.MobContext;
 import io.github.term4.polyp.mechanics.mobs.kinds.EnderDragonEntity;
@@ -47,6 +48,11 @@ public final class MobsSystem extends ScopedSystem<MobsConfig> {
         node.addListener(PlayerPacketEvent.class, this::onPacket);
     }
 
+    /** Installs reading every config off the profiles, set before or after. */
+    public static MobsSystem install(Polyp polyp) {
+        return install(polyp, MobsConfig.builder().build());
+    }
+
     public static MobsSystem install(Polyp polyp, MobsConfig config) {
         return polyp.installModule(new MobsSystem(polyp, config));
     }
@@ -60,17 +66,11 @@ public final class MobsSystem extends ScopedSystem<MobsConfig> {
         return scoped != null ? scoped : config();
     }
 
-    public Difficulty difficulty(MobContext ctx) {
-        return FieldValue.resolve(configFor(ctx.world()).difficulty, ctx, Difficulty.EASY);
-    }
-
     /** A mob's hit on a player, scaled by the victim world's difficulty. */
     public float scaleOnPlayer(MobEntity mob, Entity victim, float amount) {
         MobContext ctx = new MobContext(mob, MechanicsWorld.of(victim), services());
-        MobsConfig cfg = configFor(ctx.world());
-        Difficulty difficulty = FieldValue.resolve(cfg.difficulty, ctx, Difficulty.EASY);
-        DifficultyScaling scaling = FieldValue.resolve(cfg.difficultyScaling, ctx, DifficultyScaling.LEGACY);
-        return scaling.scale(difficulty, amount);
+        DifficultyScaling scaling = FieldValue.resolve(configFor(ctx.world()).difficultyScaling, ctx, DifficultyScaling.LEGACY);
+        return scaling.scale(services().profiles().difficulty(ctx.world()), amount);
     }
 
     /** 1.8 EntityPlayer.getArmorVisibility: worn armor pieces out of four. */

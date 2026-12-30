@@ -4,6 +4,7 @@ import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.knockback.KnockbackEvent;
 import io.github.term4.polyp.mechanics.knockback.sync.KnockbackSync;
+import io.github.term4.polyp.mechanics.damage.Hurtable;
 import io.github.term4.polyp.tracking.SprintTracker;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.tracking.motion.VelocityContext;
@@ -28,23 +29,21 @@ import org.jetbrains.annotations.Nullable;
 public final class KnockbackCalculator {
 
     private final Services services;
-    private final KnockbackConfig defaults;
+    private static final KnockbackConfig UNSET = KnockbackConfig.builder().build();
 
     private final double tps = ServerProperties.SERVER_TICKS_PER_SECOND.get();
 
-    public KnockbackCalculator(Services services, KnockbackConfig defaults) {
+    public KnockbackCalculator(Services services) {
         this.services = services;
-        this.defaults = defaults;
     }
 
     /**
-     * Resolves the plain values for a snapshot (its config merged over the defaults, against the hit context) - the
+     * Resolves the plain values for a snapshot against the hit context - the
      * exact values {@link #compute} will use. Cheap; backs {@link KnockbackEvent#resolvedConfig()}.
      */
     public KnockbackConfigResolver.ResolvedKnockbackConfig resolveConfig(KnockbackSnapshot snap) {
-        KnockbackConfig merged = snap.config() != null ? snap.config().fromBase(defaults) : defaults;
         KnockbackConfigResolver.KnockbackContext ctx = KnockbackConfigResolver.KnockbackContext.of(snap, services);
-        return KnockbackConfigResolver.resolve(merged, ctx);
+        return KnockbackConfigResolver.resolve(snap.config() != null ? snap.config() : UNSET, ctx);
     }
 
     /** Knockback vector + the resolved config it was computed against. */
@@ -60,9 +59,8 @@ public final class KnockbackCalculator {
         KnockbackConfig base = snap.config();
         if (base == null) return null;
 
-        KnockbackConfig merged = base.fromBase(defaults);
         KnockbackConfigResolver.KnockbackContext ctx = KnockbackConfigResolver.KnockbackContext.of(snap, services);
-        KnockbackConfigResolver.ResolvedKnockbackConfig cfg = KnockbackConfigResolver.resolve(merged, ctx);
+        KnockbackConfigResolver.ResolvedKnockbackConfig cfg = KnockbackConfigResolver.resolve(base, ctx);
 
         DirContext dctx = dirCtx(snap);
         if (dctx == null) return null;
@@ -70,6 +68,11 @@ public final class KnockbackCalculator {
         boolean hasExtra = extraLevel > 0;
 
         Entity t = snap.target();
+        if (t instanceof Hurtable) { // Player.attack pushes what isn't living by the extra levels alone
+            if (!snap.melee() || !hasExtra) return null;
+            Vec push = Directions.horizontalOf(dctx.dir()).mul(extraLevel * 0.5).withY(0.1);
+            return new KnockbackResult(t.getVelocity().add(push.mul(tps)), cfg);
+        }
         Point oPt = dctx.oPt();
         Point tPt = t.getPosition();
         Vec dir3D = dctx.dir();

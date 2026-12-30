@@ -112,6 +112,16 @@ public final class Capability {
     public static final Capability MODERN_USES_OFF = register("modern_uses_off", Kind.SWITCH);
     /** Predicts no water inside a block: a bucket pours beside it. */
     public static final Capability WATERLOGGING_OFF = register("waterlogging_off", Kind.SWITCH);
+    /** Predicts 1.8's chest pairing: the chest placed turns the one beside it. */
+    public static final Capability LEGACY_CHESTS = register("legacy_chests", Kind.SWITCH);
+    /** Predicts 1.8's rails: turned to the rails beside it, not to the look. */
+    public static final Capability LEGACY_RAILS = register("legacy_rails", Kind.SWITCH);
+    /** Predicts 1.8's pistons, dispensers and droppers: up or down by where the player stands. */
+    public static final Capability LEGACY_FACING = register("legacy_facing", Kind.SWITCH);
+    /** Predicts what 1.8 hangs a torch, ladder, button, lever, hook, sign, head or vine on. */
+    public static final Capability LEGACY_ATTACH = register("legacy_attach", Kind.SWITCH);
+    /** Predicts 1.8's refusals of a bed, trapdoor, fence gate or pumpkin with nothing to stand on. */
+    public static final Capability LEGACY_GROUND = register("legacy_ground", Kind.SWITCH);
     /** An explosion's own push as 1.8's three floats, in place of {@code ADD_ENTITY_MOTION}. */
     public static final Capability EXPLOSION_PUSH = register("explosion_push", Kind.WIRE);
     /** Draws the count a stack carries as {@code viabridge:legacy_count}, a 0 in red. */

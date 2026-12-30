@@ -1,5 +1,9 @@
 package io.github.term4.polyp.vri;
 
+import java.util.ArrayList;
+import java.util.List;
+import io.github.term4.polyp.api.event.item.ItemPickupAppliedEvent;
+import io.github.term4.polyp.api.event.item.ItemPickupEvent;
 import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.MechanicsKeys;
@@ -107,6 +111,24 @@ class VriFeaturesTest extends HeadlessServerTest {
         assertFalse(pickup.isCancelled());
         assertTrue(miner.player.getInventory().getItemStack(0).material() == Material.DIRT
                         || countDirt() >= 5, "stack landed in the inventory");
+    }
+
+    @Test
+    void pickupAppliedOnlyWhenTaken() {
+        List<ItemStack> taken = new ArrayList<>();
+        var swap = EventListener.of(ItemPickupEvent.class, e -> {
+            if (e.stack().material() == Material.CLAY_BALL) e.stack(ItemStack.of(Material.BRICK, 2));
+            else e.setCancelled(true);
+        });
+        var applied = EventListener.of(ItemPickupAppliedEvent.class, e -> taken.add(e.stack()));
+        MinecraftServer.getGlobalEventHandler().addListener(swap).addListener(applied);
+        try {
+            EventDispatcher.call(new PickupItemEvent(miner.player, new ItemEntity(ItemStack.of(Material.CLAY_BALL))));
+            EventDispatcher.call(new PickupItemEvent(miner.player, new ItemEntity(ItemStack.of(Material.FLINT))));
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeListener(swap).removeListener(applied);
+        }
+        assertEquals(List.of(ItemStack.of(Material.BRICK, 2)), taken);
     }
 
     @Test

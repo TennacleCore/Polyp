@@ -24,6 +24,8 @@ import net.minestom.server.event.EventNode;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Function;
+
 /**
  * Installs the client/protocol behavior fixes from a {@link FixesConfig}; per-scope config via {@code FIXES}.
  *
@@ -72,10 +74,9 @@ public final class FixesSystem extends ScopedSystem<FixesConfig> {
         return c != null && c.deflectParticles(subject);
     }
 
-    /** Installs from the GLOBAL profile's {@link FixesConfig} - set the profile before installing. */
+    /** Installs reading every config off the profiles, set before or after. */
     public static FixesSystem install(Polyp polyp) {
-        FixesConfig global = polyp.profiles().resolve(null, MechanicsKeys.FIXES);
-        return install(polyp, global != null ? global : FixesConfig.builder().build());
+        return install(polyp, FixesConfig.builder().build());
     }
 
     public static FixesSystem install(Polyp polyp, FixesConfig cfg) {
@@ -88,28 +89,38 @@ public final class FixesSystem extends ScopedSystem<FixesConfig> {
         LegacyPlacementGhostFix.install(system.node);
         LegacyUseOnBlockFix.install(system.node);
         UseItemInterruptFix.install(system.node);
-        // Below ride server-wide listeners / send overrides, so they gate on the install config and cannot vary per scope.
-        // Self-placement wraps the STOCK placement listener; an app that replaces that listener re-installs LAST with
-        // its own as the delegate.
-        if (enabled(cfg.legacySelfPlacement())) LegacySelfPlacementFix.install();
-        if (enabled(cfg.equipmentFix())) EquipmentSlotsFix.install();
-        if (enabled(cfg.effectResync())) EffectResyncFix.install();
-        if (enabled(cfg.legacyTabCompleteFix())) LegacyTabCompleteFix.install();
-        if (enabled(cfg.legacyInventorySlot())) LegacyInventorySlotFix.install();
-        system.installLevel = cfg;
-        return polyp.installModule(system);
+        polyp.installModule(system);
+        system.profileChanged();
+        return system;
     }
 
-    /** The install-level fixes arm server-wide state, so a swap has to hand it back. */
-    @Override public void uninstall() {
-        FixesConfig cfg = installLevel;
-        if (cfg == null) return;
-        installLevel = null;
-        if (enabled(cfg.legacySelfPlacement())) LegacySelfPlacementFix.uninstall();
-        if (enabled(cfg.equipmentFix())) EquipmentSlotsFix.disable();
-        if (enabled(cfg.effectResync())) EffectResyncFix.disable();
-        if (enabled(cfg.legacyTabCompleteFix())) LegacyTabCompleteFix.uninstall();
-        if (enabled(cfg.legacyInventorySlot())) LegacyInventorySlotFix.disable();
+    /** Re-arms the server-wide fixes when the global config changed. */
+    public synchronized void profileChanged() {
+        FixesConfig next = config();
+        if (next != installLevel) arm(next);
+    }
+
+    @Override public synchronized void uninstall() { arm(null); }
+
+    // these ride server-wide listeners / send overrides, so they follow the global config and cannot vary per scope.
+    // Self-placement wraps the STOCK placement listener; an app that replaces that listener re-installs LAST with
+    // its own as the delegate.
+    private void arm(@Nullable FixesConfig next) {
+        FixesConfig was = installLevel;
+        installLevel = next;
+        arm(was, next, FixesConfig::legacySelfPlacement, LegacySelfPlacementFix::install, LegacySelfPlacementFix::uninstall);
+        arm(was, next, FixesConfig::equipmentFix, EquipmentSlotsFix::install, EquipmentSlotsFix::disable);
+        arm(was, next, FixesConfig::effectResync, EffectResyncFix::install, EffectResyncFix::disable);
+        arm(was, next, FixesConfig::containerSlots, ContainerSlotsFix::install, ContainerSlotsFix::uninstall);
+        arm(was, next, FixesConfig::legacyTabCompleteFix, LegacyTabCompleteFix::install, LegacyTabCompleteFix::uninstall);
+        arm(was, next, FixesConfig::legacyInventorySlot, LegacyInventorySlotFix::install, LegacyInventorySlotFix::disable);
+    }
+
+    private static void arm(@Nullable FixesConfig was, @Nullable FixesConfig next,
+                            Function<FixesConfig, @Nullable FixToggleConfig> fix, Runnable on, Runnable off) {
+        boolean before = was != null && enabled(fix.apply(was)), after = next != null && enabled(fix.apply(next));
+        if (after && !before) on.run();
+        else if (before && !after) off.run();
     }
 
     private static boolean enabled(@Nullable FixToggleConfig cfg) {

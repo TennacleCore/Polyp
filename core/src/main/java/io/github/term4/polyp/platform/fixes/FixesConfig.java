@@ -56,6 +56,9 @@ public final class FixesConfig {
     /** A new viewer is owed the effects an entity already carries ({@code EffectResyncFix}); any client. */
     public @Nullable FixToggleConfig effectResync() { return toggles.get("effectResync"); }
 
+    /** A filled shulker box's slots as vanilla writes them ({@code ContainerSlotsFix}); any client. */
+    public @Nullable FixToggleConfig containerSlots() { return toggles.get("containerSlots"); }
+
     /** A 1.8 client's arrows are re-sent after a bow release it may have fired alone ({@code LegacyUseResyncFix}). */
     public @Nullable FixToggleConfig legacyUseResync() { return toggles.get("legacyUseResync"); }
 
@@ -168,6 +171,7 @@ public final class FixesConfig {
         public Builder legacyFireDouse(@Nullable FixToggleConfig v) { return toggle("legacyFireDouse", v); }
         public Builder legacyInventorySlot(@Nullable FixToggleConfig v) { return toggle("legacyInventorySlot", v); }
         public Builder effectResync(@Nullable FixToggleConfig v) { return toggle("effectResync", v); }
+        public Builder containerSlots(@Nullable FixToggleConfig v) { return toggle("containerSlots", v); }
         public Builder legacyUseResync(@Nullable FixToggleConfig v) { return toggle("legacyUseResync", v); }
         public Builder legacyPlacementHalf(@Nullable FixToggleConfig v) { return toggle("legacyPlacementHalf", v); }
         public Builder legacyHealthRounding(@Nullable FixToggleConfig v) { return toggle("legacyHealthRounding", v); }

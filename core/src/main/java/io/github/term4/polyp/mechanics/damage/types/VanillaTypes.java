@@ -33,5 +33,13 @@ public final class VanillaTypes {
     public static final RegistryKey<DamageType> LIGHTNING_BOLT = DamageType.LIGHTNING_BOLT;
     public static final RegistryKey<DamageType> THORNS = DamageType.THORNS;
     public static final RegistryKey<DamageType> HOT_FLOOR = DamageType.HOT_FLOOR;
+    public static final RegistryKey<DamageType> OUT_OF_WORLD = DamageType.OUT_OF_WORLD;
+    public static final RegistryKey<DamageType> OUTSIDE_BORDER = DamageType.OUTSIDE_BORDER;
+    public static final RegistryKey<DamageType> CRAMMING = DamageType.CRAMMING;
+    public static final RegistryKey<DamageType> CAMPFIRE = DamageType.CAMPFIRE;
+    public static final RegistryKey<DamageType> SWEET_BERRY_BUSH = DamageType.SWEET_BERRY_BUSH;
+    public static final RegistryKey<DamageType> STALAGMITE = DamageType.STALAGMITE;
+    public static final RegistryKey<DamageType> FALLING_ANVIL = DamageType.FALLING_ANVIL;
+    public static final RegistryKey<DamageType> FALLING_STALACTITE = DamageType.FALLING_STALACTITE;
 
 }

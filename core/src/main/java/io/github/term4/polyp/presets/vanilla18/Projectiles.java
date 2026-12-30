@@ -1,6 +1,7 @@
 package io.github.term4.polyp.presets.vanilla18;
 
-import io.github.term4.polyp.mechanics.fishing.FishingRules;
+import io.github.term4.polyp.mechanics.projectile.shootables.Shootable;
+import io.github.term4.polyp.vri.fishing.FishingRules;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamage;
 import io.github.term4.polyp.mechanics.damage.types.projectile.ProjectileDamage;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
@@ -22,6 +23,8 @@ public final class Projectiles {
 
     private Projectiles() {}
 
+    private static final Shootable[] LAUNCHERS = {new Bow(), new FishingRod()};
+
     // 1.8 constants are FLOATS widened to double each tick; plain 0.99/0.05 drift off the client's prediction
     private static final double DRAG_099F = 0.99f;
     private static final double DRAG_092F = 0.92f;
@@ -40,7 +43,7 @@ public final class Projectiles {
                         arrow(),
                         splashPotion(),
                         fishingBobber())
-                .shootables(new Bow(), new FishingRod())
+                .shootables(LAUNCHERS)
                 .build();
     }
 
@@ -134,6 +137,8 @@ public final class Projectiles {
                 .launcherWear(new ProjectileTypeConfig.LauncherWear(1, false))
                 .postAttack(true)
                 .removeOnEntityHit(true).removeOnBlockHit(false)
+                .passedBodySkipsBlocks(true)
+                .lightsTnt(true)
                 .invulnHit(ProjectileTypeConfig.HitResponse.DEFLECT, ProjectileTypeConfig.HitResponse.PASS_THROUGH)
                 .build();
     }

@@ -38,6 +38,10 @@ public final class VelocityConfig {
     public final @Nullable FieldValue<VelocityContext, FluidFlow.Model> flowModel;
     public final @Nullable FieldValue<VelocityContext, Boolean> flowLava;
     public final @Nullable FieldValue<VelocityContext, ClimbModel> climbModel;
+    /** Unset = 1.8's, all three. */
+    public final @Nullable FieldValue<VelocityContext, NearZero> nearZero;
+    public final @Nullable FieldValue<VelocityContext, JumpModel> jumpModel;
+    public final @Nullable FieldValue<VelocityContext, BounceModel> bounceModel;
     /** Unset = {@link GlideModel#VANILLA}. */
     public final @Nullable FieldValue<VelocityContext, GlideModel> glideModel;
     public final @Nullable FieldValue<VelocityContext, Boolean> modernBlockPhysics;
@@ -68,6 +72,9 @@ public final class VelocityConfig {
         flowModel = b.flowModel;
         flowLava = b.flowLava;
         climbModel = b.climbModel;
+        nearZero = b.nearZero;
+        jumpModel = b.jumpModel;
+        bounceModel = b.bounceModel;
         glideModel = b.glideModel;
         modernBlockPhysics = b.modernBlockPhysics;
         motYOnMovePacket = b.motYOnMovePacket;
@@ -99,6 +106,9 @@ public final class VelocityConfig {
     public FluidFlow.Model flowModel(VelocityContext ctx) { return FieldValue.resolve(flowModel, ctx, FluidFlow.Model.LEGACY); }
     public boolean flowLava(VelocityContext ctx) { return FieldValue.resolve(flowLava, ctx, true); }
     public ClimbModel climbModel(VelocityContext ctx) { return FieldValue.resolve(climbModel, ctx, ClimbModel.LEGACY); }
+    public NearZero nearZero(VelocityContext ctx) { return FieldValue.resolve(nearZero, ctx, NearZero.LEGACY); }
+    public JumpModel jumpModel(VelocityContext ctx) { return FieldValue.resolve(jumpModel, ctx, JumpModel.LEGACY); }
+    public BounceModel bounceModel(VelocityContext ctx) { return FieldValue.resolve(bounceModel, ctx, BounceModel.LEGACY); }
     public GlideModel glideModel(VelocityContext ctx) { return FieldValue.resolve(glideModel, ctx, GlideModel.VANILLA); }
     public boolean modernBlockPhysics(VelocityContext ctx) { return FieldValue.resolve(modernBlockPhysics, ctx, false); }
     public boolean motYOnMovePacket(VelocityContext ctx) { return FieldValue.resolve(motYOnMovePacket, ctx, false); }

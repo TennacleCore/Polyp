@@ -3,6 +3,9 @@ package io.github.term4.polyp.presets.vanilla;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.mechanics.knockback.KnockbackPipeline;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** 26.x melee knockback: the hurt push, then the sprint and Knockback push as a second {@code LivingEntity.knockback}. */
 public final class Knockback {
 
@@ -38,6 +41,28 @@ public final class Knockback {
                 .stages(KnockbackPipeline.modern())
                 .quantizeVelocity(false)
                 .meleeVelocityToViewers(false)
+                .sendDelay(KnockbackConfig.SendDelay.TRACKER)
+                .build();
+    }
+
+    /** 26.x projectile hit: the hurt push along the snapshot's direction (the flight), Punch on top ({@link KnockbackPipeline#PUSH_EXTRA}). */
+    public static KnockbackConfig projectile() {
+        return KnockbackConfig.builder(melee())
+                .yawWeight(1.0)
+                .extraHorizontal(0.6)
+                .extraVertical(0.1)
+                .extraYawWeight(1.0)
+                .stages(new ArrayList<>(List.of(KnockbackPipeline.FRICTION, KnockbackPipeline.BASE_BOUNDS, KnockbackPipeline.COMPONENTS,
+                        KnockbackPipeline.AIRBORNE_GATE, KnockbackPipeline.PUSH_EXTRA)))
+                .build();
+    }
+
+    /** {@code markHurt} alone: the motion, sent as it stands. */
+    public static KnockbackConfig hurt() {
+        return KnockbackConfig.builder(io.github.term4.polyp.presets.vanilla18.Knockback.hurt())
+                .resistance(KnockbackConfig.Resistance.SCALE)
+                .quantizeVelocity(false)
+                .sendDelay(KnockbackConfig.SendDelay.TRACKER)
                 .build();
     }
 

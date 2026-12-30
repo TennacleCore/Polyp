@@ -3,14 +3,19 @@ package io.github.term4.polyp.mechanics.blocks;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.ScopedSystem;
-import io.github.term4.polyp.mechanics.blocks.BlocksConfig.ChestPlacement;
+import io.github.term4.polyp.mechanics.blocks.BlocksConfig.Placement;
 import io.github.term4.polyp.mechanics.blocks.BlocksConfigResolver.BlocksContext;
+import io.github.term4.polyp.mechanics.blocks.BlocksConfigResolver.ResolvedBlocksConfig;
+import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.vri.BlockDrops;
 import io.github.term4.polyp.world.MechanicsWorld;
+import net.kyori.adventure.key.Key;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventListener;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.coordinate.BlockVec;
+import net.minestom.server.coordinate.Point;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.player.PlayerBlockBreakEvent;
 import net.minestom.server.event.player.PlayerBlockPlaceEvent;
@@ -29,26 +34,46 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
- * Block placement by era, resolved per WORLD. Install after the app's own placement rules: the chest rule
- * registered by then is what {@link ChestPlacement#MODERN} runs; {@link ChestPlacement#LEGACY} takes the slot.
+ * Block placement by era, resolved per WORLD. Install after the app's own placement rules: the ones registered by
+ * then are what {@link Placement#MODERN} runs; {@link Placement#LEGACY} takes their slots.
  */
 public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
 
-    private static final List<Block> CHESTS = List.of(Block.CHEST, Block.TRAPPED_CHEST);
+    private record Family(Predicate<Block> blocks, Function<ResolvedBlocksConfig, Placement> era,
+                          LegacyPlacement legacy, Capability prediction) {}
+
+    private static final Set<String> FACING = Set.of("piston", "sticky_piston", "dispenser", "dropper");
+    private static final List<Family> FAMILIES = List.of(
+            new Family(LegacyChestPlacement::isChest, ResolvedBlocksConfig::chestPlacement, new LegacyChestPlacement(), Capability.LEGACY_CHESTS),
+            new Family(LegacyRailPlacement::isRail, ResolvedBlocksConfig::railPlacement, new LegacyRailPlacement(), Capability.LEGACY_RAILS),
+            new Family(b -> FACING.contains(LegacySupport.name(b)), ResolvedBlocksConfig::facingPlacement, new LegacyFacingPlacement(), Capability.LEGACY_FACING),
+            new Family(b -> LegacyAttachPlacement.has(LegacySupport.name(b)), ResolvedBlocksConfig::attachPlacement, new LegacyAttachPlacement(), Capability.LEGACY_ATTACH),
+            new Family(b -> LegacyGroundPlacement.has(LegacySupport.name(b)), ResolvedBlocksConfig::groundPlacement, new LegacyGroundPlacement(), Capability.LEGACY_GROUND));
+    private static final Map<Key, Family> BY_BLOCK = new HashMap<>();
+    static {
+        for (Block block : Block.values())
+            for (Family family : FAMILIES) if (family.blocks().test(block)) BY_BLOCK.put(block.key(), family);
+    }
 
     private record Dig(BlockVec pos, long startTick) {}
 
     private record Late(MechanicsWorld world, BlockVec pos, long startTick, BlockFace face) {}
 
     private final EventNode<@NotNull PlayerEvent> node;
+    private Runnable changeHook = () -> {};
+    private final PowerSources sources = new PowerSources(this::changed);
     // the last START, kept through aborts and breaks as PlayerInteractManager keeps it
     private final Map<UUID, Dig> digs = new ConcurrentHashMap<>();
     private final Map<UUID, BlockVec> finishing = new ConcurrentHashMap<>();
@@ -84,31 +109,59 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
 
     public static BlocksSystem install(Polyp polyp, BlocksConfig config) {
         BlocksSystem system = polyp.installModule(new BlocksSystem(polyp, config));
+        system.sources.install();
+        system.changeHook = MechanicsWorld.onBlockChange(system::changed);
         BlockManager manager = MinecraftServer.getBlockManager();
-        for (Block chest : CHESTS) {
-            BlockPlacementRule previous = manager.getBlockPlacementRule(chest);
-            if (previous instanceof ChestPlacementRule ours) previous = ours.modern; // a re-install
-            manager.registerBlockPlacementRule(new ChestPlacementRule(chest, previous, system::chestPlacementOf));
-        }
+        BY_BLOCK.forEach((key, family) -> {
+            Block block = Block.fromKey(key);
+            BlockPlacementRule previous = manager.getBlockPlacementRule(block);
+            if (previous instanceof EraPlacementRule ours) previous = ours.modern; // a re-install
+            manager.registerBlockPlacementRule(new EraPlacementRule(block, previous, family.legacy(), system));
+        });
         return system;
     }
 
     @Override
     public EventNode<@NotNull PlayerEvent> node() { return node; }
 
+    @Override
+    public void uninstall() {
+        sources.uninstall();
+        changeHook.run();
+    }
+
+    private void changed(MechanicsWorld world, Point pos, Block previous, Block now) {
+        if (!LegacyPower.source(previous) && !LegacyPower.source(now)) return;
+        if (placement(world, Block.RAIL) == Placement.LEGACY) LegacyRailPlacement.sourceChanged(world, pos.asBlockVec(), previous, now);
+    }
+
     /** Cancelled by the dig-finish check, not refused: a short finish breaks later, a finish with no start never did. */
     public static boolean digTimed(@NotNull PlayerBlockBreakEvent event) {
         return TIMED.contains(event);
     }
 
-    /** {@code world}'s chest rule: its profile chain, else the install config. */
-    public ChestPlacement chestPlacement(@Nullable MechanicsWorld world) {
-        return resolved(world).chestPlacement();
+    /** Whose rule places {@code block} in {@code world}. */
+    public Placement placement(@Nullable MechanicsWorld world, Block block) {
+        Family family = BY_BLOCK.get(block.key());
+        return family != null ? family.era().apply(resolved(world)) : Placement.MODERN;
     }
 
-    private BlocksConfigResolver.ResolvedBlocksConfig resolved(@Nullable MechanicsWorld world) {
+    /** What a client mod is asked to predict in {@code world}. */
+    public Set<Capability> predictions(@Nullable MechanicsWorld world) {
+        ResolvedBlocksConfig cfg = resolved(world);
+        Set<Capability> wanted = new HashSet<>();
+        for (Family family : FAMILIES) if (family.era().apply(cfg) == Placement.LEGACY) wanted.add(family.prediction());
+        return wanted;
+    }
+
+    void fall(@Nullable MechanicsWorld world, BlockVec at, Block block) {
+        if (world != null) BlockDrops.fall(world, at, block, resolved(world).falls());
+    }
+
+    /** {@code world}'s blocks: its profile chain, else the install config. */
+    public ResolvedBlocksConfig resolved(@Nullable MechanicsWorld world) {
         BlocksConfig scoped = polyp.profiles().resolveWorld(world, MechanicsKeys.BLOCKS);
-        return BlocksConfigResolver.resolve(scoped != null ? scoped : config, new BlocksContext(world, services()));
+        return BlocksConfigResolver.resolve(scoped != null ? scoped : config(), new BlocksContext(world, services()));
     }
 
     // a finished dig, not an instant break or a game's own: short of the share it waits for the server's count
@@ -152,15 +205,11 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
         world.breakBlock(player, pending.pos(), pending.face());
     }
 
-    private ChestPlacement chestPlacementOf(Block.Getter view) {
-        return chestPlacement(MechanicsWorld.ofView(view));
-    }
-
     private void onPlace(PlayerBlockPlaceEvent event) {
         Block placing = event.getBlock();
-        if (!LegacyChestPlacement.isChest(placing)) return;
         MechanicsWorld world = MechanicsWorld.viewed(event.getPlayer());
-        if (chestPlacement(world) != ChestPlacement.LEGACY) return;
-        if (!LegacyChestPlacement.canPlace(world, event.getBlockPosition(), placing)) event.setCancelled(true);
+        if (placement(world, placing) != Placement.LEGACY) return;
+        if (!BY_BLOCK.get(placing.key()).legacy().allows(world, event.getBlockPosition(), event.getBlockFace(),
+                event.getPlayer().getPosition().yaw(), placing)) event.setCancelled(true);
     }
 }

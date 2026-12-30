@@ -3,6 +3,9 @@ package io.github.term4.polyp.mechanics.attribute.catalog;
 import io.github.term4.polyp.config.KeySet;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.component.DataComponents;
+import io.github.term4.polyp.Polyp;
+import io.github.term4.polyp.mechanics.attribute.AttributeConfig;
+import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.component.PotionContents;
@@ -113,11 +116,17 @@ public final class VanillaPotions {
     }
 
     /**
-     * Vanilla add-or-combine (1.8 {@code MobEffect.a}, same shape in 26): a higher amplifier replaces amplifier +
-     * duration, an equal amplifier only extends a shorter remaining duration, and a weaker or shorter effect is
-     * ignored - a plain {@code addEffect} would let any potion override any active effect of the same type.
+     * Vanilla add-or-combine: a higher amplifier replaces amplifier + duration, an equal one only extends, a weaker
+     * one is ignored (1.8 {@code MobEffect.a}) or waits its turn ({@link AttributeConfig#hiddenEffects}). A plain
+     * {@code addEffect} overrides whatever is active.
      */
     public static void addEffect(LivingEntity living, Potion potion) {
+        Polyp polyp = Polyp.getInstance();
+        AttributeSystem attributes = polyp.isInitialized() ? polyp.services().attributes() : null;
+        if (attributes != null && attributes.configFor(living).hiddenEffects()) {
+            attributes.stack(living, potion);
+            return;
+        }
         TimedPotion existing = null;
         for (TimedPotion t : living.getActiveEffects()) {
             if (t.potion().effect() == potion.effect()) { existing = t; break; }

@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.attribute;
 
 import io.github.term4.polyp.mechanics.damage.DamageSnapshot;
+import io.github.term4.polyp.mechanics.attribute.HiddenEffects.Layer;
 import io.github.term4.polyp.mechanics.attribute.combat.DamageImmunity;
 import io.github.term4.polyp.mechanics.attribute.source.Source;
 import io.github.term4.polyp.mechanics.attribute.source.EntitySource;
@@ -41,6 +42,7 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.component.EnchantmentList;
 import net.minestom.server.item.enchant.Enchantment;
 import net.minestom.server.potion.Potion;
+import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.potion.TimedPotion;
 import net.minestom.server.tag.Tag;
@@ -86,7 +88,7 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
     public AttributeSystem(Polyp polyp, @Nullable AttributeConfig config) {
         super(polyp, MechanicsKeys.ATTRIBUTES, config != null ? config : AttributeConfig.builder().build());
         this.node = EventNode.type("polyp:attributes", EventFilter.ENTITY);
-        for (Source source : this.config.sources()) registry.register(source);
+        if (config != null) for (Source source : config.sources()) registry.register(source);
         node.addListener(EntityPotionAddEvent.class, this::onPotionAdd);
         node.addListener(EntityPotionRemoveEvent.class, this::onPotionRemove);
         node.addListener(EntityTickEvent.class, this::onEntityTick);
@@ -126,9 +128,69 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
             int interval = source.behavior().tickInterval(level);
             if (interval <= 0) continue;
             int scaledInterval = Math.max(1, TickScaler.duration(entity, interval, KEY));
-            int remaining = tp.potion().duration() - (int) (now - tp.startingTicks());
-            if (remaining > 0 && remaining % scaledInterval == 0) source.behavior().onTick(polyp.services(), entity, level);
+            long age = now - tp.startingTicks();
+            if (age <= 0) continue;
+            // both eras test the duration before counting it down; Minestom's age already counts this tick
+            long clock = tp.potion().duration() == Potion.INFINITE_DURATION ? now : tp.potion().duration() - age + 1;
+            if (clock > 0 && clock % scaledInterval == 0) source.behavior().onTick(polyp.services(), entity, level);
         }
+        for (TimedPotion tp : active) uncover(entity, tp, now);
+    }
+
+    /** Adds {@code potion} by 26's rule, whatever it loses to or covers kept underneath. */
+    public void stack(LivingEntity entity, Potion potion) {
+        TimedPotion active = entity.getEffect(potion.effect());
+        if (active == null) {
+            entity.addEffect(potion);
+            return;
+        }
+        List<Layer> chain = HiddenEffects.chain(entity, active);
+        List<Layer> next = HiddenEffects.update(chain, Layer.of(scaled(entity, potion), entity.getAliveTicks()));
+        Layer top = next.getFirst();
+        List<Layer> under = next.subList(1, next.size());
+        if (!top.sameEffect(chain.getFirst())) {
+            swap(entity, active, top, under, false);
+            return;
+        }
+        if (top.equals(chain.getFirst())) HiddenEffects.store(entity, potion.effect(), under);
+        else swap(entity, active, top, under, true);
+        EntitySource source = entitySource(entity, potion.effect().key());
+        if (source != null) source.behavior().onCovered(entity, potion.amplifier() + 1);
+    }
+
+    private void uncover(LivingEntity entity, TimedPotion active, long now) {
+        Potion ending = active.potion();
+        if (ending.duration() == Potion.INFINITE_DURATION || now < active.startingTicks() + ending.duration()) return;
+        List<Layer> hidden = HiddenEffects.hidden(entity, ending.effect());
+        // vanilla drops the whole chain when its top ran out too, a longer one further down included
+        if (hidden.isEmpty() || hidden.getFirst().expires() <= now) return;
+        Layer top = hidden.getFirst();
+        if (!swap(entity, active, top, hidden.subList(1, hidden.size()), true)) return;
+        EntitySource source = entitySource(entity, ending.effect().key());
+        if (source != null) source.behavior().onUncovered(entity, ending.amplifier() + 1, top.amplifier() + 1);
+    }
+
+    /** False when a listener refused the new effect. */
+    private boolean swap(LivingEntity entity, TimedPotion active, Layer top, List<Layer> under, boolean modifiersOnly) {
+        PotionEffect effect = active.potion().effect();
+        Potion potion = top.potion(effect, entity.getAliveTicks());
+        rescaling.set(Boolean.TRUE);
+        if (modifiersOnly) replacing.set(potion);
+        try { entity.addEffect(potion); }
+        finally {
+            rescaling.set(Boolean.FALSE);
+            if (modifiersOnly) replacing.remove();
+        }
+        TimedPotion now = entity.getEffect(effect);
+        if (now == null || now == active) return false;
+        HiddenEffects.store(entity, effect, under); // after the add: the replaced effect's removal clears them
+        return true;
+    }
+
+    private static Potion scaled(Entity entity, Potion p) {
+        if (p.duration() == Potion.INFINITE_DURATION) return p;
+        int ticks = TickScaler.duration(entity, p.duration(), KEY);
+        return ticks == p.duration() ? p : new Potion(p.effect(), p.amplifier(), ticks, p.flags());
     }
 
     /**
@@ -137,12 +199,12 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
      */
     private void onPotionAdd(EntityPotionAddEvent e) {
         Potion p = e.getPotion();
-        if (!rescaling.get() && p.duration() != Potion.INFINITE_DURATION) {
-            int scaled = TickScaler.duration(e.getEntity(), p.duration(), KEY);
-            if (scaled != p.duration()) {
+        if (!rescaling.get()) {
+            Potion scaled = scaled(e.getEntity(), p);
+            if (scaled != p) {
                 e.setCancelled(true);
                 rescaling.set(Boolean.TRUE);
-                try { e.getEntity().addEffect(new Potion(p.effect(), p.amplifier(), scaled, p.flags())); }
+                try { e.getEntity().addEffect(scaled); }
                 finally { rescaling.set(Boolean.FALSE); }
                 return;
             }
@@ -181,6 +243,7 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
     private void onPotionRemove(EntityPotionRemoveEvent e) {
         Potion incoming = replacing.get();
         Potion gone = e.getPotion();
+        if (e.getEntity() instanceof LivingEntity living) HiddenEffects.store(living, gone.effect(), List.of());
         if (incoming != null && incoming.effect() == gone.effect()) {
             if (incoming.amplifier() != gone.amplifier() && e.getEntity() instanceof LivingEntity living) {
                 EntitySource source = entitySource(living, gone.effect().key());
@@ -500,9 +563,9 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
     /** {@code level} is 1-based. */
     public record Active(Source source, int level) {}
 
-    /** Installs from the GLOBAL profile's {@link AttributeConfig} if set; scoped profiles resolve their own {@code sources} either way. */
+    /** Installs reading every config off the profiles, set before or after. */
     public static AttributeSystem install(Polyp polyp) {
-        return install(polyp, polyp.profiles().resolve(null, MechanicsKeys.ATTRIBUTES));
+        return install(polyp, null);
     }
 
     public static AttributeSystem install(Polyp polyp, @Nullable AttributeConfig config) {

@@ -21,7 +21,7 @@ class ModernKnockbackTest extends HeadlessServerTest {
         LivingEntity target = grounded(new Pos(x, 64, 0));
         LivingEntity source = zombie(new Pos(x, 64, -1, 0f, 0f));
         target.getAttribute(Attribute.KNOCKBACK_RESISTANCE).setBaseValue(resistance);
-        return new KnockbackCalculator(services, Knockback.melee())
+        return new KnockbackCalculator(services)
                 .compute(new KnockbackSnapshot(target, true, source, null, null, config, extraLevel));
     }
 
@@ -35,7 +35,7 @@ class ModernKnockbackTest extends HeadlessServerTest {
     void airborneKeepsItsVertical() {
         LivingEntity target = zombie(new Pos(70, 64, 0));
         LivingEntity source = zombie(new Pos(70, 64, -1, 0f, 0f));
-        Vec kb = new KnockbackCalculator(services, Knockback.melee())
+        Vec kb = new KnockbackCalculator(services)
                 .compute(new KnockbackSnapshot(target, true, source, null, null, Knockback.melee(), 1));
         assertEquals(0.0, kb.y(), 1e-9);
         assertEquals((HURT / 2 + 0.5) * 20, kb.z(), 1e-6);

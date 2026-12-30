@@ -24,6 +24,7 @@ import net.minestom.server.collision.EntityCollisionResult;
 import net.minestom.server.collision.PhysicsResult;
 import net.minestom.server.collision.Shape;
 import net.minestom.server.collision.ShapeImpl;
+import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -105,6 +106,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
     private double waterPush;
     private ProjectileTypeConfig.WaterModel waterModel = ProjectileTypeConfig.WaterModel.LEGACY;
     private boolean legacyBlockRay = false;
+    private boolean passedBodySkipsBlocks;
     private boolean inWater;
     protected final boolean inWater() { return inWater; }
     /** Added before drag (vanilla fireball {@code mot += dir; mot *= drag}); ZERO for ballistic projectiles. */
@@ -376,6 +378,7 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
     public void setBroadcastMovement(boolean v) { this.broadcastMovement = v; }
 
     public void setLegacyBlockRay(boolean v) { this.legacyBlockRay = v; }
+    public void setPassedBodySkipsBlocks(boolean v) { this.passedBodySkipsBlocks = v; }
 
     /** Box swept against BLOCKS instead of the collision box; entity hits keep the collision box + grow. */
 
@@ -641,7 +644,18 @@ public abstract class ProjectileEntity extends PolypEntity.Base {
                     refreshPosition(hit.collisionPoint().asPos().withView(prevYaw, prevPitch), false, false);
                     return;
                 }
-                if (!piercing()) break;
+                if (!piercing()) {
+                    if (passedBodySkipsBlocks && physics.hasCollision()) {
+                        // a client that struck the block holds the arrow there
+                        phantom = true;
+                        blockContact = false;
+                        newPosition = applyWorldBorder(world.worldBorder(), position, position.add(velocityBt));
+                        physics = new PhysicsResult(newPosition, velocityBt, false, false, false, false, velocityBt,
+                                new Vec[3], new Shape[3], new BlockVec[3], false, 1);
+                        this.previousPhysicsResult = null;
+                    }
+                    break;
+                }
             }
         }
 

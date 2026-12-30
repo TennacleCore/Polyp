@@ -1,6 +1,7 @@
 package io.github.term4.polyp.mechanics.damage.types.fall;
 
 import io.github.term4.polyp.api.event.damage.types.FallDistanceResetEvent;
+import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
@@ -232,6 +233,7 @@ public final class FallDamage extends DamageType {
         }
 
         if (onGround) {
+            if (dy < 0 && countsTouchdown(living)) dist += (float) -dy;
             if (dist > 0) land(living, pos, dist);
             living.removeTag(FALL_DISTANCE);
         } else if (dy < 0) {
@@ -250,6 +252,18 @@ public final class FallDamage extends DamageType {
         return feet != null && feet.compare(Block.POWDER_SNOW);
     }
 
+
+    private boolean countsTouchdown(LivingEntity living) {
+        DamageSystem sys = this.system;
+        if (sys == null || BlockContact.inWater(living)) return false;
+        DamageContext ctx = sys.contextFor(DamageSnapshot.of(living, this));
+        return ctx.typeConfig() instanceof FallDamageConfig f && FieldValue.resolve(f.countsTouchdown, ctx, false);
+    }
+
+    private Landing landing(DamageSystem sys, LivingEntity living, Block on) {
+        DamageContext ctx = sys.contextFor(DamageSnapshot.of(living, this));
+        return ctx.typeConfig() instanceof FallDamageConfig f ? f.landing(ctx, on) : Landing.PLAIN;
+    }
 
     private static boolean flyAbilityExempt(DamageContext ctx) {
         Boolean knob = ctx.typeConfig() instanceof FallDamageConfig f ? f.flyAbilityExempt(ctx) : null;
@@ -280,13 +294,15 @@ public final class FallDamage extends DamageType {
             living.removeTag(IMPULSE);
             return;
         }
+        Landing landing = landing(sys, living, landedOn);
+        distance = (float) (distance * landing.factor() + landing.extra());
         Impulse impulse = living.getTag(IMPULSE);
         if (impulse != null) {
             distance = (float) Math.min(distance, impulse.y() - pos.y());
             if (distance <= 0 || living.getAliveTicks() >= impulse.graceUntil()) living.removeTag(IMPULSE);
             if (distance <= 0) return;
         }
-        DamageSnapshot snap = DamageSnapshot.of(living, this).withDetail(FallDetail.of(distance));
+        DamageSnapshot snap = DamageSnapshot.of(living, landing.type()).withDetail(new FallDetail(distance, landing.damageModifier()));
         DamageContext ctx = sys.contextFor(snap);
         // the fly ABILITY blocks fall damage even when not flying (1.8 EntityHuman.e !canFly, 26.1 mayfly);
         // gated at landing, so revoking it mid-fall still lands the accrued damage (vanilla)

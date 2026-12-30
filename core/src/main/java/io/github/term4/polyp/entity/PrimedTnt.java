@@ -46,7 +46,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * motY×-0.5 bounce). {@link Config} carries the preset knobs; the wire is hand-sent per {@link Wire}; a TNT source's
  * push on other TNT rescales per {@code tntVictimScale} ({@link #retuneTntVictims}).
  */
-public final class PrimedTnt extends PolypEntity.Base {
+public final class PrimedTnt extends PolypEntity.Base implements Lit {
 
     /**
      * {@code detonateAtFeet}: MineMen/Hypixel at the feet, vanilla at {@code +height/16}. {@code bounce}: the motY×-0.5
@@ -59,7 +59,7 @@ public final class PrimedTnt extends PolypEntity.Base {
     private @Nullable Entity igniter;
 
     /** Who lit this TNT (kill attribution through the blast's source), or {@code null}. */
-    public @Nullable Entity igniter() { return igniter; }
+    @Override public @Nullable Entity igniter() { return igniter; }
 
     /** Vanilla 1.8 defaults - the {@code TntConfigResolver} floor for unset knobs and missing profiles. */
     public static final Config VANILLA = new Config(80, 4.0f, false, Wire.VANILLA, true, null, false);

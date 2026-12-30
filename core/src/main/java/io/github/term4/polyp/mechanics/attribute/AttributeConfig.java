@@ -59,6 +59,8 @@ public final class AttributeConfig extends Config<AttributeContext, AttributeCon
     @Nullable public final Boolean attributeSwapping;
     /** Whether an invisible entity still shows its effects' swirl (vanilla: a rare one); unset = yes. Hypixel shows none. */
     @Nullable public final Boolean swirlWhileInvisible;
+    /** Whether a weaker, longer effect waits under a stronger one and returns when it ends (26); unset = it is lost (1.8). */
+    @Nullable public final Boolean hiddenEffects;
 
     private AttributeConfig(Builder b) {
         super(b.subConfig);
@@ -71,9 +73,11 @@ public final class AttributeConfig extends Config<AttributeContext, AttributeCon
         this.mitigationStages = b.mitigationStages;
         this.attributeSwapping = b.attributeSwapping;
         this.swirlWhileInvisible = b.swirlWhileInvisible;
+        this.hiddenEffects = b.hiddenEffects;
     }
 
     public boolean attributeSwapping() { return attributeSwapping != null && attributeSwapping; }
+    public boolean hiddenEffects() { return hiddenEffects != null && hiddenEffects; }
     public boolean swirlWhileInvisible() { return swirlWhileInvisible == null || swirlWhileInvisible; }
 
     /** The {@link Source} catalog; resolved per scope and registered at install. */
@@ -119,6 +123,7 @@ public final class AttributeConfig extends Config<AttributeContext, AttributeCon
                 .mitigationStages(mitigationStages != null ? mitigationStages : base.mitigationStages)
                 .attributeSwapping(attributeSwapping != null ? attributeSwapping : base.attributeSwapping)
                 .swirlWhileInvisible(swirlWhileInvisible != null ? swirlWhileInvisible : base.swirlWhileInvisible)
+                .hiddenEffects(hiddenEffects != null ? hiddenEffects : base.hiddenEffects)
                 .build();
     }
 
@@ -138,6 +143,7 @@ public final class AttributeConfig extends Config<AttributeContext, AttributeCon
         private List<MitigationPipeline.Stage> mitigationStages;
         private Boolean attributeSwapping;
         private Boolean swirlWhileInvisible;
+        private Boolean hiddenEffects;
 
         Builder() {}
 
@@ -152,7 +158,10 @@ public final class AttributeConfig extends Config<AttributeContext, AttributeCon
             mitigationStages = c.mitigationStages;
             attributeSwapping = c.attributeSwapping;
             swirlWhileInvisible = c.swirlWhileInvisible;
+            hiddenEffects = c.hiddenEffects;
         }
+
+        public Builder hiddenEffects(Boolean v) { hiddenEffects = v; return this; }
 
         public Builder swirlWhileInvisible(Boolean v) { swirlWhileInvisible = v; return this; }
 

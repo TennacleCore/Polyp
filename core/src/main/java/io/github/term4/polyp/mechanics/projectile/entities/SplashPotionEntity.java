@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import io.github.term4.polyp.api.event.projectile.SplashEffectEvent;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldPolicy;
@@ -20,6 +21,7 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.entity.metadata.item.LingeringPotionMeta;
 import net.minestom.server.entity.metadata.item.SplashPotionMeta;
 import net.minestom.server.instance.Instance;
+import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.PotionContents;
@@ -30,6 +32,7 @@ import net.minestom.server.potion.PotionEffect;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -171,7 +174,11 @@ public class SplashPotionEntity extends ManagedProjectile {
 
     private void applyPayload(LivingEntity living, Point at, List<CustomPotionEffect> payload,
                               double intensity, float durationScale) {
-        for (CustomPotionEffect e : payload) {
+        SplashEffectEvent event = new SplashEffectEvent(this, living, new ArrayList<>(payload), intensity);
+        EventDispatcher.call(event);
+        if (event.isCancelled()) return;
+        intensity = event.intensity();
+        for (CustomPotionEffect e : event.effects()) {
             if (HealOrHarm.apply(services(), living, getShooter(), at, e, intensity)) continue;
             int duration = (int) (intensity * e.duration() * durationScale + 0.5);
             if (duration > reach.minTicks()) {

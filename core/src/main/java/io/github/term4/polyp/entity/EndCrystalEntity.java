@@ -45,6 +45,8 @@ public final class EndCrystalEntity extends PolypEntity.Base implements Hurtable
     public @Nullable Entity breaker() { return breaker; }
 
     // EndCrystal.hurtServer: a blast removes it without a second explosion
+    @Override public boolean fireImmune() { return true; }
+
     @Override
     public boolean hurt(DamageSnapshot snap, Services services) {
         if (broken || isRemoved()) return true;

@@ -227,10 +227,9 @@ public final class ConsumableSystem extends ScopedSystem<ConsumableConfig> {
         Fx.play(services, sound, FxContext.of(r.ctx.user()));
     }
 
-    /** Installs from the GLOBAL profile's {@link ConsumableConfig} if set; scoped profiles resolve their own {@code types} either way. */
+    /** Installs reading every config off the profiles, set before or after. */
     public static ConsumableSystem install(Polyp polyp) {
-        ConsumableConfig global = polyp.profiles().resolve(null, MechanicsKeys.CONSUMABLES);
-        return install(polyp, global != null ? global : ConsumableConfig.builder().build());
+        return install(polyp, ConsumableConfig.builder().build());
     }
 
     public static ConsumableSystem install(Polyp polyp, ConsumableConfig cfg) {

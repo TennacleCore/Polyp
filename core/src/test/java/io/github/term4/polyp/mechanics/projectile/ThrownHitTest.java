@@ -63,6 +63,7 @@ class ThrownHitTest extends HeadlessServerTest {
         awaitSpawn(shot);
         for (int tick = 1; tick <= 10 && !shot.isRemoved(); tick++) shot.tick(tick * 50L);
         assertTrue(shot.isRemoved(), "the throw reached the victim");
+        inst.tick(System.currentTimeMillis()); // a ticked hit's velocity goes out next tick
         boolean pushed = victim.sent(EntityVelocityPacket.class).stream().anyMatch(v -> v.entityId() == victim.player.getEntityId());
         return new Hit(victim, pushed, shot);
     }

@@ -68,6 +68,22 @@ public final class DurabilitySystem extends ScopedSystem<DurabilityConfig> {
         wear(holder, slot, amount, null, 0, null, false, Source.GIVEN);
     }
 
+    /**
+     * Mends up to {@code amount} points, past every wear rule (a repair is not wear); listeners see it as an
+     * {@link ItemWearEvent} with a negative amount. Returns the points mended.
+     */
+    public int repair(LivingEntity holder, EquipmentSlot slot, int amount) {
+        ItemStack item = holder.getEquipment(slot);
+        int damage = item.get(DataComponents.DAMAGE, 0);
+        if (amount <= 0 || damage <= 0 || !damageable(item) || !enabled(holder)) return 0;
+        ItemWearEvent event = new ItemWearEvent(holder, slot, item, -Math.min(amount, damage));
+        EventDispatcher.call(event);
+        if (event.isCancelled() || event.amount() >= 0) return 0;
+        int mended = Math.min(-event.amount(), damage);
+        holder.setEquipment(slot, item.with(DataComponents.DAMAGE, damage - mended));
+        return mended;
+    }
+
     /** {@code nextDamageWillBreak}. */
     public boolean nextWillBreak(LivingEntity holder, ItemStack item) {
         if (!damageable(item)) return false;
@@ -89,7 +105,12 @@ public final class DurabilitySystem extends ScopedSystem<DurabilityConfig> {
         for (EquipmentSlot slot : ARMOR) wear(holder, slot, 0, null, damage, type, true, Source.ARMOR);
     }
 
-    private enum Source { GIVEN, ATTACK, BLOCK, ARMOR }
+    /** {@code hurtHelmet}: something fell on it. */
+    public void helmet(LivingEntity holder, float damage, @Nullable DamageType type) {
+        wear(holder, EquipmentSlot.HELMET, 0, null, damage, type, true, Source.HELMET);
+    }
+
+    private enum Source { GIVEN, ATTACK, BLOCK, ARMOR, HELMET }
 
     private void wear(LivingEntity holder, EquipmentSlot slot, int amount, @Nullable Block block, float damage,
                       @Nullable DamageType type, boolean mayBreak, Source source) {
@@ -102,6 +123,7 @@ public final class DurabilitySystem extends ScopedSystem<DurabilityConfig> {
             case ATTACK -> FieldValue.resolve(cfg.attackWear, ctx, Wear.weaponComponent(ctx));
             case BLOCK -> FieldValue.resolve(cfg.blockWear, ctx, Wear.toolComponent(ctx));
             case ARMOR -> FieldValue.resolve(cfg.armorWear, ctx, Wear.armorQuarter(ctx));
+            case HELMET -> FieldValue.resolve(cfg.helmetWear, ctx, Wear.armorQuarter(ctx));
             case GIVEN -> amount;
         };
         if (amount == 0) return;

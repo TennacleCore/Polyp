@@ -6,6 +6,7 @@ import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
+import io.github.term4.polyp.mechanics.durability.DurabilitySystem;
 import io.github.term4.polyp.mechanics.experience.ExperienceConfig.ExperienceContext;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.EquipmentSlot;
@@ -63,7 +64,8 @@ public final class Experience {
     // ExperienceOrb.repairPlayerItems: a random damaged repairer, again with what the repair left
     private static int repair(Player player, int xp) {
         AttributeSystem attrs = Polyp.getInstance().services().attributes();
-        if (attrs == null) return xp;
+        DurabilitySystem durability = Polyp.getInstance().services().durability();
+        if (attrs == null || durability == null) return xp;
         record Pick(EquipmentSlot slot, ItemStack item, XpRepair repair, int level) {}
         List<Pick> picks = new ArrayList<>();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -80,10 +82,9 @@ public final class Experience {
         }
         if (picks.isEmpty()) return xp;
         Pick pick = picks.get(ThreadLocalRandom.current().nextInt(picks.size()));
-        int damage = pick.item().get(DataComponents.DAMAGE);
         int bought = Math.max(0, pick.repair().durability(xp, pick.level()));
-        int repaired = Math.min(bought, damage);
-        player.setEquipment(pick.slot(), pick.item().with(DataComponents.DAMAGE, damage - repaired));
+        int repaired = durability.repair(player, pick.slot(), bought);
+        if (bought > 0 && repaired == 0) return xp; // refused: the bar takes it
         if (repaired <= 0) return 0;
         int left = xp - repaired * xp / bought;
         return left > 0 ? repair(player, left) : 0;

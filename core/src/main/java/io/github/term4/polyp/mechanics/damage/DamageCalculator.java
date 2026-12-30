@@ -11,18 +11,14 @@ import io.github.term4.polyp.mechanics.damage.DamageConfigResolver.ResolvedDamag
 public final class DamageCalculator {
 
     private final Services services;
-    private final DamageConfig defaults;
+    private static final DamageConfig UNSET = DamageConfig.builder().build();
 
-    public DamageCalculator(Services services, DamageConfig defaults) {
+    public DamageCalculator(Services services) {
         this.services = services;
-        this.defaults = defaults;
     }
 
-    /** Merges the snapshot's config (if any) over the defaults, then resolves it. */
     public ResolvedDamageConfig resolveConfig(DamageSnapshot snap) {
-        DamageConfig base = snap.config() != null ? snap.config() : defaults;
-        DamageConfig merged = base.fromBase(defaults);
-        return DamageConfigResolver.resolve(merged, DamageContext.of(snap, services));
+        return DamageConfigResolver.resolve(snap.config() != null ? snap.config() : UNSET, DamageContext.of(snap, services));
     }
 
     public DamageResult compute(DamageSnapshot snap) {

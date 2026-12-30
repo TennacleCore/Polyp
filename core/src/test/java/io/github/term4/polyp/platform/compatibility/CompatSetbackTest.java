@@ -2,13 +2,16 @@ package io.github.term4.polyp.platform.compatibility;
 
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.MechanicsProfile;
+import io.github.term4.polyp.api.event.movement.SetbackEvent;
 import io.github.term4.polyp.presets.Preset;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventListener;
 import net.minestom.server.event.player.PlayerPacketEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
@@ -21,7 +24,9 @@ import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacket;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -118,6 +123,34 @@ class CompatSetbackTest extends HeadlessServerTest {
             assertEquals(velocity.y(), sent.getFirst().y(), 1.3e-4);
             assertEquals(velocity.z(), sent.getFirst().z(), 1.3e-4);
         };
+    }
+
+    private static void onSetback(Consumer<SetbackEvent> handler, Runnable run) {
+        var listener = EventListener.of(SetbackEvent.class, handler);
+        MinecraftServer.getGlobalEventHandler().addListener(listener);
+        try {
+            run.run();
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeListener(listener);
+        }
+    }
+
+    @Test
+    void cancelledMoveStands() {
+        List<SetbackEvent> seen = new ArrayList<>();
+        onSetback(e -> { seen.add(e); e.setCancelled(true); }, () -> replay("SetbackVeto", Preset.MMC18, -2, 1, WALK, p -> {
+            assertTrue(p.player.getPosition().samePoint(WALK.getLast().pos()));
+            assertEquals(List.of(), p.sent(PlayerPositionAndLookPacket.class));
+        }));
+        assertEquals(1, seen.size());
+        assertEquals(new BlockVec(-2, FLOOR + 1, 0), seen.getFirst().block());
+        assertTrue(seen.getFirst().from().samePoint(WALK.get(1).pos()));
+        assertTrue(seen.getFirst().to().samePoint(WALK.getLast().pos()));
+    }
+
+    @Test
+    void listenerPicksTheSpot() {
+        onSetback(e -> e.back(WALK.getFirst().pos()), () -> replay("SetbackMoved", Preset.MMC18, -2, 1, WALK, back(WALK.getFirst(), null)));
     }
 
     private static final List<Move> WALK = List.of(ground(-2.8473467), ground(-2.5667302), ground(-2.2861135));

@@ -150,7 +150,7 @@ class PowderSnowTest extends HeadlessServerTest {
             move(p.player, 70, false);
             assertEquals(0f, FallDamage.fallDistance(p.player));
             move(p.player, 64, true);
-            assertEquals(20f, p.player.getHealth(), "six blocks under the web, three past safe: still 20 here");
+            assertEquals(17f, p.player.getHealth(), "only the six blocks under the web");
         } finally {
             p.player.remove();
         }

@@ -2,7 +2,7 @@ package io.github.term4.polyp.loot;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import io.github.term4.polyp.mechanics.enchanting.RandomEnchanting;
+import io.github.term4.polyp.vri.enchanting.RandomEnchanting;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.Nullable;
 

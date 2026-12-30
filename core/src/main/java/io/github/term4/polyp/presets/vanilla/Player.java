@@ -17,6 +17,7 @@ public final class Player {
                 .armorSwap(true)
                 .cursorOnClose(PlayerConfig.CursorOnClose.RETURN)
                 .inputOrder(InputOrder.VANILLA)
+                .latencyInterval(600) // PlayerList.tick
                 .build();
     }
 }

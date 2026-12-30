@@ -1,5 +1,6 @@
 package io.github.term4.polyp.mechanics.damage.types.breathing;
 
+import net.minestom.server.entity.Entity;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.mechanics.damage.DamageProducers;
@@ -50,7 +51,8 @@ public final class SuffocationDamage extends DamageType implements Environmental
     }
 
     @Override
-    public void tick(LivingEntity living, DamageSystem sys) {
+    public void tick(Entity entity, DamageSystem sys) {
+        if (!(entity instanceof LivingEntity living)) return;
         if (living.getInstance() == null || !inWall(living)) return;
         DamageProducers.emit(sys, living, this);
     }
@@ -64,7 +66,7 @@ public final class SuffocationDamage extends DamageType implements Environmental
      * expose: a transparent full cube (glass) wrongly suffocates. Only a per-block {@code isSuffocating} override would
      * close the gap - {@code blocksMotion} wouldn't (glass blocks motion and is a full cube).
      */
-    private static boolean inWall(LivingEntity living) {
+    public static boolean inWall(LivingEntity living) {
         double eye = living.getEyeHeight();
         double half = living.getBoundingBox().width() * 0.4; // width * 0.8, split either side of the eye centre
         BoundingBox eyePlane = new BoundingBox(

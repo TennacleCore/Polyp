@@ -6,7 +6,10 @@ import io.github.term4.polyp.mechanics.consumable.ConsumableBehavior;
 import io.github.term4.polyp.mechanics.consumable.ConsumableConfigResolver.ConsumableContext;
 import io.github.term4.polyp.mechanics.damage.types.magic.HealOrHarm;
 import io.github.term4.polyp.mechanics.hunger.HungerSystem;
+import io.github.term4.polyp.mechanics.consumable.ComponentFood;
 import net.kyori.adventure.key.Key;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.item.component.SuspiciousStewEffects;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.item.Material;
@@ -75,7 +78,13 @@ public final class VanillaConsumables {
             .builder(Key.key("minecraft:pufferfish"), Material.PUFFERFISH)
             .build();
 
-    /** The vanilla consumable types to register on the system. */
+    /** Food plus the item's own {@code suspicious_stew_effects}. 1.14+, so not in {@link #types()}. */
+    public static final Consumable SUSPICIOUS_STEW = Consumable
+            .builder(Key.key("minecraft:suspicious_stew"), Material.SUSPICIOUS_STEW)
+            .behavior(stew())
+            .build();
+
+    /** The vanilla consumable types to register on the system, both eras'. */
     public static Consumable[] types() {
         return new Consumable[]{GOLDEN_APPLE, ENCHANTED_GOLDEN_APPLE, MILK_BUCKET, POTION,
                 RAW_CHICKEN, ROTTEN_FLESH, SPIDER_EYE, POISONOUS_POTATO, PUFFERFISH};
@@ -128,6 +137,18 @@ public final class VanillaConsumables {
                 }
                 HungerSystem hunger = ctx.services() != null ? ctx.services().hunger() : null;
                 if (hunger != null) hunger.restore(u, nutrition, saturation);
+            }
+        };
+    }
+
+    private static ConsumableBehavior stew() {
+        return new ConsumableBehavior() {
+            @Override public void onFinish(ConsumableContext ctx) {
+                byte flags = ctx.particles().potionFlags();
+                for (var e : ctx.item().get(DataComponents.SUSPICIOUS_STEW_EFFECTS, SuspiciousStewEffects.EMPTY).effects()) {
+                    VanillaPotions.addEffect(ctx.user(), new Potion(e.id(), 0, e.durationTicks(), flags));
+                }
+                ComponentFood.restore(ctx);
             }
         };
     }

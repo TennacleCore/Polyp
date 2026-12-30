@@ -15,6 +15,7 @@ import io.github.term4.polyp.platform.player.InputOrder;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.presets.vanilla.Vanilla;
 import net.minestom.server.network.packet.client.play.ClientAttackPacket;
+import net.minestom.server.world.Difficulty;
 
 /**
  * <b>MineMen modern</b> preset: its 1.21.11 servers as captured 2026-12-29/30, the {@link Vanilla} baseline with
@@ -27,6 +28,7 @@ public final class Mmc {
 
     public static MechanicsProfile profile() {
         return Vanilla.profile().toBuilder()
+                .set(MechanicsKeys.DIFFICULTY, Difficulty.HARD) // on the wire, and 105/105 crystal hits
                 .mutate(MechanicsKeys.KNOCKBACK, kb -> KnockbackConfig.builder(kb)
                         // a hit goes grounded when the server's arc lands within floor(RTT / 50 ms) ticks; keep-alives
                         // ruled out, the pong source is a guess (a held pong got the account banned)

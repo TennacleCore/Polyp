@@ -9,8 +9,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -58,7 +60,7 @@ public final class ProjectileConfig extends Config<ProjectileContext, Projectile
         merged.putAll(typeConfigs);
         Map<Key, ProjectileTypeConfig> mergedVariants = new LinkedHashMap<>(base.variants);
         mergedVariants.putAll(variants);
-        List<Shootable> mergedShootables = new ArrayList<>(base.shootables);
+        Set<Shootable> mergedShootables = new LinkedHashSet<>(base.shootables);
         mergedShootables.addAll(shootables);
         ProjectileTypeConfig mergedDefaults = defaults == null ? base.defaults
                 : base.defaults == null ? defaults : defaults.fromBase(base.defaults);
@@ -67,7 +69,7 @@ public final class ProjectileConfig extends Config<ProjectileContext, Projectile
                 .defaults(mergedDefaults)
                 .typeConfigs(merged)
                 .variants(mergedVariants)
-                .shootables(mergedShootables);
+                .shootables(List.copyOf(mergedShootables));
         b.useItemAimSync = useItemAimSync != null ? useItemAimSync : base.useItemAimSync;
         return b.build();
     }

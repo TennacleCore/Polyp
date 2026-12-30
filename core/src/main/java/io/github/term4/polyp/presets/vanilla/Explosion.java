@@ -1,6 +1,8 @@
 package io.github.term4.polyp.presets.vanilla;
 
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
+import io.github.term4.polyp.mechanics.explosion.PushEyes;
 import io.github.term4.polyp.mechanics.projectile.entities.FireballEntity;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionExposure;
@@ -22,7 +24,9 @@ public final class Explosion {
                 .power(4.0) // TNT default radius
                 .damageConstant(7.0)
                 .floorDamage(false)
+                .difficultyScaling(DifficultyScaling.MODERN)
                 .knockbackMultiplier(1.0)
+                .pushEye(PushEyes::modern)
                 .pushReduction(PushReduction.MODERN)
                 .exposure(ExplosionExposure.Rays.MODERN)
                 .redirects(e -> REDIRECTABLE.contains(e.getEntityType()))

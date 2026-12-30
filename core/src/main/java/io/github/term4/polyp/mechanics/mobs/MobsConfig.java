@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.mobs;
 import io.github.term4.polyp.codegen.GenerateBuilder;
 import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import io.github.term4.polyp.mechanics.mobs.MobsConfigResolver.MobContext;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.EntityType;
@@ -17,7 +18,6 @@ import java.util.function.Function;
 public final class MobsConfig extends Config<MobContext, MobsConfig> {
 
     public final @Nullable FieldValue<MobContext, Sides> sides;
-    public final @Nullable FieldValue<MobContext, Difficulty> difficulty;
     public final @Nullable FieldValue<MobContext, DifficultyScaling> difficultyScaling;
     /** Ticks between goal re-selection (1.8 EntityAITasks 3, 26.1 every other tick). */
     public final @Nullable FieldValue<MobContext, Integer> goalTickRate;
@@ -27,7 +27,6 @@ public final class MobsConfig extends Config<MobContext, MobsConfig> {
     private MobsConfig(Builder b) {
         super(b.subConfig);
         this.sides = b.sides;
-        this.difficulty = b.difficulty;
         this.difficultyScaling = b.difficultyScaling;
         this.goalTickRate = b.goalTickRate;
         this.defaults = b.defaults;

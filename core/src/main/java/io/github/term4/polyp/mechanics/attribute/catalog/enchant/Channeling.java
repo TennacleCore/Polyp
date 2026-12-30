@@ -3,7 +3,7 @@ package io.github.term4.polyp.mechanics.attribute.catalog.enchant;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
-import io.github.term4.polyp.mechanics.lightning.LightningBolt;
+import io.github.term4.polyp.entity.lightning.LightningBolt;
 import io.github.term4.polyp.mechanics.projectile.ProjectileBehavior;
 import io.github.term4.polyp.mechanics.projectile.entities.ManagedProjectile;
 import io.github.term4.polyp.util.weather.Rain;

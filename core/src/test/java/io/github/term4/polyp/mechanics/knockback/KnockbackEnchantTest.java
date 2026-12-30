@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class KnockbackEnchantTest extends HeadlessServerTest {
 
     private Vec hit(LivingEntity source, LivingEntity target, int extraLevel) {
-        return new KnockbackCalculator(services, Vanilla18.knockback())
+        return new KnockbackCalculator(services)
                 .compute(new KnockbackSnapshot(target, true, source, null, null, Vanilla18.knockback(), extraLevel));
     }
 
@@ -52,9 +52,9 @@ class KnockbackEnchantTest extends HeadlessServerTest {
         // ManagedProjectile.buildKnockback passing punchLevel() through
         LivingEntity target = zombie(new Pos(44, 64, 0));
         LivingEntity source = zombie(new Pos(44, 64, -1, 0f, 0f));
-        Vec none = new KnockbackCalculator(services, Vanilla18.knockback())
+        Vec none = new KnockbackCalculator(services)
                 .compute(new KnockbackSnapshot(target, false, source, null, null, Vanilla18.knockback(), 0));
-        Vec punch = new KnockbackCalculator(services, Vanilla18.knockback())
+        Vec punch = new KnockbackCalculator(services)
                 .compute(new KnockbackSnapshot(target, false, source, null, null, Vanilla18.knockback(), 1));
         assertTrue(punch.z() > none.z(), "Punch level 1 reaches further than no Punch (" + punch.z() + " vs " + none.z() + ")");
     }

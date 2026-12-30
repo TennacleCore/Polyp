@@ -17,12 +17,12 @@ class FixCatalogTest {
     @Test
     void everyToggleIsCatalogued() {
         FixesConfig cfg = FixesLegacy.config();
-        assertEquals(12, FixesConfig.TOGGLES.size(), "a new toggle needs its FixCatalog entry");
+        assertEquals(13, FixesConfig.TOGGLES.size(), "a new toggle needs its FixCatalog entry");
         for (String name : FixesConfig.TOGGLES) {
             assertNotNull(FixCatalog.of(name), name);
             cfg.toggle(name); // a name the switch does not know throws
         }
-        assertEquals(13, FixCatalog.fixes().size(), "twelve toggles and the one value knob");
+        assertEquals(14, FixCatalog.fixes().size(), "thirteen toggles and the one value knob");
         assertNotNull(FixCatalog.of("legacyTabSlots"), "the value knob is catalogued too, though it is no toggle");
         assertTrue(FixCatalog.describe().stream().anyMatch(l -> l.startsWith("legacyTabSlots  [any]")));
     }

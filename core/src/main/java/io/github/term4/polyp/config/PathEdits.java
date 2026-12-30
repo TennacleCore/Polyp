@@ -1,5 +1,6 @@
 package io.github.term4.polyp.config;
 
+import io.github.term4.polyp.tracking.combat.CombatConfig;
 import io.github.term4.polyp.ConfigKey;
 import net.minestom.server.item.Material;
 import java.util.Locale;
@@ -25,14 +26,14 @@ import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.DeathConfig;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
 import io.github.term4.polyp.mechanics.durability.DurabilityConfig;
-import io.github.term4.polyp.mechanics.glide.GlideConfig;
+import io.github.term4.polyp.mechanics.movement.GlideConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.TntConfig;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfig;
 import io.github.term4.polyp.mechanics.hunger.HungerConfig;
-import io.github.term4.polyp.mechanics.itemdamage.ItemDamageConfig;
+import io.github.term4.polyp.entity.ItemEntityHealthConfig;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
-import io.github.term4.polyp.mechanics.lightning.LightningConfig;
+import io.github.term4.polyp.entity.lightning.LightningConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.platform.compatibility.CompatConfig;
@@ -47,6 +48,7 @@ import io.github.term4.polyp.util.tick.TickScalingConfig;
 import io.github.term4.polyp.vri.VriConfig;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.entity.Player;
+import net.minestom.server.world.Difficulty;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -196,8 +198,9 @@ public final class PathEdits {
         MEMBERS.put("vri", new Member(MechanicsKeys.VRI, VriConfig.class));
         MEMBERS.put("fluids", new Member(MechanicsKeys.FLUIDS, FluidsConfig.class));
         MEMBERS.put("player", new Member(MechanicsKeys.PLAYER, PlayerConfig.class));
-        MEMBERS.put("item-damage", new Member(MechanicsKeys.ITEM_DAMAGE, ItemDamageConfig.class));
+        MEMBERS.put("item-damage", new Member(MechanicsKeys.ITEM_DAMAGE, ItemEntityHealthConfig.class));
         MEMBERS.put("durability", new Member(MechanicsKeys.DURABILITY, DurabilityConfig.class));
+        MEMBERS.put("combat", new Member(MechanicsKeys.COMBAT, CombatConfig.class));
         MEMBERS.put("glide", new Member(MechanicsKeys.GLIDE, GlideConfig.class));
         MEMBERS.put("experience", new Member(MechanicsKeys.EXPERIENCE, io.github.term4.polyp.mechanics.experience.ExperienceConfig.class));
         MEMBERS.put("lightning", new Member(MechanicsKeys.LIGHTNING, LightningConfig.class));
@@ -251,6 +254,7 @@ public final class PathEdits {
             return registry.register(ItemDef.of(material)
                     .copying(registry.def(material)).both(stat, dbl(raw, path)).build());
         }, false, "items/<material>/<stat>"));
+        MEMBERS.put("difficulty", new Member(MechanicsKeys.DIFFICULTY, Difficulty.class, null, null, true, null));
         // item-physics = legacy | modern
         MEMBERS.put("item-physics", new Member(MechanicsKeys.ITEM_PHYSICS,
                 DroppedItemEntity.Model.class, null, null, true, null));

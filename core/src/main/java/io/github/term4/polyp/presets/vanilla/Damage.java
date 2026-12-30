@@ -25,7 +25,20 @@ import io.github.term4.polyp.mechanics.damage.types.burning.BurningConfig;
 import io.github.term4.polyp.mechanics.damage.types.burning.BurningDamage;
 import io.github.term4.polyp.mechanics.damage.types.burning.InFireDamage;
 import io.github.term4.polyp.mechanics.damage.types.burning.LavaDamage;
+import io.github.term4.polyp.mechanics.damage.types.cactus.CactusDamage;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamageConfig;
+import io.github.term4.polyp.mechanics.damage.types.fall.Landing;
+import io.github.term4.polyp.mechanics.damage.types.falling.FallingBlockConfig;
+import io.github.term4.polyp.mechanics.damage.types.falling.FallingHit;
+import net.minestom.server.instance.block.Block;
+import io.github.term4.polyp.mechanics.damage.types.world.VoidDamage;
+import io.github.term4.polyp.mechanics.damage.types.world.BorderDamage;
+import io.github.term4.polyp.mechanics.damage.types.world.CrammingDamage;
+import io.github.term4.polyp.mechanics.damage.types.burning.CampfireDamage;
+import io.github.term4.polyp.mechanics.damage.types.bush.SweetBerryDamage;
+import io.github.term4.polyp.mechanics.damage.types.fall.StalagmiteDamage;
+import io.github.term4.polyp.mechanics.damage.types.falling.FallingAnvilDamage;
+import io.github.term4.polyp.mechanics.damage.types.falling.FallingStalactiteDamage;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamageConfig;
 import io.github.term4.polyp.mechanics.damage.types.starvation.StarvationDamage;
 import net.minestom.server.entity.LivingEntity;
@@ -52,11 +65,29 @@ public final class Damage {
 
     public static DamageConfig config() {
         return DamageConfig.builder()
+                .invulTicks(10)
+                .enableOverdamage(true)
+                .syncHurtVelocity(true)
+                // markHurt sends the motion for every hit; dealDefaultKnockback pushes for all but #no_knockback
+                .hurtKnockback(ctx -> ctx.snap().noKnockback() ? Knockback.hurt() : Knockback.melee())
+                .hurtTilt(true)
                 .enabledTypes(KeySet.ALL)
                 .playerHurtSound(ctx -> PLAYER_HURT_SOUNDS.getOrDefault(ctx.snap().minecraftType(), SoundEvent.ENTITY_PLAYER_HURT))
                 .typeConfigs(
                         DamageTypeConfig.builder(HotFloorDamage.KEY).baseAmount(1.0).exhaustion(0.1f).build(),
-                        fallDamage(),
+                        DamageTypeConfig.builder(CactusDamage.KEY).baseAmount(1.0).exhaustion(0.1f).build(),
+                        DamageTypeConfig.builder(CampfireDamage.KEY).exhaustion(0.1f)
+                                .baseAmount(ctx -> ctx.detail() instanceof Block b && b.compare(Block.SOUL_CAMPFIRE) ? 2.0 : 1.0).build(),
+                        DamageTypeConfig.builder(SweetBerryDamage.KEY).baseAmount(SweetBerryDamage.moving(0.003, 1.0)).exhaustion(0.1f).build(),
+                        DamageTypeConfig.builder(CrammingDamage.KEY).baseAmount(CrammingDamage.over(24, 4, 6.0)).bypassArmor(true).build(),
+                        voidDamage(),
+                        borderDamage(),
+                        fallDamage().build(),
+                        fallDamage().key(StalagmiteDamage.KEY).build(),
+                        fallingAnvil(0.1f),
+                        FallingBlockConfig.builder().key(FallingStalactiteDamage.KEY)
+                                .perBlock(ctx -> ctx.detail() instanceof FallingHit hit ? Math.max(hit.length(), 6.0) : 0.0)
+                                .maxDamage(40.0).helmetFactor(0.75).exhaustion(0.1f).build(),
                         inFireDamage(),
                         lavaDamage(),
                         burningDamage(),
@@ -100,6 +131,7 @@ public final class Damage {
                 .key(DrowningDamage.KEY)
                 .baseAmount(2.0)
                 .airRefill(BreathingConfig.AirRefill.MODERN)
+                .bypassArmor(true)
                 .build();
     }
 
@@ -120,10 +152,35 @@ public final class Damage {
 
     /** Per tick while the head is in a solid block. */
     private static DamageTypeConfig suffocationDamage() {
-        return DamageTypeConfig.builder(SuffocationDamage.KEY).baseAmount(1.0).build();
+        return DamageTypeConfig.builder(SuffocationDamage.KEY).baseAmount(1.0).bypassArmor(true).build();
     }
 
-    private static FallDamageConfig fallDamage() {
+    /** 4 a tick from 64 blocks under the floor, on creative too; only the hurt window slows it. */
+    public static DamageTypeConfig voidDamage() {
+        return DamageTypeConfig.builder(VoidDamage.KEY)
+                .baseAmount(ctx -> ctx.detail() instanceof Double depth && depth > 64 ? 4.0 : 0.0)
+                .bypassAll(true)
+                .bypassImmune(true)
+                .build();
+    }
+
+    /** Vanilla's default border: 5 safe blocks, then 0.2 a block. */
+    public static DamageTypeConfig borderDamage() {
+        return DamageTypeConfig.builder(BorderDamage.KEY).baseAmount(BorderDamage.perBlock(5, 0.2)).bypassArmor(true).build();
+    }
+
+    public static DamageTypeConfig fallingAnvil(float exhaustion) {
+        return FallingBlockConfig.builder()
+                .key(FallingAnvilDamage.KEY)
+                .perBlock(2.0)
+                .maxDamage(40.0)
+                .chipChance(ctx -> ctx.detail() instanceof FallingHit hit ? 0.05 + hit.blocks() * 0.05 : 0.0)
+                .helmetFactor(0.75)
+                .exhaustion(exhaustion)
+                .build();
+    }
+
+    private static FallDamageConfig.Builder fallDamage() {
         return FallDamageConfig.builder()
                 .formula(FallDamageConfig.Formula.MODERN_FLOOR)
                 .bypassArmor(true) // 26 BYPASSES_ARMOR tag; only Feather Falling (EPF) reduces it
@@ -132,7 +189,8 @@ public final class Damage {
                         ? le.getAttributeValue(Attribute.SAFE_FALL_DISTANCE) : 3.0)
                 .damageModifier(1.0)
                 .fallDamageMultiplier(1.0)
-                .build();
+                .countsTouchdown(true)
+                .landing(Landing.MODERN);
     }
 
     private static BurningConfig inFireDamage() {
@@ -151,7 +209,7 @@ public final class Damage {
                 .key(LavaDamage.KEY)
                 .baseAmount(4.0)
                 .igniteTicks(300)
-                .igniteWarmupInvulMult(3)
+                .igniteWarmupTicks(1)
                 .contactIntervalTicks(1)
                 .exhaustion(0.1f)
                 .build();

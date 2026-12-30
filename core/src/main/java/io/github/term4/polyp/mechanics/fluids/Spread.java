@@ -3,6 +3,7 @@ package io.github.term4.polyp.mechanics.fluids;
 import io.github.term4.polyp.api.event.fluid.FluidSpreadEvent;
 import io.github.term4.polyp.config.FieldValue;
 import io.github.term4.polyp.mechanics.fluids.FluidsConfigResolver.FluidContext;
+import io.github.term4.polyp.vri.BlockDrops;
 import io.github.term4.polyp.vri.BlockDrops.DropRule;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.coordinate.BlockVec;
@@ -202,7 +203,7 @@ final class Spread {
         if (event.isCancelled()) return;
         if (!toBlock.air() && !container) {
             if (r.mixing() != null) system.mixed(world, to);
-            else system.wash(world, to, toBlock, r.washes());
+            else BlockDrops.fall(world, to, toBlock, r.washes());
         }
         system.set(world, to, landing);
         placed(world, to);

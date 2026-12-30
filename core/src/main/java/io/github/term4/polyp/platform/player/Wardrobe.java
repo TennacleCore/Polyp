@@ -1,5 +1,7 @@
 package io.github.term4.polyp.platform.player;
 
+import io.github.term4.polyp.mechanics.attribute.HiddenEffects;
+import io.github.term4.polyp.mechanics.attribute.catalog.VanillaPotions;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
@@ -104,6 +106,7 @@ public final class Wardrobe {
         long alive = p.getAliveTicks();
         for (TimedPotion timed : p.getActiveEffects()) {
             Potion potion = timed.potion();
+            effects.addAll(HiddenEffects.under(p, potion.effect()));
             if (potion.duration() == Potion.INFINITE_DURATION) {
                 effects.add(potion);
                 continue;
@@ -128,7 +131,7 @@ public final class Wardrobe {
         p.setExp(b.exp());
         p.setLevel(b.level());
         p.clearEffects();
-        for (Potion effect : b.effects()) p.addEffect(effect);
+        for (Potion effect : b.effects()) VanillaPotions.addEffect(p, effect);
     }
 
     private static final class MemoryStore implements Store {

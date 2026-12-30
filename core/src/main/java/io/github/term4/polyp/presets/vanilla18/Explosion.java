@@ -1,6 +1,8 @@
 package io.github.term4.polyp.presets.vanilla18;
 
+import io.github.term4.polyp.mechanics.damage.DifficultyScaling;
 import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
+import io.github.term4.polyp.mechanics.explosion.PushEyes;
 import io.github.term4.polyp.mechanics.projectile.entities.FireballEntity;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.ExplosionExposure;
@@ -25,7 +27,10 @@ public final class Explosion {
                 .power(4.0) // TNT default radius
                 .damageConstant(8.0)
                 .floorDamage(true)
+                .difficultyScaling(DifficultyScaling.LEGACY)
                 .knockbackMultiplier(1.0)
+                .pushEye(PushEyes::legacy)
+                .damageKnockback(Knockback.melee())
                 .pushReduction(PushReduction.LEGACY)
                 .exposure(ExplosionExposure.Rays.LEGACY_1_8) // faithful 1.8 rayTraceBlocks (block-real shape, pushes off-flat); servers override to LEGACY_1_8_FULL_CUBE
                 // vanilla gates this per EXPLODER, not per world: a fireball is incendiary, TNT never is

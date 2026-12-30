@@ -1,10 +1,12 @@
 package io.github.term4.polyp.mechanics.damage;
 
+import io.github.term4.polyp.platform.compatibility.SpectatorMode;
 import io.github.term4.polyp.util.tick.TickContext;
 import io.github.term4.polyp.util.tick.TickPhase;
 import io.github.term4.polyp.util.tick.TickSystem;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
+import net.minestom.server.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
@@ -50,9 +52,16 @@ public final class EnvironmentalDamageTicker {
         DamageSystem sys = this.system;
         if (sys == null || producers.isEmpty()) return;
         for (Entity entity : ctx.world().entities()) {
-            if (!(entity instanceof LivingEntity living)) continue;
-            if (!ctx.owns(living) || DamageProducers.exempt(living)) continue;
-            for (EnvironmentalTickProducer producer : producers) producer.tick(living, sys);
+            if (entity instanceof LivingEntity living ? outOfReach(living) : !(entity instanceof Hurtable)) continue;
+            if (!ctx.owns(entity) || entity.isRemoved()) continue;
+            boolean exempt = entity instanceof LivingEntity living && DamageProducers.exempt(living);
+            for (EnvironmentalTickProducer producer : producers) {
+                if (!exempt || producer.reachesExempt()) producer.tick(entity, sys);
+            }
         }
+    }
+
+    private static boolean outOfReach(LivingEntity living) {
+        return living.isDead() || living instanceof Player p && SpectatorMode.mode(p) != null;
     }
 }

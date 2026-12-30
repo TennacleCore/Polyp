@@ -5,7 +5,6 @@ import io.github.term4.polyp.api.event.projectile.RodPullEvent;
 import io.github.term4.polyp.entity.DroppedItemEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.FishingBobberEntity;
 import io.github.term4.polyp.mechanics.projectile.entities.ProjectileEntity;
-import io.github.term4.polyp.mechanics.projectile.shootables.FishingRod;
 import io.github.term4.polyp.mechanics.projectile.types.FishingBobber;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.platform.clientmods.Capability;
@@ -589,7 +588,6 @@ class FishingBobberTest extends HeadlessServerTest {
     void rodUseCastsAndRetracts() {
         var config = Vanilla18.projectiles();
         var system = new ProjectileSystem(Polyp.getInstance(), config);
-        new FishingRod().install(system.node(), system);
         MinecraftServer.getGlobalEventHandler().addChild(system.node());
         try {
             FakePlayer caster = FakePlayer.connect(instance, new Pos(8.5, 65, 8.5), "RodCaster");
@@ -624,7 +622,6 @@ class FishingBobberTest extends HeadlessServerTest {
     // the server's swings a viewer sees for one cast and one reel
     private static long rodSwings(int protocol, String name) {
         var system = new ProjectileSystem(Polyp.getInstance(), Vanilla18.projectiles());
-        new FishingRod().install(system.node(), system);
         MinecraftServer.getGlobalEventHandler().addChild(system.node());
         FakePlayer caster = FakePlayer.connect(instance, new Pos(8.5, 65, 8.5), name);
         FakePlayer viewer = FakePlayer.connect(instance, new Pos(10.5, 65, 8.5), name + "V");

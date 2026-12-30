@@ -5,6 +5,7 @@ import io.github.term4.polyp.MechanicsProfile;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.entity.DroppedItemEntity;
+import io.github.term4.polyp.entity.TntMinecart;
 import io.github.term4.polyp.vri.VriConfig;
 import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
@@ -14,6 +15,7 @@ import io.github.term4.polyp.mechanics.hunger.HungerConfig;
 import io.github.term4.polyp.mechanics.knockback.KnockbackConfig;
 import io.github.term4.polyp.platform.player.PlayerConfig;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
+import net.minestom.server.world.Difficulty;
 
 /**
  * Vanilla 1.8 preset - the composed, pure-mechanics {@link MechanicsProfile}; the per-system configs in this package are
@@ -29,6 +31,7 @@ public final class Vanilla18 {
                 .set(MechanicsKeys.ATTACK, Attack.config())
                 .set(MechanicsKeys.DAMAGE, Damage.config())
                 .set(MechanicsKeys.DEATH, Death.config())
+                .set(MechanicsKeys.COMBAT, Combat.config())
                 .set(MechanicsKeys.KNOCKBACK, Knockback.melee())
                 .set(MechanicsKeys.PLAYER, Player.config())
                 .set(MechanicsKeys.VELOCITY, Movement.velocity())
@@ -38,13 +41,14 @@ public final class Vanilla18 {
                 .set(MechanicsKeys.ATTRIBUTES, Attributes.config())
                 .set(MechanicsKeys.CONSUMABLES, Consumables.config())
                 .set(MechanicsKeys.BLOCKING, Blocking.config())
+                .set(MechanicsKeys.DIFFICULTY, Difficulty.EASY) // server.properties' default
                 .set(MechanicsKeys.EXPLOSION, Explosion.config())
                 .set(MechanicsKeys.BLOCKS, Blocks.config())
                 .set(MechanicsKeys.CONTAINERS, Containers.config())
                 .set(MechanicsKeys.TNT, Tnt.config())
                 .set(MechanicsKeys.HUNGER, Hunger.config())
                 .set(MechanicsKeys.ITEMS, Items.registry())
-                .set(MechanicsKeys.VRI, VriConfig.all())
+                .set(MechanicsKeys.VRI, VriConfig.all().toBuilder().tntMinecartRules(TntMinecart.LEGACY).build())
                 .set(MechanicsKeys.FX, Fx.vanilla18())
                 .set(MechanicsKeys.MOBS, Mobs.config())
                 .set(MechanicsKeys.FLUIDS, Fluids.config())

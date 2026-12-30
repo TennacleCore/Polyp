@@ -1,6 +1,7 @@
 package io.github.term4.polyp.presets.vanilla;
 
-import io.github.term4.polyp.mechanics.fishing.FishingRules;
+import io.github.term4.polyp.mechanics.projectile.shootables.Shootable;
+import io.github.term4.polyp.vri.fishing.FishingRules;
 import io.github.term4.polyp.mechanics.projectile.ProjectileConfig;
 import io.github.term4.polyp.mechanics.projectile.shootables.Bow;
 import io.github.term4.polyp.mechanics.projectile.shootables.FishingRod;
@@ -59,6 +60,9 @@ public final class Projectiles {
 
     private Projectiles() {}
 
+    private static final Shootable[] LAUNCHERS =
+            {new Bow(), new FishingRod(), new TridentThrow(), new Crossbow(crossbow()), new RocketUse()};
+
     private static final ProjectileConfig BASE_18 = Vanilla18.projectiles();
 
     /** A type entry's presence enables that type. */
@@ -69,7 +73,8 @@ public final class Projectiles {
                         ProjectileTypeConfig.builder(Snowball.KEY).build(),
                         ProjectileTypeConfig.builder(Egg.KEY).build(),
                         ProjectileTypeConfig.builder(IceBall.KEY).damage(1.3).build(),
-                        ProjectileTypeConfig.builder(Pearl.KEY).selfHit(HitResponse.PASS_THROUGH).build(),
+                        ProjectileTypeConfig.builder(Pearl.KEY).selfHit(HitResponse.PASS_THROUGH)
+                                .shooterDeathDespawnTicks(0).build(), // enderPearlsVanishOnDeath
                         windCharge(),
                         arrow(),
                         spectralArrow(),
@@ -78,13 +83,13 @@ public final class Projectiles {
                         splashPotion(),
                         lingeringPotion(),
                         fishingBobber())
-                .shootables(new Bow(), new FishingRod(), new TridentThrow(), new Crossbow(crossbow()), new RocketUse())
+                .shootables(LAUNCHERS)
                 .build();
     }
 
     /** The 26.1 throwable baseline: the 1.8 baseline with the shared modern deltas. */
     public static ProjectileTypeConfig defaults() {
-        return modernDeltas(ProjectileTypeConfig.builder(BASE_18.defaults()))
+        return projectileKnockback(modernDeltas(ProjectileTypeConfig.builder(BASE_18.defaults())))
                 .gravity(0.03) // 26.1 getDefaultGravity is a plain double (the 1.8 0.03F widens differently)
                 .build();
     }
@@ -94,7 +99,7 @@ public final class Projectiles {
      * creative pass-through, unlike 1.8).
      */
     public static ProjectileTypeConfig arrow() {
-        return modernDeltas(ProjectileTypeConfig.builder(BASE_18.typeConfig(Arrow.KEY)))
+        return projectileKnockback(modernDeltas(ProjectileTypeConfig.builder(BASE_18.typeConfig(Arrow.KEY))))
                 .gravity(0.05)
                 .physicsOrder(PhysicsOrder.DRAG_AFTER_MOVE) // 26.1 arrows kept the 1.8 order; only throwables flipped
                 .invulnHit(HitResponse.DEFLECT)
@@ -186,7 +191,7 @@ public final class Projectiles {
 
     /** {@code WindChargeItem.use}: from the eye at 1.5, inaccuracy 1; a hurting projectile with no gravity or drag. */
     public static ProjectileTypeConfig windCharge() {
-        return modernDeltas(ProjectileTypeConfig.builder(WindCharge.KEY))
+        return projectileKnockback(modernDeltas(ProjectileTypeConfig.builder(WindCharge.KEY)))
                 .gravity(0.0).horizontalDrag(1.0).verticalDrag(1.0).waterDrag(1.0)
                 .speed(1.5)
                 .spawnOffsetForward(0.0).spawnOffsetVertical(0.0)
@@ -241,9 +246,15 @@ public final class Projectiles {
                 .build();
     }
 
+    // LivingEntity.hurtServer pushes along the projectile's motion, not away from the shooter
+    private static ProjectileTypeConfig.Builder projectileKnockback(ProjectileTypeConfig.Builder b) {
+        return b.knockback(Knockback.projectile()).knockbackSource(ProjectileTypeConfig.KnockbackSource.PROJECTILE);
+    }
+
     /** The shared 1.8 -&gt; 26.1 deltas, applied over a 1.8 base. */
     private static ProjectileTypeConfig.Builder modernDeltas(ProjectileTypeConfig.Builder b) {
         return b
+                .lightsTnt(true)
                 .waterModel(ProjectileTypeConfig.WaterModel.MODERN) // fluid-height sensing: no 1.8 inset flicker
                 .spawnOffsetSideways(0.0)
                 .spreadShape(SpreadShape.TRIANGLE).spread(0.0172275)

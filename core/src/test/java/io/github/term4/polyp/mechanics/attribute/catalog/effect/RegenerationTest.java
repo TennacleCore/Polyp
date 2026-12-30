@@ -35,6 +35,32 @@ class RegenerationTest extends HeadlessServerTest {
         assertEquals(max, e.getHealth(), 1e-4);
     }
 
+    private static float healed(int amplifier, int duration, int ticks) {
+        LivingEntity e = zombie(new Pos(0, 64, 72));
+        e.setHealth(1f);
+        e.addEffect(new Potion(PotionEffect.REGENERATION, amplifier, duration));
+        for (int i = 0; i < ticks; i++) e.tick(i * 50L);
+        float healed = e.getHealth() - 1;
+        e.remove();
+        return healed;
+    }
+
+    // 1.8 MobEffect.tick and 26 MobEffectInstance.tickServer: at 100, 75, 50 and 25 left
+    @Test
+    void firstTickCounts() {
+        assertEquals(1, healed(1, 100, 1));
+        assertEquals(1, healed(1, 100, 25));
+        assertEquals(2, healed(1, 100, 26));
+        assertEquals(4, healed(1, 100, 120));
+        assertEquals(3, healed(1, 99, 120));
+        assertEquals(10, healed(5, 10, 20));
+    }
+
+    @Test
+    void infiniteTicks() {
+        assertEquals(4, healed(1, Potion.INFINITE_DURATION, 100));
+    }
+
     @Test
     void periodicDispatchHealsThroughTheTick() {
         LivingEntity e = zombie(new Pos(0, 64, 71));

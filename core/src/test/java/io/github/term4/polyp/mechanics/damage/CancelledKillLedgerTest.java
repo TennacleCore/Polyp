@@ -45,6 +45,26 @@ class CancelledKillLedgerTest extends HeadlessServerTest {
     }
 
     @Test
+    void absorptionCountsApart() {
+        FakePlayer victim = FakePlayer.connect(instance, new Pos(548.5, 65, 540.5), "LedgerGold");
+        AtomicReference<DamageAppliedEvent> applied = new AtomicReference<>();
+        EventListener<DamageAppliedEvent> feed = EventListener.of(DamageAppliedEvent.class, applied::set);
+        MinecraftServer.getGlobalEventHandler().addListener(feed);
+        try {
+            victim.player.setAdditionalHearts(4f);
+            services.damage().apply(DamageSnapshot.of(victim.player, GenericDamage.INSTANCE).withAmount(3f));
+            assertEquals(3f, applied.get().absorbed());
+            services.damage().apply(DamageSnapshot.of(victim.player, GenericDamage.INSTANCE).withAmount(9f));
+            assertEquals(6f, applied.get().dealt());
+            assertEquals(1f, applied.get().absorbed());
+            assertEquals(15f, victim.player.getHealth());
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeListener(feed);
+            victim.player.remove();
+        }
+    }
+
+    @Test
     void aZeroHitStillLands() {
         FakePlayer victim = FakePlayer.connect(instance, new Pos(544.5, 65, 540.5), "LedgerZero");
         FakePlayer thrower = FakePlayer.connect(instance, new Pos(546.5, 65, 540.5), "LedgerEgg");

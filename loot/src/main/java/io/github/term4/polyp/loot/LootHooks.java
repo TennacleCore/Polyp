@@ -1,7 +1,7 @@
 package io.github.term4.polyp.loot;
 
 import io.github.term4.polyp.mechanics.containers.ContainerFill;
-import io.github.term4.polyp.mechanics.fishing.FishLoot;
+import io.github.term4.polyp.vri.fishing.FishLoot;
 import io.github.term4.polyp.mechanics.mobs.MobDrops;
 import io.github.term4.polyp.mechanics.mobs.MobEntity;
 import io.github.term4.polyp.vri.BlockDrops;

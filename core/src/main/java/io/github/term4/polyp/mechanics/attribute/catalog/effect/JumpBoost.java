@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Jump Boost. {@link #MODERN} is 26's {@code +1 × level} safe-fall-distance. The jump-velocity part ({@code +0.1/level},
- * both versions) isn't an attribute - {@link io.github.term4.polyp.tracking.motion.MotionTracker#jumpSeed}
+ * both versions) isn't an attribute - {@link io.github.term4.polyp.tracking.motion.MotionTracker#jumpBoost}
  * seeds it off the live effect, so there is no LEGACY source.
  */
 public final class JumpBoost {

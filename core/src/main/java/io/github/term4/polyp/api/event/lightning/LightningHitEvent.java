@@ -1,6 +1,6 @@
 package io.github.term4.polyp.api.event.lightning;
 
-import io.github.term4.polyp.mechanics.lightning.LightningBolt;
+import io.github.term4.polyp.entity.lightning.LightningBolt;
 import io.github.term4.polyp.world.MechanicsWorld;
 import io.github.term4.polyp.world.WorldEvent;
 import net.minestom.server.entity.Entity;

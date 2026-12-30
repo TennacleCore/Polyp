@@ -20,6 +20,7 @@ public final class Player {
                 .armorSwap(false)
                 .cursorOnClose(PlayerConfig.CursorOnClose.DROP)
                 .inputOrder(InputOrder.VANILLA)
+                .latencyInterval(600) // PlayerList.tick
                 .build();
     }
 }

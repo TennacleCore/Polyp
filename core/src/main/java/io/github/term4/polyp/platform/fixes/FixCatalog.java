@@ -48,6 +48,8 @@ public final class FixCatalog {
                 "the player window arrives as -2 through ViaRewind");
         add("effectResync", ClientRange.ANY,
                 "a new viewer is owed the effects an entity already carries, on any client");
+        add("containerSlots", ClientRange.ANY,
+                "Minestom writes a filled shulker box without vanilla's per-slot flag, and the client reads the items wrong");
         add("legacyUseResync", ClientRange.THROUGH_1_20,
                 "a client before 1.21 spends its own arrow on a bow release the server may not have fired");
         add("legacyPlacementHalf", ClientRange.LEGACY,

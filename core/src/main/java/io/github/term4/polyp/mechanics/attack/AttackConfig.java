@@ -1,7 +1,6 @@
 package io.github.term4.polyp.mechanics.attack;
 
 import io.github.term4.polyp.codegen.GenerateBuilder;
-import io.github.term4.polyp.presets.vanilla18.Attack;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.config.Config;
 import io.github.term4.polyp.config.FieldValue;
@@ -30,6 +29,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
     public static final int MODERN_DEAD_HIT_TICKS = 0;
 
     public final FieldValue<AttackContext, Boolean> enabled;
+    /** Unset = a hit fires its events and does nothing else. */
     public final FieldValue<AttackContext, AttackEvent.AttackRule.Ruleset> ruleset;
     public final FieldValue<AttackContext, AttackEvent.CriticalRule> criticalRule;
     /** Arms the {@link FakeHits} swing fill for attackers in this scope; {@code null} = off (the compat layer may still fill bare fists). */
@@ -113,17 +113,7 @@ public final class AttackConfig extends Config<AttackContext, AttackConfig> {
         private FakeHitConfig fakeHits;
         private SwingStrikeConfig swingStrikes;
 
-        Builder() {
-            enabled = FieldValue.constant(true);
-            ruleset = FieldValue.constant(Attack.ruleset());
-            fullHitScale = FieldValue.constant(VANILLA_FULL_HIT_SCALE);
-            suppressSprintResetEcho = FieldValue.constant(false);
-            reachPadding = FieldValue.constant(VANILLA_REACH_PADDING);
-            deadHitTicks = FieldValue.constant(PAPER_DEAD_HIT_TICKS);
-            legacySightGate = FieldValue.constant(false);
-            charge = FieldValue.constant(false);
-            weaponUses = FieldValue.constant(false);
-        }
+        Builder() {}
 
         Builder(AttackConfig c) {
             super(c);

@@ -10,22 +10,27 @@ import org.jetbrains.annotations.Nullable;
 public abstract class ScopedSystem<C> implements MechanicsModule {
 
     protected final Polyp polyp;
-    /** The install-level fallback; prefer {@link #configFor} for per-subject reads. */
-    protected final C config;
+    private final C installed;
     private final ConfigKey<C> key;
 
     protected ScopedSystem(Polyp polyp, ConfigKey<C> key, C config) {
         this.polyp = polyp;
         this.key = key;
-        this.config = config;
+        this.installed = config;
     }
 
     /** Effective config for {@code subject}: the scoped profile, else the install config. */
     public final C configFor(@Nullable Entity subject) {
-        return polyp.profiles().resolveOr(subject, key, config);
+        return polyp.profiles().resolveOr(subject, key, installed);
     }
 
-    public final C config() { return config; }
+    /** The global profile's config as it stands now, else the install config; prefer {@link #configFor} for per-subject reads. */
+    public final C config() { return configFor(null); }
+
+    final ConfigKey<C> key() { return key; }
+
+    /** False once uninstalled: what the server gives no way to unregister checks it. */
+    public final boolean installed() { return polyp.module(getClass()) == this; }
 
     public final Polyp polyp() { return polyp; }
 

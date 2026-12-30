@@ -91,6 +91,21 @@ public final class BlockDrops {
 
     private BlockDrops() {}
 
+    /** What {@code block} drops by {@code rule} with no one breaking it: washed away, or left with nothing to hold it. */
+    public static void fall(@NotNull MechanicsWorld world, @NotNull BlockVec pos, @NotNull Block block, @Nullable DropRule rule) {
+        if (rule == null) return;
+        List<ItemStack> drops = rule.drops(new DropContext(null, block, ItemStack.AIR, 0, false, true, world, pos));
+        if (drops == null) return;
+        var rnd = ThreadLocalRandom.current();
+        for (ItemStack stack : drops) {
+            if (stack.isAir()) continue;
+            DroppedItemEntity.spawn(world,
+                    new Pos(pos.x() + rnd.nextDouble() * 0.5 + 0.25, pos.y() + rnd.nextDouble() * 0.5 + 0.25, pos.z() + rnd.nextDouble() * 0.5 + 0.25),
+                    new Vec(rnd.nextDouble() * 0.2 - 0.1, 0.2, rnd.nextDouble() * 0.2 - 0.1),
+                    stack, null, PICKUP_DELAY_TICKS, ItemSpawnEvent.Cause.BLOCK_DROP, null);
+        }
+    }
+
     public static void install(EventNode<@NotNull Event> node, Vri vri) {
         // end-of-tick: a reactor reads the FINAL cancelled state, whatever order the listeners ran in
         node.addListener(PlayerBlockBreakEvent.class, e ->

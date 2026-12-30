@@ -163,7 +163,7 @@ class ExhaustionSourcesTest extends HeadlessServerTest {
         Instance inst = legacyInstance();
         Player p = player(inst, "Hungry");
         p.addEffect(new Potion(PotionEffect.HUNGER, (byte) 1, 600)); // amplifier 1 -> quantity 2
-        for (int i = 0; i < 4; i++) EventDispatcher.call(new EntityTickEvent(p));
+        for (int i = 0; i < 4; i++) p.tick(i * 50L);
         assertEquals(0.025f * 2 * 4, HungerSystem.exhaustion(p), 1e-6);
     }
 

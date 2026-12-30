@@ -14,6 +14,11 @@ import io.github.term4.polyp.mechanics.damage.types.burning.InFireDamage;
 import io.github.term4.polyp.mechanics.damage.types.burning.LavaDamage;
 import io.github.term4.polyp.mechanics.damage.types.cactus.CactusDamage;
 import io.github.term4.polyp.mechanics.damage.types.fall.FallDamageConfig;
+import io.github.term4.polyp.mechanics.damage.types.burning.CampfireDamage;
+import io.github.term4.polyp.mechanics.damage.types.bush.SweetBerryDamage;
+import io.github.term4.polyp.mechanics.damage.types.world.CrammingDamage;
+import io.github.term4.polyp.mechanics.damage.types.fall.StalagmiteDamage;
+import io.github.term4.polyp.mechanics.damage.types.falling.FallingStalactiteDamage;
 import io.github.term4.polyp.mechanics.damage.types.melee.MeleeDamageConfig;
 import io.github.term4.polyp.mechanics.damage.types.mob.MobDamage;
 import io.github.term4.polyp.mechanics.damage.types.starvation.StarvationDamage;
@@ -31,7 +36,8 @@ public final class Damage {
                 .enableOverdamage(true)
                 .syncHurtVelocity(true)
                 .hurtKnockback(Knockback.hurt())
-                .enabledTypes(KeySet.except(HotFloorDamage.KEY)) // no magma before 1.10
+                .enabledTypes(KeySet.except(HotFloorDamage.KEY, CampfireDamage.KEY, SweetBerryDamage.KEY,
+                        CrammingDamage.KEY, StalagmiteDamage.KEY, FallingStalactiteDamage.KEY)) // none of these in 1.8
                 .playerHurtSound(SoundEvent.ENTITY_PLAYER_HURT)
                 .typeConfigs(
                         fallDamage(),
@@ -39,6 +45,9 @@ public final class Damage {
                         lavaDamage(),
                         burningDamage(),
                         cactusDamage(),
+                        io.github.term4.polyp.presets.vanilla.Damage.voidDamage(),
+                        io.github.term4.polyp.presets.vanilla.Damage.borderDamage(),
+                        io.github.term4.polyp.presets.vanilla.Damage.fallingAnvil(0.3f),
                         drownDamage(),
                         suffocationDamage(),
                         starvationDamage(),
@@ -95,7 +104,7 @@ public final class Damage {
                 .key(LavaDamage.KEY)
                 .baseAmount(4.0)
                 .igniteTicks(300)
-                .igniteWarmupInvulMult(2)
+                .igniteWarmupTicks(1)
                 .contactIntervalTicks(1)
                 .exhaustion(0.3f)
                 .build();

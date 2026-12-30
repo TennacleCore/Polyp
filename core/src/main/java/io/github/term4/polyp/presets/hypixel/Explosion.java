@@ -5,6 +5,7 @@ import io.github.term4.polyp.mechanics.explosion.BlockBreaking;
 import io.github.term4.polyp.mechanics.explosion.ExplosionConfig;
 import io.github.term4.polyp.mechanics.explosion.DamageModel;
 import io.github.term4.polyp.mechanics.explosion.ExplosionExposure;
+import io.github.term4.polyp.mechanics.explosion.PushEyes;
 import io.github.term4.polyp.mechanics.explosion.RadialScale;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
 import net.minestom.server.instance.block.Block;
@@ -32,7 +33,7 @@ public final class Explosion {
     private static final RadialScale BASE_SCALE_OVER_AIR = RadialScale.builder().up(0.5).down(0.5).build();
     // weaker impacts deal no explosion KB - only the projectile KB lands
     private static final double KB_IMPACT_FLOOR = 0.435;
-    private static final double FLAT_DAMAGE = 2.0;
+    private static final double FLAT_DAMAGE = 2.0; // captured on EASY, where 1.8's scaling leaves exactly 2 alone
 
     /** Full glass blocks only - plain, stained and tinted; keyed so new variants are picked up, panes excluded. */
     private static final Set<Block> BLAST_PROOF_GLASS = Block.values().stream()
@@ -56,6 +57,7 @@ public final class Explosion {
 
     public static ExplosionConfig config() {
         return ExplosionConfig.builder(Vanilla18.explosion())
+                .pushEye(PushEyes::standing) // 1.62 even sneaking (2026-12-14, 25 side hits to the wire's step); resting items flew off their 0.2125 eye (2026-12-13, 8/8)
                 .baseKnockback(BASE).baseHeight(BASE_HEIGHT)
                 .baseScale(RadialScale.builder().down(BASE_DOWNWARD_SCALE).horizontal(BASE_HORIZONTAL_SCALE).build())
                 .baseScaleOverAir(BASE_SCALE_OVER_AIR)

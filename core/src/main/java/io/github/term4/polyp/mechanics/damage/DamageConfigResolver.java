@@ -69,7 +69,9 @@ public final class DamageConfigResolver {
         Boolean syncHurtVelocity = FieldValue.resolve(cfg.syncHurtVelocity, ctx);
         KnockbackConfig hurtKnockback = FieldValue.resolve(cfg.hurtKnockback, ctx);
 
-        return new ResolvedDamageConfig(ctx.baseAmount(), invulTicks, enableOverdamage, silent, overdamageSilent, syncHurtVelocity, hurtKnockback);
+        Boolean hurtTilt = FieldValue.resolve(cfg.hurtTilt, ctx);
+
+        return new ResolvedDamageConfig(ctx.baseAmount(), invulTicks, enableOverdamage, silent, overdamageSilent, syncHurtVelocity, hurtKnockback, hurtTilt);
     }
 
     /** Resolved config with plain values (nullable when unset). Used by DamageCalculator. */
@@ -80,6 +82,7 @@ public final class DamageConfigResolver {
             @Nullable Boolean silent,
             @Nullable Boolean overdamageSilent,
             @Nullable Boolean syncHurtVelocity,
-            @Nullable KnockbackConfig hurtKnockback
+            @Nullable KnockbackConfig hurtKnockback,
+            @Nullable Boolean hurtTilt
     ) {}
 }

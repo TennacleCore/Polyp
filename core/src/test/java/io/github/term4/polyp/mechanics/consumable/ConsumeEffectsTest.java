@@ -1,5 +1,8 @@
 package io.github.term4.polyp.mechanics.consumable;
 
+import net.minestom.server.event.EventListener;
+import net.minestom.server.MinecraftServer;
+import io.github.term4.polyp.api.event.consume.RandomTeleportEvent;
 import io.github.term4.polyp.mechanics.cooldown.CooldownSystem;
 import io.github.term4.polyp.presets.vanilla.Vanilla;
 import io.github.term4.polyp.testsupport.FakePlayer;
@@ -56,6 +59,26 @@ class ConsumeEffectsTest extends HeadlessServerTest {
         var again = new PlayerUseItemEvent(fp.player, PlayerHand.MAIN, ItemStack.of(Material.CHORUS_FRUIT), 32);
         EventDispatcher.call(again);
         assertEquals(0, again.getItemUseTime(), "refused while cooling");
+    }
+
+    @Test
+    void chorusRefusedOrMoved() {
+        Pos start = new Pos(8.5, 64, 8.5), spot = new Pos(3.5, 64, 3.5);
+        FakePlayer held = FakePlayer.connect(world(), start, "ChorusHeld");
+        FakePlayer moved = FakePlayer.connect(world(), start, "ChorusMoved");
+        var listener = EventListener.of(RandomTeleportEvent.class, e -> {
+            if (e.getEntity() == held.player) e.setCancelled(true);
+            if (e.getEntity() == moved.player) e.target(spot);
+        });
+        MinecraftServer.getGlobalEventHandler().addListener(listener);
+        try {
+            eat(held, Material.CHORUS_FRUIT);
+            eat(moved, Material.CHORUS_FRUIT);
+        } finally {
+            MinecraftServer.getGlobalEventHandler().removeListener(listener);
+        }
+        assertTrue(held.player.getPosition().samePoint(start));
+        assertTrue(moved.player.getPosition().samePoint(spot));
     }
 
     @Test

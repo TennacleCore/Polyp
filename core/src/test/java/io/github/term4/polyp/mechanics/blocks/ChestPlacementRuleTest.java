@@ -57,7 +57,7 @@ class ChestPlacementRuleTest extends HeadlessServerTest {
 
     @Test
     void modernRunsAppRule() {
-        assertSame(APP_RULE, ((ChestPlacementRule) MinecraftServer.getBlockManager().getBlockPlacementRule(Block.CHEST)).modern);
+        assertSame(APP_RULE, ((EraPlacementRule) MinecraftServer.getBlockManager().getBlockPlacementRule(Block.CHEST)).modern);
         assertEquals("east", place(modern, 10, 180f).getProperty("facing"), "the app's rule, whatever the look");
     }
 

@@ -10,7 +10,6 @@ import io.github.term4.polyp.Services;
 import io.github.term4.polyp.api.event.knockback.KnockbackEvent;
 import io.github.term4.polyp.api.event.knockback.PreKnockbackEvent;
 import io.github.term4.polyp.api.event.knockback.KnockbackAppliedEvent;
-import io.github.term4.polyp.presets.vanilla18.Knockback;
 import io.github.term4.polyp.platform.compatibility.LegacyVelocityBridge;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
@@ -19,6 +18,10 @@ import net.kyori.adventure.key.Key;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.Player;
+import io.github.term4.polyp.util.tick.TickContext;
+import io.github.term4.polyp.util.tick.TickPhase;
+import io.github.term4.polyp.util.tick.TickSystem;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventNode;
@@ -26,6 +29,8 @@ import net.minestom.server.event.ListenerHandle;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Knockback system, configured via {@link KnockbackConfig} or the {@link KnockbackEvent} API. No invul window of its
@@ -50,8 +55,11 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
         this.profiles = polyp.profiles();
         this.node = EventNode.all("polyp:knockback");
         this.services = polyp.services();
-        KnockbackConfig defaults = Knockback.melee();
-        this.calc = new KnockbackCalculator(this.services, defaults);
+        this.calc = new KnockbackCalculator(this.services);
+        if (HELD_HOOK.compareAndSet(false, true)) {
+            TickSystem.register(TickPhase.DEFAULT, KnockbackSystem::sendHeld);
+            TickSystem.onClockChange(e -> e.removeTag(HELD));
+        }
     }
 
     /** Resolves the effective knockback values for {@code snap} (config chain + calculator defaults); the {@link KnockbackEvent} preview. */
@@ -88,7 +96,7 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
      * falloff push on top of the base knockback; the impulse rides the same quantize + wire + applied event as the base.
      */
     public void apply(KnockbackSnapshot snap, @Nullable Vec impulse) {
-        // none = inert, empty = vanilla floor; an impulse is delivered regardless
+        // an impulse is delivered regardless
         if (impulse == null && snap.config() == null && configFor(snap.target()) == null) return;
 
         if (PRE_KNOCKBACK.hasListener()) {
@@ -128,7 +136,8 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
 
         if (velocity != null) {
             if (resolved == null) resolved = calc.resolveConfig(cfgSnap);
-            broadcast(target, velocity, resolved, finalSnap);
+            int delay = event.sendDelay() != null ? event.sendDelay() : resolved.sendDelay().ticks(context(cfgSnap));
+            broadcast(target, velocity, resolved, finalSnap, delay);
             // EntityLiving.a, the knockback a hit with a source gets, sets isAirBorne: tracked this tick
             if (finalSnap.source() != null && target instanceof PolypPlayer player) player.relayImpulse();
         }
@@ -141,11 +150,49 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
      */
     public void deliver(@NotNull Entity target, @NotNull Vec velocity) {
         KnockbackSnapshot snap = new KnockbackSnapshot(target, false, null, null, null, null);
-        broadcast(target, velocity, resolveConfig(snap), snap);
+        broadcast(target, velocity, resolveConfig(snap), snap, 0);
     }
 
-    private void broadcast(Entity target, Vec velocity, KnockbackConfigResolver.ResolvedKnockbackConfig resolved, KnockbackSnapshot snap) {
+    private KnockbackConfigResolver.KnockbackContext context(KnockbackSnapshot snap) {
+        return KnockbackConfigResolver.KnockbackContext.of(snap, services);
+    }
+
+    private static final Tag<Held> HELD = Tag.Transient("polyp:held-velocity");
+    private record Held(KnockbackSystem system, long due, KnockbackSnapshot snap, KnockbackConfigResolver.ResolvedKnockbackConfig resolved) {}
+    private static final AtomicBoolean HELD_HOOK = new AtomicBoolean();
+
+    private void broadcast(Entity target, Vec velocity, KnockbackConfigResolver.ResolvedKnockbackConfig resolved,
+                           KnockbackSnapshot snap, int delay) {
         double tps = ServerProperties.SERVER_TICKS_PER_SECOND.get();
+        velocity = wired(target, velocity, resolved, tps);
+        boolean held = delay > 0 && target instanceof Player;
+        // non-melee stays in server mot and folds into later hits; melee restores (measured, see foldDelivered).
+        // a held send is a tracker send: it reads server mot, so melee folds too
+        if (!snap.melee() || held) MotionTracker.foldDelivered(target, velocity.div(tps));
+        if (held) {
+            Held old = target.getTag(HELD);
+            long due = TickSystem.tick(target) + delay;
+            target.setTag(HELD, new Held(this, old != null ? Math.min(old.due(), due) : due, snap, resolved));
+            return;
+        }
+        // Player.attack's own send clears hurtMarked: the pending tracker send never goes
+        target.removeTag(HELD);
+        send(target, velocity, resolved, snap, snap.melee() && !resolved.meleeVelocityToViewers());
+    }
+
+    private static void sendHeld(TickContext ctx) {
+        double tps = ServerProperties.SERVER_TICKS_PER_SECOND.get();
+        for (Player p : ctx.world().players()) {
+            if (!ctx.owns(p)) continue;
+            Held h = p.getTag(HELD);
+            if (h == null || ctx.tick() < h.due()) continue;
+            p.removeTag(HELD);
+            KnockbackSystem sys = h.system();
+            sys.send(p, sys.wired(p, MotionTracker.trackedMotion(p).mul(tps), h.resolved(), tps), h.resolved(), h.snap(), false);
+        }
+    }
+
+    private Vec wired(Entity target, Vec velocity, KnockbackConfigResolver.ResolvedKnockbackConfig resolved, double tps) {
         KnockbackConfig.WireRule wire = resolved.wireRule();
         if (wire == null) {
             // scope-only, NOT the effectiveVelocity chain: the floor is the victim network's tracker law, so a
@@ -155,18 +202,19 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
             if (VelocityRule.wireFloored(rule, vctx)) wire = bt -> VelocityRule.wireFloor(rule, vctx, bt);
         }
         // before the fold: the tracker must see what the client will receive
-        if (wire != null) velocity = wire.apply(velocity.div(tps)).mul(tps);
+        return wire != null ? wire.apply(velocity.div(tps)).mul(tps) : velocity;
+    }
+
+    private void send(Entity target, Vec raw, KnockbackConfigResolver.ResolvedKnockbackConfig resolved,
+                      KnockbackSnapshot snap, boolean selfOnly) {
         boolean quantize = resolved.quantizeVelocity();
         double cap = resolved.velocityCap();
-        Vec applied = quantize ? LegacyVelocity.snap(velocity, cap) : velocity;
-        // non-melee stays in server mot and folds into later hits; melee restores (measured, see foldDelivered)
-        if (!snap.melee()) MotionTracker.foldDelivered(target, velocity.div(tps));
-        Vec raw = velocity;
+        Vec applied = quantize ? LegacyVelocity.snap(raw, cap) : raw;
         Runnable send = () -> {
             // exact 1.8 wire for a knocked legacy client above the LP-exact band (via ViaBridge); else the normal LP broadcast
             if (!(quantize && LegacyVelocityBridge.applyExact(target, raw, applied, cap))) target.setVelocity(applied);
         };
-        if (snap.melee() && !resolved.meleeVelocityToViewers() && target instanceof PolypPlayer player) {
+        if (selfOnly && target instanceof PolypPlayer player) {
             player.velocityToSelfOnly(send);
         } else {
             send.run();
@@ -176,7 +224,7 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
 
     public EventNode<@NotNull Event> node() { return node; }
 
-    /** Installs inert (no install-level config): an {@link #apply} with no scoped or snapshot config applies nothing. Pass an empty config to apply at the vanilla floor. */
+    /** Installs inert (no install-level config): an {@link #apply} with no scoped or snapshot config applies nothing. */
     public static KnockbackSystem install(Polyp polyp) {
         return install(polyp, (KnockbackConfig) null);
     }

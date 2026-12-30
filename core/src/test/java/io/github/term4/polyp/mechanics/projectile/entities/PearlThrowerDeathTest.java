@@ -1,5 +1,8 @@
 package io.github.term4.polyp.mechanics.projectile.entities;
 
+import io.github.term4.polyp.presets.vanilla.Projectiles;
+import io.github.term4.polyp.presets.vanilla18.Vanilla18;
+import java.util.List;
 import io.github.term4.polyp.entity.Corpses;
 import io.github.term4.polyp.mechanics.projectile.ProjectileSnapshot;
 import io.github.term4.polyp.mechanics.projectile.types.Pearl;
@@ -47,6 +50,13 @@ class PearlThrowerDeathTest extends HeadlessServerTest {
         } finally {
             if (!pearl.isRemoved()) pearl.remove();
             shooter.player.remove();
+        }
+    }
+
+    @Test
+    void bothErasVanish() {
+        for (var config : List.of(Projectiles.config(), Vanilla18.projectiles())) {
+            assertEquals(0, config.typeConfig(Pearl.KEY).shooterDeathDespawnTicks.constantOrNull());
         }
     }
 
