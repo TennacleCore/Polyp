@@ -60,6 +60,7 @@ public final class MotionTracker implements Tracker {
     private static final Tag<Vec> MOVE_VELOCITY = Tag.Transient("polyp:move-velocity");
     private static final Tag<MovePrev> MOVE_PREV = Tag.Transient("polyp:move-prev");
     private static final Tag<Boolean> FELL = Tag.Transient("polyp:fell");
+    private static final Tag<Boolean> FELL_SINCE_RISE = Tag.Transient("polyp:fell_since_rise");
     /** Flying packets surfaced as move events last tick; the 1.8 law steps the physics once per packet. */
     private static final Tag<Integer> MOVE_PACKETS = Tag.Transient("polyp:move-packets");
     /** Physics steps taken - frozen with the client under the 1.8 law. Every residual bleeds by this clock. */
@@ -220,6 +221,7 @@ public final class MotionTracker implements Tracker {
         p.removeTag(MOVE_VELOCITY);
         p.removeTag(MOVE_PREV);
         p.removeTag(FELL);
+        p.removeTag(FELL_SINCE_RISE);
         p.removeTag(MOVE_PACKETS);
         p.removeTag(PHYS_TICKS);
         p.removeTag(LAUNCH_STAMP);
@@ -289,6 +291,9 @@ public final class MotionTracker implements Tracker {
         }
         if (fell) p.setTag(FELL, true);
         else p.removeTag(FELL);
+        // ServerGamePacketListenerImpl: any move with yDist > 0 resets the server's fallDistance
+        if (fell && dy <= 0 && (dy < 0 || Boolean.TRUE.equals(p.getTag(FELL_SINCE_RISE)))) p.setTag(FELL_SINCE_RISE, true);
+        else p.removeTag(FELL_SINCE_RISE);
     }
 
     private void latchLaunch(Player p, long now, double yaw) {
@@ -1096,8 +1101,15 @@ public final class MotionTracker implements Tracker {
         return !entity.isOnGround() && positionDelta(entity).y() < 0;
     }
 
+    /** {@link #fallen}, but a rising move packet also ends it: a 26.x server's {@code fallDistance > 0}. */
+    public static boolean fallenSinceRise(Entity entity) {
+        if (entity instanceof Player p) return Boolean.TRUE.equals(p.getTag(FELL_SINCE_RISE));
+        return fallen(entity);
+    }
+
     public static void resetFall(Entity entity) {
         entity.removeTag(FELL);
+        entity.removeTag(FELL_SINCE_RISE);
     }
 
     /** The last move's drop; 0 rising or level. */

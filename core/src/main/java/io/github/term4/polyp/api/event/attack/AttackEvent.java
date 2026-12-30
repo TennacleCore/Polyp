@@ -10,6 +10,7 @@ import io.github.term4.polyp.mechanics.attack.AttackConfig;
 import io.github.term4.polyp.mechanics.attack.AttackConfigResolver;
 import io.github.term4.polyp.mechanics.attack.AttackSnapshot;
 import io.github.term4.polyp.config.FieldFns;
+import io.github.term4.polyp.tracking.motion.FallCheck;
 import io.github.term4.polyp.tracking.motion.GroundCheck;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
 import io.github.term4.polyp.util.BlockContact;
@@ -93,6 +94,10 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
         return MotionTracker.fallen(attacker());
     }
 
+    public boolean attackerFallen(FallCheck fall) {
+        return fall.fallen(attacker());
+    }
+
     /** Off the ground and descending this move. */
     public boolean attackerFalling() {
         return MotionTracker.isFalling(attacker());
@@ -152,14 +157,19 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
         static CriticalRule vanilla() { return airborne(GroundCheck.CLIENT); }
 
         /** 1.8's crit, {@code ground} judging the footing. */
-        static CriticalRule airborne(GroundCheck ground) {
-            return e -> e.attackerFallen() && !e.attackerGrounded(ground) && !e.attackerClimbing() && !e.attackerInWater()
+        static CriticalRule airborne(GroundCheck ground) { return airborne(ground, FallCheck.SINCE_GROUND); }
+
+        static CriticalRule airborne(GroundCheck ground, FallCheck fall) {
+            return e -> e.attackerFallen(fall) && !e.attackerGrounded(ground) && !e.attackerClimbing() && !e.attackerInWater()
                     && !e.attackerBlind() && !e.attackerRiding() && e.target() instanceof LivingEntity;
         }
 
-        /** 26.x: 1.8's on a full charge, never while sprinting. */
-        static CriticalRule modern() {
-            CriticalRule airborne = vanilla();
+        /** 26.x: 1.8's on a full charge, never while sprinting, and a rising move packet ends the fall. */
+        static CriticalRule modern() { return modern(FallCheck.SINCE_RISE); }
+
+        /** {@link #modern()} with its own fall count: {@link FallCheck#SINCE_GROUND} crits as the client shows. */
+        static CriticalRule modern(FallCheck fall) {
+            CriticalRule airborne = airborne(GroundCheck.CLIENT, fall);
             return e -> e.fullStrength() && !e.attackerSprinting() && airborne.isCritical(e);
         }
 
@@ -169,9 +179,11 @@ public final class AttackEvent extends CancellableMechanicsEvent<AttackSnapshot>
 
         static void registerFactories() {
             FieldFns.register(CriticalRule.class, "vanilla", "1.8's crit on the client's on-ground flag", args -> vanilla());
-            FieldFns.register(CriticalRule.class, "airborne(ground)", "1.8's crit with its own ground check",
-                    args -> airborne(args.arity(1).of(0, GroundCheck.class)));
-            FieldFns.register(CriticalRule.class, "modern", "26.x's crit: full charge, no sprint", args -> modern());
+            FieldFns.register(CriticalRule.class, "airborne(ground, fall?)", "1.8's crit with its own ground and fall checks",
+                    args -> args.size() == 2 ? airborne(args.of(0, GroundCheck.class), args.of(1, FallCheck.class))
+                            : airborne(args.arity(1).of(0, GroundCheck.class)));
+            FieldFns.register(CriticalRule.class, "modern(fall?)", "26.x's crit: full charge, no sprint",
+                    args -> args.size() == 0 ? modern() : modern(args.arity(1).of(0, FallCheck.class)));
             FieldFns.register(CriticalRule.class, "never", "no crits", args -> never());
             FieldFns.register(CriticalRule.class, "always", "every hit crits", args -> always());
         }

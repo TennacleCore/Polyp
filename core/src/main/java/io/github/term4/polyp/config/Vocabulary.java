@@ -21,6 +21,7 @@ import io.github.term4.polyp.mechanics.knockback.sync.Latency;
 import io.github.term4.polyp.mechanics.projectile.shootables.DrawPower;
 import io.github.term4.polyp.platform.player.InputOrder;
 import io.github.term4.polyp.platform.player.PacketDelay;
+import io.github.term4.polyp.tracking.motion.FallCheck;
 import io.github.term4.polyp.tracking.motion.GroundCheck;
 import io.github.term4.polyp.tracking.motion.VelocityRule;
 
@@ -67,6 +68,7 @@ public final class Vocabulary {
             InputOrder.registerFactories();
             PacketDelay.registerFactories();
             GroundCheck.registerFactories();
+            FallCheck.registerFactories();
             AttackEvent.CriticalRule.registerFactories();
             DroppedItemEntity.Model.registerFactories();
             ContainerKey.registerFactories();

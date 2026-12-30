@@ -6,6 +6,7 @@ import io.github.term4.polyp.config.FieldFns;
 import io.github.term4.polyp.api.event.attack.AttackEvent;
 import io.github.term4.polyp.presets.hypixel.Hypixel;
 import io.github.term4.polyp.presets.vanilla18.Vanilla18;
+import io.github.term4.polyp.tracking.motion.FallCheck;
 import io.github.term4.polyp.tracking.motion.GroundCheck;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
@@ -87,6 +88,20 @@ class CriticalRuleTest extends HeadlessServerTest {
         AttackEvent.CriticalRule falling = AttackEvent::attackerFalling;
         assertTrue(crit(ruled(falling), 66, 65.8));
         assertFalse(crit(ruled(falling), 66, 65.8, 65.9));
+    }
+
+    @Test
+    void riseEndsServerFall() {
+        AttackEvent.CriticalRule rule = AttackEvent.CriticalRule.airborne(GroundCheck.CLIENT, FallCheck.SINCE_RISE);
+        assertFalse(crit(ruled(rule), 66, 65.8, 65.9));
+        assertFalse(crit(ruled(rule), 66, 65.8, 65.9, 65.9));
+        assertTrue(crit(ruled(rule), 66, 65.8, 65.9, 65.7));
+    }
+
+    @Test
+    void fallCheckNamesParse() {
+        assertFalse(crit(ruled(FieldFns.parse(AttackEvent.CriticalRule.class, "airborne(client, since-rise)", "test")), 66, 65.8, 65.9));
+        assertTrue(crit(ruled(FieldFns.parse(AttackEvent.CriticalRule.class, "airborne(client, since-ground)", "test")), 66, 65.8, 65.9));
     }
 
     @Test
