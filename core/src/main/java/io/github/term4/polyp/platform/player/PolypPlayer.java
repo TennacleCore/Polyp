@@ -318,6 +318,12 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         relayWear = relay;
     }
 
+    private volatile boolean relayVelocity;
+
+    void relayVelocity(boolean relay) {
+        relayVelocity = relay;
+    }
+
     @Override
     public void syncEquipment(@NotNull EquipmentSlot slot, @NotNull ItemStack stack) {
         // called before the slot is written
@@ -494,7 +500,7 @@ public class PolypPlayer extends Player implements ExternallyTickable {
 
     @Override
     public void sendPacketToViewersAndSelf(@NotNull SendablePacket packet) {
-        if (velocityToSelfOnly && packet instanceof EntityVelocityPacket velocity && velocity.entityId() == getEntityId()) {
+        if ((velocityToSelfOnly || !relayVelocity && !isFlyingWithElytra()) && packet instanceof EntityVelocityPacket velocity && velocity.entityId() == getEntityId()) {
             sendPacket(packet);
             return;
         }

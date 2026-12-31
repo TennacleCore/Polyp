@@ -31,7 +31,7 @@ class PresetCompletenessTest extends HeadlessServerTest {
             KNOCKBACK.extraHorizontalBounds KNOCKBACK.horizontalBounds KNOCKBACK.syncAdvanceAirborne
             KNOCKBACK.syncHorizon KNOCKBACK.syncLanding KNOCKBACK.syncLatency KNOCKBACK.velocity
             KNOCKBACK.velocityCap KNOCKBACK.wireRule
-            PLAYER.maskHealth PLAYER.packetDelay PLAYER.relayWear PLAYER.tickPing
+            PLAYER.maskHealth PLAYER.packetDelay PLAYER.relayVelocity PLAYER.relayWear PLAYER.tickPing
             VRI.endCrystalRules VRI.itemPhysics VRI.respawnAnchorRules VRI.tossRules
             """;
 

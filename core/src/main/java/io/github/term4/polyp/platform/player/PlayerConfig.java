@@ -45,6 +45,11 @@ public final class PlayerConfig {
      * a client draws the item out of use until its next tick: a raised shield flickers on every hit it takes.
      */
     public final @Nullable FieldValue<PlayerContext, Boolean> relayWear;
+    /**
+     * Others are sent the player's knockback velocity too, as vanilla does. Unset saves the packets: every client moves
+     * other players by their positions alone. A gliding player's always goes out: modern clients roll the body by it.
+     */
+    public final @Nullable FieldValue<PlayerContext, Boolean> relayVelocity;
 
     /**
      * The tracker's gates on a player's relayed movement ({@code EntityTrackerEntry}). {@code impulse}: a knockback, a
@@ -82,6 +87,7 @@ public final class PlayerConfig {
         latencyInterval = b.latencyInterval;
         maskHealth = b.maskHealth;
         relayWear = b.relayWear;
+        relayVelocity = b.relayVelocity;
     }
 
     public Builder toBuilder() { return new Builder(this); }

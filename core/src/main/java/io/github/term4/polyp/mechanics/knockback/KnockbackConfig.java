@@ -259,7 +259,7 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
     }
 
     public final FieldValue<KnockbackContext, WireRule> wireRule;
-    /** Whether viewers are sent a melee hit's velocity too; vanilla sends it to the victim alone. Unset: viewers too. */
+    /** Whether viewers are sent a melee hit's velocity too; vanilla sends it to the victim alone. Unset: viewers too, where {@code PlayerConfig.relayVelocity} is on. */
     public final FieldValue<KnockbackContext, Boolean> meleeVelocityToViewers;
     /** Unset: {@link SendDelay#NOW}. */
     public final FieldValue<KnockbackContext, SendDelay> sendDelay;
