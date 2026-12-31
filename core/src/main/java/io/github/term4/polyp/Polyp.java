@@ -31,6 +31,7 @@ import io.github.term4.polyp.platform.SharedTeam;
 import io.github.term4.polyp.platform.clientmods.ClientMod;
 import io.github.term4.polyp.platform.clientmods.ClientMods;
 import io.github.term4.polyp.platform.clientmods.mods.AnimatiumMod;
+import io.github.term4.polyp.platform.clientmods.mods.OneClientMod;
 import io.github.term4.polyp.platform.clientmods.mods.ProtocolMod;
 import io.github.term4.polyp.platform.compatibility.CompatCreativeGuard;
 import io.github.term4.polyp.platform.compatibility.CompatPickBlock;
@@ -117,7 +118,7 @@ public final class Polyp {
     public BiFunction<PlayerConnection, GameProfile, ? extends PolypPlayer> playerFactory = PolypPlayer::new;
 
     /** Client mod adapters registered at init; edit before it. Later ones go through {@link ClientMods#register}. */
-    public final List<ClientMod> clientModAdapters = new ArrayList<>(List.of(new AnimatiumMod(), ProtocolMod.cuttlefish()));
+    public final List<ClientMod> clientModAdapters = new ArrayList<>(List.of(new AnimatiumMod(), new OneClientMod(), ProtocolMod.cuttlefish()));
 
     private final EventNode<@NotNull Event> root = EventNode.all("polyp:root");
     private final EventNode<@NotNull Event> apiEvents = EventNode.all("polyp:api-events");
