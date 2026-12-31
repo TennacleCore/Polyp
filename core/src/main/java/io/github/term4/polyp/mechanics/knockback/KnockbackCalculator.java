@@ -88,7 +88,8 @@ public final class KnockbackCalculator {
 
         double resisted = cfg.resistance().factor(resistanceOf(t));
         if (resisted <= 0) return null;
-        Vec kb = normKb.direction().mul(normKb.h(), normKb.v(), normKb.h()).mul(resisted);
+        Vec scale = new Vec(cfg.horizontalScale(), cfg.verticalScale(), cfg.horizontalScale());
+        Vec kb = normKb.direction().mul(normKb.h(), normKb.v(), normKb.h()).mul(resisted).mul(scale);
         // vanilla scales the extra horizontally by level; vertical is fixed
         Vec kbe = extraKb != null
                 ? extraKb.direction().mul(extraKb.h() * extraLevel, extraKb.v(), extraKb.h() * extraLevel).mul(resisted)
@@ -107,7 +108,8 @@ public final class KnockbackCalculator {
         }
         Vec vel = KnockbackSystem.foldPull(t, estimate, onGround);
 
-        var state = new KnockbackPipeline.State(stateCtx, cfg, vel, kb, kbe, extraLevel, onGround);
+        double extraPower = kbe != null ? Math.hypot(kbe.x(), kbe.z()) : 0;
+        var state = new KnockbackPipeline.State(stateCtx, cfg, vel, kb, kbe != null ? kbe.mul(scale) : null, extraLevel, extraPower, onGround);
         Vec kbVec = KnockbackPipeline.run(cfg.stages(), state);
 
         return new KnockbackResult(new Vec(kbVec.x() * tps, kbVec.y() * tps, kbVec.z() * tps), cfg);
@@ -184,8 +186,8 @@ public final class KnockbackCalculator {
     public static Vec vanillaBounds(Vec kb, boolean afterExtra, KnockbackConfigResolver.ResolvedKnockbackConfig cfg) {
         KnockbackConfig.Bounds h = afterExtra ? cfg.extraHorizontalBounds() : cfg.horizontalBounds();
         KnockbackConfig.Bounds v = afterExtra ? cfg.extraVerticalBounds() : cfg.verticalBounds();
-        if (h != null) kb = applyHorizontalBounds(kb, h);
-        if (v != null) kb = applyVerticalBounds(kb, v);
+        if (h != null) kb = applyHorizontalBounds(kb, h.scaled(cfg.horizontalScale()));
+        if (v != null) kb = applyVerticalBounds(kb, v.scaled(cfg.verticalScale()));
         return kb;
     }
 

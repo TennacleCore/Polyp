@@ -149,6 +149,10 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         public static Bounds of(@Nullable Double lower, @Nullable Double upper) {
             return new Bounds(lower, upper);
         }
+
+        Bounds scaled(double by) {
+            return by == 1 ? this : new Bounds(lower != null ? lower * by : null, upper != null ? upper * by : null);
+        }
     }
 
     /** Recent-sprint window (ticks) for the melee sprint {@code +1} extra level; {@code 0} = live sprint state only. */
@@ -163,6 +167,10 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
     public final FieldValue<KnockbackContext, Double> extraHorizontal;
     /** Extra vertical strength (level-independent); vanilla 1.8 {@code 0.1}. */
     public final FieldValue<KnockbackContext, Double> extraVertical;
+    /** Multiplies every horizontal strength and bound, whatever the preset's own; unset 1. */
+    public final FieldValue<KnockbackContext, Double> horizontalScale;
+    /** {@link #horizontalScale} for the vertical ones, 26.x's second lift included. */
+    public final FieldValue<KnockbackContext, Double> verticalScale;
     /** Clamp on the folded base horizontal magnitude; {@code null} = none. */
     public final FieldValue<KnockbackContext, Bounds> horizontalBounds;
     /** Clamp on the folded base vertical; vanilla 1.8 caps at {@code 0.4f}. */
@@ -313,6 +321,8 @@ public final class KnockbackConfig extends Config<KnockbackContext, KnockbackCon
         vertical = b.vertical;
         extraHorizontal = b.extraHorizontal;
         extraVertical = b.extraVertical;
+        horizontalScale = b.horizontalScale;
+        verticalScale = b.verticalScale;
         horizontalBounds = b.horizontalBounds;
         verticalBounds = b.verticalBounds;
         extraHorizontalBounds = b.extraHorizontalBounds;

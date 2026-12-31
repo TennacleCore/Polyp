@@ -63,6 +63,15 @@ class ModernKnockbackTest extends HeadlessServerTest {
     }
 
     @Test
+    void scalesEachAxis() {
+        KnockbackConfig half = KnockbackConfig.builder(Knockback.melee()).horizontalScale(0.5).verticalScale(1.5).build();
+        assertEquals(0.5 * (HURT / 2 + 0.5) * 20, hit(72, half, 1, 0).z(), 1e-6);
+        assertEquals(1.5 * 0.4 * 20, hit(74, half, 1, 0).y(), 1e-6);
+        KnockbackConfig up = KnockbackConfig.builder(Knockback.melee()).horizontalScale(0.0).build();
+        assertEquals(new Vec(0, 0.4 * 20, 0), hit(76, up, 1, 0));
+    }
+
+    @Test
     void fullResistanceIsNoPush() {
         assertNull(hit(66, Knockback.melee(), 1, 1.0));
     }

@@ -34,23 +34,27 @@ public final class KnockbackPipeline {
         /** The assembled extra vector (sprint/enchant, already level-scaled), or {@code null} when the level is 0. */
         public final @Nullable Vec extra;
         public final double extraLevel;
+        /** {@link #extra}'s horizontal strength before {@code horizontalScale}: what 26.x lifts by. */
+        public final double extraPower;
         /** The ground state the knockback reads: the server's, or a sync's prediction. */
         public final boolean victimOnGround;
         public Vec kb;
 
         public State(KnockbackConfigResolver.KnockbackContext ctx, KnockbackConfigResolver.ResolvedKnockbackConfig cfg,
                      Vec victimVelocity, Vec base, @Nullable Vec extra, double extraLevel) {
-            this(ctx, cfg, victimVelocity, base, extra, extraLevel, MotionTracker.onGround(ctx.snap().target()));
+            this(ctx, cfg, victimVelocity, base, extra, extraLevel, extra != null ? Math.hypot(extra.x(), extra.z()) : 0,
+                    MotionTracker.onGround(ctx.snap().target()));
         }
 
         public State(KnockbackConfigResolver.KnockbackContext ctx, KnockbackConfigResolver.ResolvedKnockbackConfig cfg,
-                     Vec victimVelocity, Vec base, @Nullable Vec extra, double extraLevel, boolean victimOnGround) {
+                     Vec victimVelocity, Vec base, @Nullable Vec extra, double extraLevel, double extraPower, boolean victimOnGround) {
             this.ctx = ctx;
             this.cfg = cfg;
             this.victimVelocity = victimVelocity;
             this.base = base;
             this.extra = extra;
             this.extraLevel = extraLevel;
+            this.extraPower = extraPower;
             this.victimOnGround = victimOnGround;
             this.kb = base;
         }
@@ -77,14 +81,13 @@ public final class KnockbackPipeline {
     /** 26.x: the extra is a knockback of its own, halving what the first left and lifting by its own power. */
     public static final Stage SECOND_PUSH = s -> {
         if (s.extra == null) return;
-        double power = Math.hypot(s.extra.x(), s.extra.z());
-        s.kb = new Vec(s.kb.x() / 2 + s.extra.x(), s.kb.y() / 2 + power, s.kb.z() / 2 + s.extra.z());
+        s.kb = new Vec(s.kb.x() / 2 + s.extra.x(), s.kb.y() / 2 + s.extraPower * s.cfg.verticalScale(), s.kb.z() / 2 + s.extra.z());
     };
 
     /** 26.x Punch ({@code AbstractArrow.doKnockback}): a plain push, unhalved and past the airborne gate; its lift is a flat {@code extraVertical}. */
     public static final Stage PUSH_EXTRA = s -> {
         if (s.extra == null) return;
-        s.kb = new Vec(s.kb.x() + s.extra.x(), s.kb.y() + s.cfg.extraVertical(), s.kb.z() + s.extra.z());
+        s.kb = new Vec(s.kb.x() + s.extra.x(), s.kb.y() + s.cfg.extraVertical() * s.cfg.verticalScale(), s.kb.z() + s.extra.z());
     };
 
     /** 26.x's order: {@link #SECOND_PUSH} in place of {@link #COMBINE_EXTRA}. */
