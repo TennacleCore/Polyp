@@ -76,8 +76,8 @@ class MmcPearlTest extends HeadlessServerTest {
     @Test
     void westFaceSidestep() {
         for (int y = 64; y <= 70; y++)
-            for (int z = 559; z <= 561; z++) instance.setBlock(560, y, z, Block.STONE);
-        Pos from = new Pos(555.5, 65, 560.5, -90f, 0f);
+            for (int z = 659; z <= 661; z++) instance.setBlock(560, y, z, Block.STONE);
+        Pos from = new Pos(555.5, 65, 660.5, -90f, 0f);
         FakePlayer shooter = FakePlayer.connect(instance, from, "MmcPearlWest");
         try {
             Landed l = throwPearl(shooter, from, modern());
