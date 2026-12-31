@@ -22,6 +22,7 @@ import io.github.term4.polyp.mechanics.blocking.BlockingTypeConfig;
 import io.github.term4.polyp.mechanics.consumable.ConsumableConfig;
 import io.github.term4.polyp.mechanics.consumable.ConsumableTypeConfig;
 import io.github.term4.polyp.mechanics.cooldown.CooldownConfig;
+import io.github.term4.polyp.mechanics.containers.ContainersConfig;
 import io.github.term4.polyp.mechanics.damage.DamageConfig;
 import io.github.term4.polyp.mechanics.damage.DeathConfig;
 import io.github.term4.polyp.mechanics.damage.types.DamageTypeConfig;
@@ -197,6 +198,7 @@ public final class PathEdits {
         MEMBERS.put("hunger", new Member(MechanicsKeys.HUNGER, HungerConfig.class));
         MEMBERS.put("vri", new Member(MechanicsKeys.VRI, VriConfig.class));
         MEMBERS.put("fluids", new Member(MechanicsKeys.FLUIDS, FluidsConfig.class));
+        MEMBERS.put("containers", new Member(MechanicsKeys.CONTAINERS, ContainersConfig.class));
         MEMBERS.put("player", new Member(MechanicsKeys.PLAYER, PlayerConfig.class));
         MEMBERS.put("item-damage", new Member(MechanicsKeys.ITEM_DAMAGE, ItemEntityHealthConfig.class));
         MEMBERS.put("durability", new Member(MechanicsKeys.DURABILITY, DurabilityConfig.class));

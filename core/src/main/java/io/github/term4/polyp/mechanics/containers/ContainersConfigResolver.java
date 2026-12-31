@@ -50,7 +50,8 @@ public final class ContainersConfigResolver {
     /** {@code declared} (a position's own kind) over the config's entry for the block; {@code null} = not a container. */
     public static @Nullable ResolvedContainer resolve(@Nullable ContainersConfig cfg, @Nullable ContainerTypeConfig declared,
                                                       ContainerContext ctx) {
-        ContainerTypeConfig entry = declared != null ? declared : cfg != null ? cfg.typeConfig(ctx.block()) : null;
+        ContainerTypeConfig entry = declared != null ? declared
+                : cfg != null && FieldValue.resolve(cfg.enabled, ctx, true) ? cfg.typeConfig(ctx.block()) : null;
         if (entry == null) return null;
         ContainerTypeConfig tc = Config.layer(ContainerTypeConfig.builder().build(),
                 cfg != null ? cfg.defaults() : null, entry, ctx);

@@ -20,7 +20,7 @@ class PresetCompletenessTest extends HeadlessServerTest {
 
     private static final String BOTH = """
             COMPAT FIXES LIGHTNING TICK_SCALING
-            ATTRIBUTES.enabled DURABILITY.enabled HUNGER.enabled ITEM_DAMAGE.enabled
+            ATTRIBUTES.enabled CONTAINERS.enabled DURABILITY.enabled HUNGER.enabled ITEM_DAMAGE.enabled
             DAMAGE.hitHold DAMAGE.overdamageSilent DAMAGE.silent
             DEATH.deathProtectionClears DEATH.deathProtectionHealth DEATH.spilled
             EXPERIENCE.toNextLevel FLUIDS.bucketKept HUNGER.exhaustionScale

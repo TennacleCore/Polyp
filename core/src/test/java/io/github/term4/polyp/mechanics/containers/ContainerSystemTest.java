@@ -115,6 +115,22 @@ class ContainerSystemTest extends HeadlessServerTest {
     }
 
     @Test
+    void offNothingOpens() {
+        BlockVec pos = new BlockVec(12, Y, Z);
+        FakePlayer p = FakePlayer.connect(instance, new Pos(12.5, Y, Z + 2.5), "ChestRefused");
+        try {
+            instance.setBlock(pos, Block.CHEST);
+            polyp.profiles().setInstance(instance, MechanicsKeys.CONTAINERS, Containers.config().toBuilder().enabled(false).build());
+            assertFalse(click(p, pos).isBlockingItemUse());
+            assertNull(p.player.getOpenInventory());
+        } finally {
+            polyp.profiles().setInstance(instance, MechanicsKeys.CONTAINERS, null);
+            instance.setBlock(pos, Block.AIR);
+            p.player.remove();
+        }
+    }
+
+    @Test
     void sneakingWithAnItemPlaces() {
         BlockVec pos = new BlockVec(14, Y, Z);
         FakePlayer p = FakePlayer.connect(instance, new Pos(14.5, Y, Z + 2.5), "SneakPlacer");
