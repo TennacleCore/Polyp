@@ -21,7 +21,6 @@ import java.net.SocketAddress;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * A fully joined player over a packet-capturing connection, for tests inside the shared {@link HeadlessServerTest}
@@ -32,7 +31,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class FakePlayer {
 
     public final Player player;
-    public final List<SendablePacket> sent = new CopyOnWriteArrayList<>();
+    public final List<SendablePacket> sent = new PacketLog();
 
     private FakePlayer(Player player) { this.player = player; }
 
