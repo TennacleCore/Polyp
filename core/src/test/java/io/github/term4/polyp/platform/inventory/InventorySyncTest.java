@@ -120,6 +120,25 @@ class InventorySyncTest extends HeadlessServerTest {
     }
 
     @Test
+    void copyGoesByTheAbility() {
+        FakePlayer p = join("SyncCopy", MODERN);
+        try {
+            ItemStack gold = ItemStack.of(Material.GOLD_INGOT, 3);
+            give(p, 0, gold);
+            feed(p, click(p, 0, HOTBAR_0, 2, ClickType.CLONE, Map.of(), ItemStack.AIR));
+            assertTrue(p.player.getInventory().getCursorItem().isAir(), "survival copies nothing");
+            p.player.setInstantBreak(true);
+            p.sent.clear();
+            feed(p, click(p, 0, HOTBAR_0, 2, ClickType.CLONE, Map.of(), gold.withAmount(64)));
+            assertEquals(gold.withAmount(64), p.player.getInventory().getCursorItem());
+            assertEquals(gold, p.player.getInventory().getItemStack(0));
+            assertTrue(p.sent(SetCursorItemPacket.class).isEmpty(), "as the client had it");
+        } finally {
+            p.player.remove();
+        }
+    }
+
+    @Test
     void staleStateResendsAll() {
         FakePlayer p = join("SyncStale", MODERN);
         try {

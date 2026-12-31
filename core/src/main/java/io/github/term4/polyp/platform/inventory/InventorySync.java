@@ -69,8 +69,8 @@ public final class InventorySync {
 
     /** 1.8: clicks are followed with its own click logic ({@link LegacyClicks}). */
     private static final int LEGACY_PROTOCOL = 47;
-    /** 1.17: a click carries the client's own post-click slots and cursor. */
-    private static final int REPORTS_CLICKS_PROTOCOL = 755;
+    /** 1.17: a click carries the client's own post-click slots and cursor, so a refused one is corrected slot by slot. */
+    public static final int REPORTS_CLICKS_PROTOCOL = 755;
     /** 1.13.1: the first client that predicts its own Q drop. */
     private static final int PREDICTS_DROPS_PROTOCOL = 401;
     /** 1.14.4: holds a use while the stack is the same item; 1.14 still wants the same object (1.14.1-1.14.3 unread). */
@@ -142,7 +142,7 @@ public final class InventorySync {
             if (sync.stale(packet.windowId())) return;
             sync.clicking(true);
             try {
-                if (!sync.applyLegacy(packet)) next.accept(packet, player);
+                if (!sync.applyLegacy(packet) && !sync.cloned(packet)) next.accept(packet, player);
             } finally {
                 sync.clicking(false);
                 sync.afterClick();
@@ -271,6 +271,27 @@ public final class InventorySync {
         return container != null && container.windowId == windowId ? container.stateId() : 0;
     }
 
+    /** A clone click by vanilla's rule, the ability and not the game mode; Minestom's own copies nothing. */
+    boolean cloned(@NotNull ClientClickWindowPacket packet) {
+        if (packet.clickType() != ClientClickWindowPacket.ClickType.CLONE || !player.isInstantBreak()) return false;
+        AbstractInventory inventory = packet.windowId() == 0 ? player.getInventory() : player.getOpenInventory();
+        if (inventory == null || packet.slot() < 0) return false;
+        Integer size = packet.windowId() == 0 ? null : inventory.getSize();
+        Click click = player.getClickPreprocessor().processClick(packet, size);
+        if (click == null) return false;
+        player.UNSAFE_changeDidCloseInventory(false);
+        Click.Window target = Click.toWindow(click, size);
+        AbstractInventory clicked = target.inOpened() ? inventory : player.getInventory();
+        InventoryPreClickEvent event = new InventoryPreClickEvent(clicked, player, target.click());
+        EventDispatcher.call(event);
+        boolean closed = player.didCloseInventory();
+        player.UNSAFE_changeDidCloseInventory(false);
+        if (closed || event.isCancelled() || !player.getInventory().getCursorItem().isAir()) return true;
+        ItemStack item = clicked.getItemStack(target.click().slot());
+        if (!item.isAir()) player.getInventory().setCursorItem(item.withAmount(item.maxStackSize()));
+        return true;
+    }
+
     /**
      * A 1.8 click applied as a 1.8 server applies it, with the client's own logic, so the client's prediction holds by
      * construction; false leaves it to Minestom (the crafting grid, a window the port does not model).
@@ -317,7 +338,7 @@ public final class InventorySync {
         }
         ItemStack[] before = items.clone();
         ItemStack cursor = serverClicks.click(layout, items, player.getInventory().getCursorItem(), slot,
-                packet.button(), mode, player.getGameMode() == GameMode.CREATIVE);
+                packet.button(), mode, player.isInstantBreak());
         if (cursor == null) {
             // a drag that ended over the crafting grid
             if (click != null) inventory.handleClick(player, click);
@@ -374,7 +395,7 @@ public final class InventorySync {
         if (mode == 0 && click.button() == 0 && slot >= 0 && slot < shown.length
                 && !click.clickedItem().equals(hashOfView(shown[slot]))) return false;
         ItemStack after = legacyClicks.click(layout, shown, carried, slot, click.button(), mode,
-                player.getGameMode() == GameMode.CREATIVE);
+                player.isInstantBreak());
         if (after == null) return false;
         for (int i = 0; i < shown.length; i++) window.slot(i).sent(shown[i]);
         cursor.sent(after);
