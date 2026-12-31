@@ -145,8 +145,14 @@ public final class MechanicsProfiles {
     public <C> @Nullable C resolve(@Nullable Entity subject, ConfigKey<C> key) {
         MechanicsProfile player = subject instanceof Player p ? p.getTag(PROFILE) : null;
         Instance in = subject != null ? subject.getInstance() : null;
-        return walk(player, in != null ? MechanicsWorld.of(subject).getTag(PROFILE) : null,
+        return walk(player, in != null ? worldOf(subject).getTag(PROFILE) : null,
                 in != null ? in.getTag(PROFILE) : null, global, key, subject);
+    }
+
+    // a player bound to no world plays by the one they watch
+    private static MechanicsWorld worldOf(Entity subject) {
+        MechanicsWorld bound = MechanicsWorld.binding(subject);
+        return bound != null ? bound : MechanicsWorld.viewed(subject);
     }
 
     /** The effective value of {@code key} for a WORLD with no entity in hand - a sourceless explosion, a
@@ -188,7 +194,7 @@ public final class MechanicsProfiles {
         if (subject != null) {
             Instance in = subject.getInstance();
             if (in != null) {
-                world = MechanicsWorld.of(subject).getTag(PROFILE);
+                world = worldOf(subject).getTag(PROFILE);
                 instance = in.getTag(PROFILE);
             }
         }
