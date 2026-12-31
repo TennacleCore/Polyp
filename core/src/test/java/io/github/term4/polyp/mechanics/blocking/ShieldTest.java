@@ -15,6 +15,9 @@ import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.listener.UseItemListener;
+import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
+import net.minestom.server.network.packet.server.play.EntityMetaDataPacket;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -54,8 +57,10 @@ class ShieldTest extends HeadlessServerTest {
             attacker.player.setItemInMainHand(ItemStack.of(weapon));
             defender.player.setItemInHand(PlayerHand.OFF, shield);
             defender.player.refreshItemUse(PlayerHand.OFF, 72000);
+            defender.player.refreshActiveHand(true, true, false);
             for (int i = 0; i < raisedTicks; i++) defender.player.tick(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
             defender.sent.clear();
+            attacker.sent.clear();
             polyp.module(AttackSystem.class).apply(new AttackSnapshot(attacker.player, defender.player, null));
             check.accept(attacker, defender);
         } finally {
@@ -125,5 +130,30 @@ class ShieldTest extends HeadlessServerTest {
             assertFalse(d.player.isUsingItem());
             assertTrue(services.cooldowns().isOnCooldown(d.player, Material.SHIELD));
         });
+    }
+
+    @Test
+    void stunLowersTheShield() {
+        swing(180f, 6, Material.IRON_AXE, (a, d) -> {
+            assertFalse(d.player.getPlayerMeta().isHandActive());
+            assertTrue(handLowered(d, d), "the holder's client keeps blocking until told");
+            assertTrue(handLowered(a, d));
+        });
+    }
+
+    @Test
+    void heldKeyWaitsOutTheStun() {
+        swing(180f, 6, Material.IRON_AXE, (a, d) -> {
+            var use = new ClientUseItemPacket(PlayerHand.OFF, 0, 180f, 0f);
+            UseItemListener.useItemListener(use, d.player);
+            assertFalse(d.player.isUsingItem());
+            assertFalse(d.player.getPlayerMeta().isHandActive());
+        });
+    }
+
+    private static boolean handLowered(FakePlayer screen, FakePlayer holder) {
+        return screen.sent(EntityMetaDataPacket.class).stream().filter(m -> m.entityId() == holder.player.getEntityId())
+                .map(m -> m.entries().get(8))
+                .anyMatch(e -> e != null && ((Byte) e.value() & 1) == 0);
     }
 }

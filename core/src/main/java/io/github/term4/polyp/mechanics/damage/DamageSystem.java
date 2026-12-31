@@ -53,7 +53,7 @@ import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.entity.Player;
-import net.minestom.server.entity.PlayerHand;
+import io.github.term4.polyp.util.HeldItems;
 import net.minestom.server.entity.damage.Damage;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.network.packet.server.play.DamageEventPacket;
@@ -837,10 +837,7 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
         StuckArrows.clear(entity);
         // vanilla die() calls stopUsingItem; Minestom's kill() leaves the use timer armed, so an eat/drink
         // finishes on the corpse (effects applied, item consumed) and a block survives the death
-        if (entity instanceof Player p && p.isUsingItem()) {
-            p.refreshActiveHand(false, p.getItemUseHand() == PlayerHand.OFF, false);
-            p.clearItemUse();
-        }
+        if (entity instanceof Player p) HeldItems.stopUsing(p);
     }
 
     private static @Nullable TickState getDamageInvul(LivingEntity le) {

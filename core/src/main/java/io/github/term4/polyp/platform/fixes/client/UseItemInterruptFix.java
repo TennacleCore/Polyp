@@ -11,6 +11,7 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.tracking.ClientFact;
 import net.minestom.server.entity.Player;
+import io.github.term4.polyp.util.HeldItems;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
@@ -47,11 +48,11 @@ public final class UseItemInterruptFix {
             if (start == null) return;
             boolean slotMoved = hand == PlayerHand.MAIN && p.getHeldSlot() != start.heldSlot();
             if (!slotMoved && p.getItemInHand(hand).material() == start.material()) return;
-            interrupt(p, hand);
+            interrupt(p);
         });
 
         node.addListener(EntityAttackEvent.class, e -> {
-            if (e.getEntity() instanceof Player p && p.getItemUseHand() != null && !cut(p)) interrupt(p, p.getItemUseHand());
+            if (e.getEntity() instanceof Player p && p.getItemUseHand() != null && !cut(p)) interrupt(p);
         });
     }
 
@@ -60,16 +61,15 @@ public final class UseItemInterruptFix {
     public static void onOutgoing(@NotNull Player p, @NotNull SendablePacket packet) {
         if (p.getItemUseHand() != PlayerHand.MAIN || !Polyp.getInstance().clientInfo().has(p, ClientFact.LEGACY_ITEM_USE)) return;
         if (p instanceof PolypPlayer op && op.inventorySync().recounting()) return;
-        if (rewritesHand(packet, p.getHeldSlot())) interrupt(p, PlayerHand.MAIN);
+        if (rewritesHand(packet, p.getHeldSlot())) interrupt(p);
     }
 
     private static boolean cut(Player p) {
         return p instanceof PolypPlayer op && op.inventorySync().useCut();
     }
 
-    private static void interrupt(Player p, PlayerHand hand) {
-        p.refreshActiveHand(false, hand == PlayerHand.OFF, false);
-        p.clearItemUse();
+    private static void interrupt(Player p) {
+        HeldItems.stopUsing(p);
         p.removeTag(USE_START);
     }
 

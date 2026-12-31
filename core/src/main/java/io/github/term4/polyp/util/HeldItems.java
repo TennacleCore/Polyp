@@ -24,6 +24,14 @@ public final class HeldItems {
         player.setItemInHand(hand, held.withAmount(held.amount() - 1));
     }
 
+    /** {@code stopUsingItem}: the hand goes down on every screen, the player's own included. */
+    public static void stopUsing(Player player) {
+        PlayerHand hand = player.getItemUseHand();
+        if (hand == null) return;
+        player.refreshActiveHand(false, hand == PlayerHand.OFF, false);
+        player.clearItemUse();
+    }
+
     /** Vanilla's server swing for a use, to viewers alone: a 26.3+ client predicts its own and sends nothing. */
     public static void useSwing(Player player, PlayerHand hand) {
         // an older client sends its own; PolypPlayer keeps that one and drops this

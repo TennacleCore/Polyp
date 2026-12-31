@@ -31,7 +31,7 @@ class PresetCompletenessTest extends HeadlessServerTest {
             KNOCKBACK.extraHorizontalBounds KNOCKBACK.horizontalBounds KNOCKBACK.syncAdvanceAirborne
             KNOCKBACK.syncHorizon KNOCKBACK.syncLanding KNOCKBACK.syncLatency KNOCKBACK.velocity
             KNOCKBACK.velocityCap KNOCKBACK.wireRule
-            PLAYER.maskHealth PLAYER.packetDelay PLAYER.tickPing
+            PLAYER.maskHealth PLAYER.packetDelay PLAYER.relayWear PLAYER.tickPing
             VRI.endCrystalRules VRI.itemPhysics VRI.respawnAnchorRules VRI.tossRules
             """;
 
@@ -48,7 +48,7 @@ class PresetCompletenessTest extends HeadlessServerTest {
     private static final String MODERN = """
             TNT
             ATTACK.legacySightGate BLOCKS.falls DURABILITY.helmetWear GLIDE.canGlide GLIDE.glider
-            PLAYER.positionBroadcastInterval PLAYER.positionRelay
+            PLAYER.positionBroadcastInterval PLAYER.positionRelay PLAYER.relayWear
             """;
 
     @Test

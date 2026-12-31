@@ -40,6 +40,11 @@ public final class PlayerConfig {
     public final @Nullable FieldValue<PlayerContext, Integer> latencyInterval;
     /** Other clients learn only whether the player lives, not their health or absorption. Unset sends both, as vanilla does. */
     public final @Nullable FieldValue<PlayerContext, Boolean> maskHealth;
+    /**
+     * Others are sent the player's item again when only its durability changed. Unset sends it, as vanilla does, and
+     * a client draws the item out of use until its next tick: a raised shield flickers on every hit it takes.
+     */
+    public final @Nullable FieldValue<PlayerContext, Boolean> relayWear;
 
     /**
      * The tracker's gates on a player's relayed movement ({@code EntityTrackerEntry}). {@code impulse}: a knockback, a
@@ -76,6 +81,7 @@ public final class PlayerConfig {
         inputOrder = b.inputOrder;
         latencyInterval = b.latencyInterval;
         maskHealth = b.maskHealth;
+        relayWear = b.relayWear;
     }
 
     public Builder toBuilder() { return new Builder(this); }

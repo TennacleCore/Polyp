@@ -70,6 +70,7 @@ public final class PlayerConfigApplier {
         op.inputOrder(cfg != null ? FieldValue.resolve(cfg.inputOrder, ctx) : null);
         op.latencyInterval(cfg != null ? FieldValue.resolve(cfg.latencyInterval, ctx) : null);
         op.maskHealth(cfg != null && Boolean.TRUE.equals(FieldValue.resolve(cfg.maskHealth, ctx)));
+        op.relayWear(cfg == null || !Boolean.FALSE.equals(FieldValue.resolve(cfg.relayWear, ctx)));
         // one pass from the resolved config (all-off when no scope sets it), so a profile swap is a clean mode SWITCH -
         // the previous mode's state never sticks
         CompatConfig compat = profile.get(MechanicsKeys.COMPAT);

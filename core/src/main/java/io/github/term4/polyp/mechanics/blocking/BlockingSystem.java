@@ -18,6 +18,7 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
+import io.github.term4.polyp.util.HeldItems;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
@@ -189,7 +190,7 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
         if (ticks <= 0) return;
         CooldownSystem cooldowns = services.cooldowns();
         if (cooldowns != null) cooldowns.arm(p, item.material(), ticks);
-        p.clearItemUse();
+        HeldItems.stopUsing(p);
         if (block.disableSound() != null) {
             Fx.play(services, Fx.SHIELD_DISABLE, FxContext.of(p).withDetail(block.disableSound()));
         }

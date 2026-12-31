@@ -50,6 +50,7 @@ public final class Mmc {
                         .build())
                 .mutate(MechanicsKeys.PLAYER, p -> PlayerConfig.builder(p)
                         .tickPing(true)
+                        .relayWear(false)
                         .inputOrder(InputOrder.VANILLA.onArrival(ClientAttackPacket.class)) // knockback one round trip after the click; experimental
                         .build())
                 .mutate(MechanicsKeys.BLOCKING, Mmc::shieldStun)

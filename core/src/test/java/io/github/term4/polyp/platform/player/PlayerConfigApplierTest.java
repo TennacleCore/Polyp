@@ -9,6 +9,10 @@ import io.github.term4.polyp.platform.compatibility.PlayerBox;
 import io.github.term4.polyp.platform.clientmods.Capability;
 import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
+import net.minestom.server.network.packet.server.play.EntityEquipmentPacket;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.attribute.Attribute;
@@ -44,6 +48,33 @@ class PlayerConfigApplierTest extends HeadlessServerTest {
             Polyp.getInstance().profiles().setPlayer(p.player, null);
             p.player.remove();
         }
+    }
+
+    @Test
+    void wearStaysWithTheHolder() {
+        FakePlayer holder = FakePlayer.connect(instance, new Pos(520.5, 65, 500.5), "WearHolder");
+        FakePlayer viewer = FakePlayer.connect(instance, new Pos(522.5, 65, 500.5), "WearViewer");
+        try {
+            ItemStack shield = ItemStack.of(Material.SHIELD);
+            holder.player.setItemInOffHand(shield);
+            assertEquals(1, equips(viewer, () -> holder.player.setItemInOffHand(shield.with(DataComponents.DAMAGE, 3))));
+
+            scope(holder, MechanicsProfile.builder().set(MechanicsKeys.PLAYER, PlayerConfig.builder().relayWear(false).build()).build());
+            assertEquals(0, equips(viewer, () -> holder.player.setItemInOffHand(shield.with(DataComponents.DAMAGE, 6))));
+            assertEquals(6, holder.player.getItemInOffHand().get(DataComponents.DAMAGE));
+            assertEquals(1, equips(viewer, () -> holder.player.setItemInOffHand(ItemStack.AIR)));
+            assertEquals(1, equips(viewer, () -> holder.player.setItemInOffHand(shield.with(DataComponents.DAMAGE, 6))));
+        } finally {
+            Polyp.getInstance().profiles().setPlayer(holder.player, null);
+            holder.player.remove();
+            viewer.player.remove();
+        }
+    }
+
+    private static long equips(FakePlayer viewer, Runnable change) {
+        viewer.sent.clear();
+        change.run();
+        return viewer.sent(EntityEquipmentPacket.class).size();
     }
 
     @Test

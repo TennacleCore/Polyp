@@ -76,6 +76,8 @@ import java.util.concurrent.ArrayBlockingQueue;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.component.DataComponents;
+import net.minestom.server.item.ItemStack;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -308,6 +310,25 @@ public class PolypPlayer extends Player implements ExternallyTickable {
         this.measuredLatency = latency;
         if (latencyInterval == null) super.refreshLatency(latency);
         else LatencyBatch.add(this);
+    }
+
+    private volatile boolean relayWear = true;
+
+    void relayWear(boolean relay) {
+        relayWear = relay;
+    }
+
+    @Override
+    public void syncEquipment(@NotNull EquipmentSlot slot, @NotNull ItemStack stack) {
+        // called before the slot is written
+        if (!relayWear && onlyWearDiffers(getEquipment(slot), stack)) return;
+        super.syncEquipment(slot, stack);
+    }
+
+    private static boolean onlyWearDiffers(ItemStack before, ItemStack after) {
+        Integer wear = after.get(DataComponents.DAMAGE);
+        return !before.isAir() && wear != null && !wear.equals(before.get(DataComponents.DAMAGE))
+                && before.with(DataComponents.DAMAGE, wear).equals(after);
     }
 
     private volatile boolean maskHealth;

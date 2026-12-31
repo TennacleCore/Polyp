@@ -3,6 +3,7 @@ package io.github.term4.polyp.platform.fixes.client;
 import net.minestom.server.listener.UseItemListener;
 import net.minestom.server.tag.Tag;
 import net.minestom.server.event.player.PlayerPacketEvent;
+import io.github.term4.polyp.util.HeldItems;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.MinecraftServer;
 import io.github.term4.polyp.platform.player.PolypPlayer;
@@ -34,10 +35,7 @@ public final class LegacyUseOnBlockFix {
             if (!polyp.clientInfo().isLegacy(p)) return;
             // a drawing 1.8 client never re-sends C08: a repeat press means ITS draw restarted and the release was
             // lost - restart, never span (vanilla's reference no-op would bank the lost gap). A recount spans, as in 1.8
-            if (p.getItemUseHand() != null && !(p instanceof PolypPlayer op && op.inventorySync().useCut())) {
-                p.refreshActiveHand(false, p.getItemUseHand() == PlayerHand.OFF, false);
-                p.clearItemUse();
-            }
+            if (!(p instanceof PolypPlayer op && op.inventorySync().useCut())) HeldItems.stopUsing(p);
             // the 1.8 client follows a refused block click with its own use_item (a rod, a bow at a plain block);
             // synthesize only when none arrives this tick, or the rod casts and retrieves in one click
             p.setTag(PENDING, true);
