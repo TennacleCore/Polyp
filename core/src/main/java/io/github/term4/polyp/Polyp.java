@@ -281,8 +281,6 @@ public final class Polyp {
         if (installWorldSounds) WorldSounds.install(this);
         if (guardCraftingGrid) CraftingGrid.install(this);
         profiles.onChange(changed -> {
-            ProjectileSystem projectiles = module(ProjectileSystem.class);
-            if (projectiles != null) projectiles.profileChanged(changed);
             if (changed != null) {
                 if (installPlayerProvider) PlayerConfigApplier.apply(this, changed);
                 return;

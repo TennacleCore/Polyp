@@ -14,15 +14,16 @@ import net.minestom.server.event.item.PlayerCancelItemUseEvent;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LauncherScopeTest extends HeadlessServerTest {
 
-    @BeforeAll
-    static void install() {
+    @BeforeEach
+    void install() {
+        polyp.unregister(ProjectileSystem.class);
         ProjectileSystem.install(polyp, Vanilla18.projectiles());
     }
 
@@ -50,5 +51,13 @@ class LauncherScopeTest extends HeadlessServerTest {
         polyp.profiles().setPlayer(modern.player, null);
         inst.getEntities().stream().filter(ProjectileEntity.class::isInstance).forEach(net.minestom.server.entity.Entity::remove);
         assertEquals(0, thrown(modern, inst), "gone with the profile");
+    }
+
+    @Test
+    void setBeforeAnyoneIsThere() {
+        Instance inst = flatInstance(null);
+        polyp.profiles().setInstance(inst, MechanicsKeys.PROJECTILES, Projectiles.config());
+        FakePlayer late = FakePlayer.connect(inst, new Pos(8.5, 70, 8.5), "TridentLate");
+        assertEquals(1, thrown(late, inst));
     }
 }

@@ -439,15 +439,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         return launchersOf(configFor(player)).contains(launcher);
     }
 
-    /** Mounts what {@code changed}'s scope lists, or every online player's. A mounted launcher stays, silent where no scope lists it. */
-    public void profileChanged(@Nullable Player changed) {
-        if (changed != null) {
-            mountLaunchers(configFor(changed));
-            return;
-        }
-        for (Player p : MinecraftServer.getConnectionManager().getOnlinePlayers()) mountLaunchers(configFor(p));
-    }
-
+    /** A mounted launcher stays, silent where no scope lists it. */
     private void mountLaunchers(ProjectileConfig cfg) {
         for (Shootable launcher : launchersOf(cfg)) {
             launchers.computeIfAbsent(launcher, l -> {
@@ -490,7 +482,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         return install(polyp, ProjectileConfig.builder().build());
     }
 
-    /** Mounts every registered type's trigger and the config's {@code shootables}; a scoped profile's mount when it first applies. Custom types register + {@link #enable} explicitly. */
+    /** Mounts every registered type's trigger and the config's {@code shootables}; a scoped profile's mount when it is set. Custom types register + {@link #enable} explicitly. */
     public static ProjectileSystem install(Polyp polyp, ProjectileConfig cfg) {
         ProjectileSystem system = new ProjectileSystem(polyp, cfg);
         system.registerVanillaDefaults();
@@ -500,7 +492,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         polyp.installModule(system);
         for (ProjectileType type : system.types.values()) system.mount(type);
         system.mountLaunchers(cfg);
-        system.profileChanged(null);
+        polyp.profiles().validator(MechanicsKeys.PROJECTILES, system::mountLaunchers);
         return system;
     }
 

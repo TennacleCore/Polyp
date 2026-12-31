@@ -25,6 +25,7 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.EnchantmentList;
 import net.minestom.server.item.enchant.Enchantment;
+import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.registry.RegistryKey;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +33,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -114,6 +116,7 @@ class CrossbowTest extends HeadlessServerTest {
             List<ItemStack> load = p.getItemInMainHand().get(DataComponents.CHARGED_PROJECTILES, List.of());
             assertEquals(3, load.size());
             assertEquals(4, p.getInventory().getItemStack(9).amount(), "only the center round costs an arrow");
+            assertDoesNotThrow(() -> NetworkBuffer.makeArray(ItemStack.NETWORK_TYPE, p.getItemInMainHand(), MinecraftServer.getRegistries()));
 
             bow.fire(p, PlayerHand.MAIN, p.getItemInMainHand(), load, system);
             assertTrue(p.getItemInMainHand().get(DataComponents.CHARGED_PROJECTILES, List.of()).isEmpty());

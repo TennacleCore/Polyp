@@ -25,7 +25,7 @@ import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.sound.SoundEvent;
-import net.minestom.server.utils.Unit;
+import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,6 +37,9 @@ import java.util.List;
  * next use fires the whole load. The volley rides the projectile system, so each round is its ammo's own type.
  */
 public final class Crossbow implements Shootable {
+
+    // vanilla's intangible_projectile: Minestom can't write that component to a client
+    private static final Tag<Boolean> INTANGIBLE = Tag.Boolean("polyp:intangible").defaultValue(false);
 
     private final CrossbowConfig config;
 
@@ -117,7 +120,7 @@ public final class Crossbow implements Shootable {
     }
 
     private static ItemStack intangible(ItemStack ammo) {
-        return ammo.withAmount(1).with(DataComponents.INTANGIBLE_PROJECTILE, Unit.INSTANCE);
+        return ammo.withAmount(1).withTag(INTANGIBLE, true);
     }
 
     // ProjectileWeaponItem.shoot: the center shot, then alternating sides
@@ -148,9 +151,9 @@ public final class Crossbow implements Shootable {
         if (proj instanceof ArrowEntity arrow) {
             arrow.setCritical(config.crits().test(p));
             arrow.setPierceLevel(config.pierce().applyAsInt(crossbow));
-            boolean intangible = round.has(DataComponents.INTANGIBLE_PROJECTILE);
+            boolean intangible = round.getTag(INTANGIBLE);
             arrow.setPickup(intangible ? ArrowEntity.Pickup.CREATIVE_ONLY : ArrowEntity.Pickup.ALLOWED);
-            arrow.setPickupItem(round.without(DataComponents.INTANGIBLE_PROJECTILE));
+            arrow.setPickupItem(round.withTag(INTANGIBLE, null));
             arrow.setGroundSound(Fx.CROSSBOW_HIT);
             TippedArrows.apply(arrow, round);
         }
