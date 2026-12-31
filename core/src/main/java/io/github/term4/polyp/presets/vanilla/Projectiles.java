@@ -19,6 +19,7 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.Wir
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
 import io.github.term4.polyp.mechanics.projectile.types.IceBall;
 import io.github.term4.polyp.mechanics.projectile.types.SpectralArrow;
+import io.github.term4.polyp.mechanics.projectile.types.ExperienceBottle;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Channeling;
 import io.github.term4.polyp.mechanics.attribute.catalog.enchant.Impaling;
@@ -82,6 +83,7 @@ public final class Projectiles {
                         trident(),
                         fireworkRocket(),
                         splashPotion(),
+                        experienceBottle(),
                         lingeringPotion(),
                         fishingBobber())
                 .shootables(LAUNCHERS)
@@ -216,6 +218,12 @@ public final class Projectiles {
                         .radius(3.0f).radiusOnUse(-0.5f).duration(600).waitTime(10).radiusPerTick(-3.0f / 600)
                         .reapplyDelay(20).applyEvery(5).minRadius(0.5f).instantStrength(0.5)
                         .build())
+                .build();
+    }
+
+    public static ProjectileTypeConfig experienceBottle() {
+        return modernDeltas(ProjectileTypeConfig.builder(BASE_18.typeConfig(ExperienceBottle.KEY)))
+                .gravity(0.07)
                 .build();
     }
 

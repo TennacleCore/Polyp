@@ -88,6 +88,7 @@ public final class Fx {
     public static final Key ARROW_CRIT = Key.key("polyp:arrow_crit");
     public static final Key THROW_SNOWBALL = Key.key("polyp:throw_snowball");
     public static final Key THROW_WIND_CHARGE = Key.key("polyp:throw_wind_charge");
+    public static final Key THROW_EXPERIENCE_BOTTLE = Key.key("polyp:throw_experience_bottle");
     public static final Key THROW_EGG = Key.key("polyp:throw_egg");
     public static final Key THROW_ICE_BALL = Key.key("polyp:throw_ice_ball");
     public static final Key ICE_BALL_BREAK = Key.key("polyp:ice_ball_break");
@@ -240,6 +241,7 @@ public final class Fx {
                         Sound.Source.NEUTRAL, 0.7f, 0.6f + jitterPitch(0.4f)))
                 .register(FIRE_DOUSE, ctx -> ctx.emit(Recipients.BLOCK_VIEWERS, FxEffect.worldEvent(FireSupport.FIZZ, 0)))
                 .register(THROW_SNOWBALL, throwSound(SoundEvent.ENTITY_SNOWBALL_THROW, Sound.Source.NEUTRAL))
+                .register(THROW_EXPERIENCE_BOTTLE, throwSound(SoundEvent.ENTITY_EXPERIENCE_BOTTLE_THROW, Sound.Source.NEUTRAL))
                 .register(THROW_EGG, throwSound(SoundEvent.ENTITY_EGG_THROW, Sound.Source.PLAYER))
                 .register(THROW_ICE_BALL, throwSound(SoundEvent.ENTITY_ICE_BALL_THROW, Sound.Source.PLAYER))
                 .register(ICE_BALL_BREAK, throwSound(SoundEvent.ENTITY_ICE_BALL_BREAK, Sound.Source.NEUTRAL))

@@ -247,7 +247,7 @@ class FxTest extends HeadlessServerTest {
 
     @Test
     void everyLaunchAndHitSoundIsRegisteredInBothPresets() {
-        List<Key> keys = List.of(Fx.THROW_SNOWBALL, Fx.THROW_EGG, Fx.THROW_PEARL, Fx.THROW_FIREBALL,
+        List<Key> keys = List.of(Fx.THROW_SNOWBALL, Fx.THROW_EGG, Fx.THROW_PEARL, Fx.THROW_FIREBALL, Fx.THROW_EXPERIENCE_BOTTLE,
                 Fx.BOW_SHOOT, Fx.ROD_CAST, Fx.ROD_RETRIEVE, Fx.ARROW_HIT);
         for (FxRegistry reg : List.of(Fx.vanilla18(), Fx.modern()))
             for (Key k : keys) assertNotNull(reg.get(k), k + " is registered");

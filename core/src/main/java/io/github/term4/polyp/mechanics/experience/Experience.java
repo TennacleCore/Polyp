@@ -3,11 +3,13 @@ package io.github.term4.polyp.mechanics.experience;
 import io.github.term4.polyp.MechanicsKeys;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.config.FieldValue;
+import io.github.term4.polyp.entity.ExperienceOrbEntity;
 import io.github.term4.polyp.fx.Fx;
 import io.github.term4.polyp.fx.FxContext;
 import io.github.term4.polyp.mechanics.attribute.AttributeSystem;
 import io.github.term4.polyp.mechanics.durability.DurabilitySystem;
 import io.github.term4.polyp.mechanics.experience.ExperienceConfig.ExperienceContext;
+import io.github.term4.polyp.world.WorldPolicy;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.entity.ExperienceOrb;
@@ -46,6 +48,11 @@ public final class Experience {
         Player player = event.getPlayer();
         ExperienceConfig cfg = config(player);
         if (cfg == null) return;
+        ExperienceOrb orb = event.getExperienceOrb();
+        if (!WorldPolicy.canAffect(player, orb)) { // Minestom's pickup scan is instance-wide
+            event.setCancelled(true);
+            return;
+        }
         ExperienceContext ctx = new ExperienceContext(player, player.getLevel());
         long now = player.getAliveTicks();
         Long last = player.getTag(LAST_PICKUP);
@@ -54,11 +61,11 @@ public final class Experience {
             return;
         }
         player.setTag(LAST_PICKUP, now);
-        ExperienceOrb orb = event.getExperienceOrb();
         player.sendPacketToViewersAndSelf(new CollectItemPacket(orb.getEntityId(), player.getEntityId(), 1));
         Fx.play(Polyp.getInstance().services(), Fx.XP_PICKUP, FxContext.of(player));
         int left = repair(player, orb.getExperienceCount());
         if (left > 0 && FieldValue.resolve(cfg.gains, ctx, true)) give(player, left);
+        if (orb instanceof ExperienceOrbEntity merged && merged.take()) event.setCancelled(true);
     }
 
     // ExperienceOrb.repairPlayerItems: a random damaged repairer, again with what the repair left

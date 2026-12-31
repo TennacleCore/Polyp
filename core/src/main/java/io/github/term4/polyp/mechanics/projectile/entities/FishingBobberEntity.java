@@ -4,10 +4,10 @@ import io.github.term4.polyp.vri.fishing.CatchLoop;
 import io.github.term4.polyp.vri.fishing.FishingRules;
 import io.github.term4.polyp.item.Enchants;
 import io.github.term4.polyp.entity.DroppedItemEntity;
+import io.github.term4.polyp.entity.ExperienceOrbEntity;
 import io.github.term4.polyp.api.event.item.ItemSpawnEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.enchant.Enchantment;
-import net.minestom.server.entity.ExperienceOrb;
 import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import io.github.term4.polyp.world.MechanicsWorld;
@@ -448,7 +448,7 @@ public class FishingBobberEntity extends ManagedProjectile {
             DroppedItemEntity.spawn(world, pos, fling, stack, null, 0, ItemSpawnEvent.Cause.SERVER,
                     owner instanceof Player p ? p : null);
             int xp = rules.xpMin() + random.nextInt(Math.max(1, rules.xpMax() - rules.xpMin() + 1));
-            if (xp > 0) MechanicsWorld.of(owner).spawn(new ExperienceOrb((short) xp), owner.getPosition().add(0, 0.5, 0.5));
+            if (xp > 0) ExperienceOrbEntity.spawn(MechanicsWorld.of(owner), owner.getPosition().add(0, 0.5, 0.5), Vec.ZERO, xp);
         }
     }
 

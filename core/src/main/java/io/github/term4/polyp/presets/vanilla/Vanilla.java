@@ -44,7 +44,7 @@ public final class Vanilla {
                 .set(MechanicsKeys.FLUIDS, Fluids.config())
                 .set(MechanicsKeys.DURABILITY, Durability.config())
                 .set(MechanicsKeys.GLIDE, Glide.config())
-                .set(MechanicsKeys.EXPERIENCE, io.github.term4.polyp.presets.vanilla18.Experience.config())
+                .set(MechanicsKeys.EXPERIENCE, Experience.config())
                 .build();
     }
 }

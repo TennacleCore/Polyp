@@ -19,11 +19,14 @@ public final class ExperienceConfig {
     public final @Nullable FieldValue<ExperienceContext, Boolean> gains;
     /** Points from {@code level} to the next; unset vanilla's (both eras). */
     public final @Nullable FieldValue<ExperienceContext, Integer> toNextLevel;
+    /** Asked of the orb; unset 1.8's. */
+    public final @Nullable FieldValue<ExperienceContext, Orbs> orbs;
 
     private ExperienceConfig(Builder b) {
         this.pickupInterval = b.pickupInterval;
         this.gains = b.gains;
         this.toNextLevel = b.toNextLevel;
+        this.orbs = b.orbs;
     }
 
     public ExperienceConfig fromBase(ExperienceConfig base) {

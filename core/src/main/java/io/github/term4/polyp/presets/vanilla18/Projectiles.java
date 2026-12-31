@@ -13,6 +13,7 @@ import io.github.term4.polyp.mechanics.projectile.types.FishingBobber;
 import io.github.term4.polyp.mechanics.projectile.types.Pearl;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
+import io.github.term4.polyp.mechanics.projectile.types.ExperienceBottle;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
 
 /**
@@ -31,6 +32,7 @@ public final class Projectiles {
     private static final double GRAVITY_003F = 0.03f;
     private static final double GRAVITY_004F = 0.04f;
     private static final double GRAVITY_005F = 0.05f;
+    private static final double GRAVITY_007F = 0.07f;
 
     /** A type entry's presence enables that type. */
     public static ProjectileConfig config() {
@@ -42,6 +44,7 @@ public final class Projectiles {
                         pearl(),
                         arrow(),
                         splashPotion(),
+                        experienceBottle(),
                         fishingBobber())
                 .shootables(LAUNCHERS)
                 .build();
@@ -95,6 +98,14 @@ public final class Projectiles {
         return ProjectileTypeConfig.builder(SplashPotion.KEY)
                 .gravity(GRAVITY_005F).speed(0.5).launchPitchOffset(-20.0)
                 .legacyPotionColors(true)
+                .entityHit(ProjectileTypeConfig.HitResponse.DESTROY)
+                .selfHit(ProjectileTypeConfig.HitResponse.DESTROY)
+                .build();
+    }
+
+    public static ProjectileTypeConfig experienceBottle() {
+        return ProjectileTypeConfig.builder(ExperienceBottle.KEY)
+                .gravity(GRAVITY_007F).speed(0.7).launchPitchOffset(-20.0)
                 .entityHit(ProjectileTypeConfig.HitResponse.DESTROY)
                 .selfHit(ProjectileTypeConfig.HitResponse.DESTROY)
                 .build();

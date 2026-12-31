@@ -36,6 +36,7 @@ import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig;
 import io.github.term4.polyp.mechanics.projectile.types.ProjectileTypeConfig.PhysicsOrder;
 import io.github.term4.polyp.mechanics.projectile.types.Snowball;
 import io.github.term4.polyp.mechanics.projectile.types.IceBall;
+import io.github.term4.polyp.mechanics.projectile.types.ExperienceBottle;
 import io.github.term4.polyp.mechanics.projectile.types.SplashPotion;
 import io.github.term4.polyp.tracking.motion.LegacyVelocity;
 import io.github.term4.polyp.tracking.motion.MotionTracker;
@@ -473,6 +474,7 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         register(Fireball.INSTANCE);
         register(WindCharge.INSTANCE);
         register(SplashPotion.INSTANCE);
+        register(ExperienceBottle.INSTANCE);
         register(FishingBobber.INSTANCE);
         return this;
     }

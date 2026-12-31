@@ -43,7 +43,7 @@ import java.util.List;
  */
 public class SplashPotionEntity extends ManagedProjectile {
 
-    private static final int SPLASH_LEVEL_EVENT = 2002;
+    static final int SPLASH_LEVEL_EVENT = 2002;
     private static final int SPLASH_LEVEL_EVENT_INSTANT = 2007;
 
     /** Whether MODERN viewers get the 1.8 particle palette ({@code legacyPotionColors}). */
@@ -108,9 +108,13 @@ public class SplashPotionEntity extends ManagedProjectile {
         int color = legacyPalette ? PotionColors.legacyColor(contents, payload) : PotionColors.color(contents, payload);
         int legacyValue = VanillaPotions.legacySplashValue(contents != null ? contents.potion() : null);
         int event = modernModel && hasInstantPotion(contents) ? SPLASH_LEVEL_EVENT_INSTANT : SPLASH_LEVEL_EVENT;
+        breakGlass(this, at, event, color, legacyValue);
+    }
+
+    static void breakGlass(Entity bottle, Point at, int event, int color, int legacyValue) {
         var polyp = Polyp.getInstance();
         var clientInfo = polyp.isInitialized() ? polyp.clientInfo() : null;
-        for (Player viewer : getViewers()) {
+        for (Player viewer : bottle.getViewers()) {
             boolean legacy = clientInfo != null && clientInfo.isLegacy(viewer);
             viewer.sendPacket(legacy ? new WorldEventPacket(SPLASH_LEVEL_EVENT, at, legacyValue, false)
                     : new WorldEventPacket(event, at, color, false));
