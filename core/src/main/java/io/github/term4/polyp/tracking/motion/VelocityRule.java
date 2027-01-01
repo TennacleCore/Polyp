@@ -160,7 +160,7 @@ public interface VelocityRule {
         return c != null && c.motYOnMovePacket(ctx);
     }
 
-    /** Whether any {@link VelocityConfig#wireFloorY() broadcast floor} axis is set; off without a config. */
+    /** Whether any {@link VelocityConfig#wireFloorY broadcast floor} axis is set; off without a config. */
     static boolean wireFloored(@Nullable VelocityRule rule, VelocityContext ctx) {
         VelocityConfig c = configOf(rule);
         return c != null && (c.wireFloorX(ctx) != null || c.wireFloorY(ctx) != null || c.wireFloorZ(ctx) != null);

@@ -918,7 +918,7 @@ public final class MotionTracker implements Tracker {
         return new Vec(px, 0, pz);
     }
 
-    /** Zero-Y, b/t. Folded by a {@link VelocityRule} arc when {@link VelocityConfig#entityPush()} is on. */
+    /** Zero-Y, b/t. Folded by a {@link VelocityRule} arc when {@link VelocityConfig#entityPush} is on. */
     public static Vec entityPush(Entity entity) {
         if (!(entity instanceof Player p)) return Vec.ZERO;
         Vec v = p.getTag(ENTITY_PUSH);
@@ -964,7 +964,7 @@ public final class MotionTracker implements Tracker {
         return new Vec(r.collisionX() ? 0.0 : acc.x(), acc.y(), r.collisionZ() ? 0.0 : acc.z());
     }
 
-    /** Players only. Folded by a {@link VelocityRule} arc (x/z current + the Y down-term) when {@link VelocityConfig#flowPush()} is on. */
+    /** Players only. Folded by a {@link VelocityRule} arc (x/z current + the Y down-term) when {@link VelocityConfig#flowPush} is on. */
     public static Vec flowPush(Entity entity) {
         if (!(entity instanceof Player p)) return Vec.ZERO;
         Vec v = p.getTag(FLOW_PUSH);

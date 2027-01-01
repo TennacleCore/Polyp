@@ -31,7 +31,7 @@ public final class ItemEntityHealthConfig {
     public final @Nullable FieldValue<ItemHealthContext, Boolean> itemResistance;
     /** Ticks a ground item lasts; vanilla 6000. {@code 0} = forever. */
     public final @Nullable FieldValue<ItemHealthContext, Integer> despawnTicks;
-    /** Per-item health, overriding {@link #health()}. */
+    /** Per-item health, overriding {@link #health}. */
     public final Map<Material, Integer> healthPerItem;
     /** Per-type price; unset = the hit's own amount. */
     public final Map<Key, Float> damage;
@@ -57,7 +57,7 @@ public final class ItemEntityHealthConfig {
         return Map.copyOf(out);
     }
 
-    /** Starting health for {@code material}, or null = {@link #health()}. */
+    /** Starting health for {@code material}, or null = {@link #health}. */
     public @Nullable Integer health(Material material) { return healthPerItem.get(material); }
 
     public @Nullable Float damage(Key type) { return damage.get(type); }

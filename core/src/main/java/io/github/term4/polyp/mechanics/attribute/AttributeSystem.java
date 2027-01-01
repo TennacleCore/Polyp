@@ -390,7 +390,7 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
      * Fires the {@link OnHit} side effects of {@code item}'s enchants; called by the damage system after a landed hit.
      * Knockback-domain enchants are not {@code OnHit} - they feed the KB computation.
      */
-    /** Each active effect's {@link Behavior#onDeath}. */
+    /** Each active effect's {@code onDeath}. */
     public void died(LivingEntity body) {
         for (TimedPotion tp : List.copyOf(body.getActiveEffects())) {
             EntitySource source = entitySource(body, tp.potion().effect().key());
@@ -398,7 +398,7 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
         }
     }
 
-    /** Each active effect's {@link Behavior#onHurt}. */
+    /** Each active effect's {@code onHurt}. */
     public void hurt(LivingEntity victim, DamageSnapshot hit, float dealt) {
         for (TimedPotion tp : List.copyOf(victim.getActiveEffects())) {
             EntitySource source = entitySource(victim, tp.potion().effect().key());

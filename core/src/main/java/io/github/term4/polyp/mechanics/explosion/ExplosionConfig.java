@@ -50,7 +50,7 @@ public final class ExplosionConfig extends Config<ExplosionContext, ExplosionCon
     public final FieldValue<ExplosionContext, Double> damageConstant;
     /** Floor the per-entity damage to an int (1.8 parity). */
     public final FieldValue<ExplosionContext, Boolean> floorDamage;
-    /** How a living target's damage is decided ({@link DamageModel}); default {@link ExplosionDamage#CURVE}. */
+    /** How a living target's damage is decided ({@link DamageModel}); default {@link DamageModel#CURVE}. */
     public final FieldValue<ExplosionContext, DamageModel> damageModel;
     /** Damage this blast deals to a DROPPED ITEM; unset = the same curve amount a player takes. */
     public final FieldValue<ExplosionContext, Double> itemDamage;
