@@ -39,7 +39,7 @@ jobs:
       - name: Upload JARs to Release
         run: |
           gh release upload ${{ github.event.release.tag_name }} \
-            build/libs/*.jar \
+            core/build/libs/*.jar world/build/libs/*.jar loot/build/libs/*.jar \
             --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
