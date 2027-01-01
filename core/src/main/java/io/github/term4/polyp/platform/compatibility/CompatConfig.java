@@ -170,10 +170,6 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> removeMissPenalty;
     public static final Effect MISS_PENALTY = Effect.knob("miss_penalty", CompatConfig::removeMissPenalty,
             Lever.has("1.7", ClientFact.NO_MISS_PENALTY), Lever.mod(Capability.MISS_PENALTY));
-    /** A rod's bobber hooked into the player is not drawn in their first person. No version does this. */
-    public final @Nullable FieldValue<CompatContext, Boolean> hideHookedBobber;
-    public static final Effect HIDE_ROD_BOBBER = Effect.knob("hide_rod_bobber", CompatConfig::hideHookedBobber,
-            Lever.mod(Capability.HIDE_ROD_BOBBER));
     /** No auto-crouch under a low ceiling (1.8 sneak is shift-only). */
     public final @Nullable FieldValue<CompatContext, Boolean> disableAutoSneak;
     public static final Effect AUTO_SNEAK_OFF = Effect.knob("auto_sneak_off", CompatConfig::disableAutoSneak,
@@ -349,7 +345,6 @@ public final class CompatConfig {
         leftClickItemUsage = b.leftClickItemUsage;
         miningItemUsage = b.miningItemUsage;
         removeMissPenalty = b.removeMissPenalty;
-        hideHookedBobber = b.hideHookedBobber;
         disableAutoSneak = b.disableAutoSneak;
         oldPhysics = b.oldPhysics;
         oldMomentum = b.oldMomentum;
@@ -445,7 +440,6 @@ public final class CompatConfig {
     public @Nullable Boolean leftClickItemUsage(CompatContext ctx) { return FieldValue.resolve(leftClickItemUsage, ctx); }
     public @Nullable Boolean miningItemUsage(CompatContext ctx) { return FieldValue.resolve(miningItemUsage, ctx); }
     public @Nullable Boolean removeMissPenalty(CompatContext ctx) { return FieldValue.resolve(removeMissPenalty, ctx); }
-    public @Nullable Boolean hideHookedBobber(CompatContext ctx) { return FieldValue.resolve(hideHookedBobber, ctx); }
     public @Nullable Boolean disableAutoSneak(CompatContext ctx) { return FieldValue.resolve(disableAutoSneak, ctx); }
     public @Nullable Boolean oldPhysics(CompatContext ctx) { return FieldValue.resolve(oldPhysics, ctx); }
     public @Nullable Boolean oldMomentum(CompatContext ctx) { return FieldValue.resolve(oldMomentum, ctx); }

@@ -29,7 +29,6 @@ public final class Capability {
     public static final Capability MISS_PENALTY = register("miss_penalty", Kind.SWITCH);
     public static final Capability LEFT_CLICK_ITEM_USE = register("left_click_item_use", Kind.SWITCH);
     public static final Capability MINING_ITEM_USE = register("mining_item_use", Kind.SWITCH);
-    public static final Capability HIDE_ROD_BOBBER = register("hide_rod_bobber", Kind.SWITCH);
     /** The 1.8 0.1 target border on the client's pick. */
     public static final Capability PICK_MARGIN = register("pick_margin", Kind.SWITCH);
     /** Every player's standing box and eye. Numbers: {@code width}, {@code height}, {@code eye}. */

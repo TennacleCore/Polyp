@@ -78,7 +78,6 @@ public final class Compat18 {
                 .leftClickItemUsage(false)
                 .miningItemUsage(false)
                 .removeMissPenalty(false)
-                .hideHookedBobber(false)
                 .disableAutoSneak(false)
                 .oldPhysics(false)
                 .oldMomentum(false)

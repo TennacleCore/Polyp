@@ -26,12 +26,11 @@ public final class AnimatiumMod implements ClientMod {
     /** Raw {@code BitSet.toByteArray()}, no length prefix; read in configuration and play. */
     public static final String SET_FEATURES_CHANNEL = "animatium:set_server_features";
 
-    // the mod's wire contract; bit 0 (ALL) is never sent
+    // the mod's wire contract; bit 0 (ALL) is never sent, bit 4 (its hooked bobber) is the player's own
     private static final Map<Capability, Integer> BITS = Map.of(
             MISS_PENALTY, 1,
             LEFT_CLICK_ITEM_USE, 2,
             MINING_ITEM_USE, 3,
-            HIDE_ROD_BOBBER, 4,
             PICK_MARGIN, 5,
             LEGACY_SNEAK_HEIGHT, 6,
             CLIENTSIDE_ENTITIES, 7,
