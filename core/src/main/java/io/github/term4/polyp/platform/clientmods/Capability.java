@@ -49,6 +49,7 @@ public final class Capability {
     public static final Capability GLIDE_OFF = register("glide_off", Kind.SWITCH);
     public static final Capability LEGACY_FLIGHT = register("legacy_flight", Kind.SWITCH);
     public static final Capability OFFHAND_OFF = register("offhand_off", Kind.SWITCH);
+    public static final Capability RECIPE_BOOK_OFF = register("recipe_book_off", Kind.SWITCH);
     public static final Capability AUTO_SNEAK_OFF = register("auto_sneak_off", Kind.SWITCH);
     public static final Capability LEGACY_MOMENTUM = register("legacy_momentum", Kind.SWITCH);
     public static final Capability ENTITY_PUSH_OFF = register("entity_push_off", Kind.SWITCH);

@@ -32,6 +32,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `glide_off` | switch | `glider` stripped from the item view | yes |
 | `legacy_flight` | switch | nothing | yes |
 | `offhand_off` | switch | F-swap and offhand clicks cancelled | yes |
+| `recipe_book_off` | switch | nothing | yes |
 | `auto_sneak_off` | switch | nothing | yes |
 | `legacy_momentum` | switch | nothing | yes |
 | `legacy_input`, `legacy_sprint`, `legacy_jump`, `legacy_friction`, `legacy_climbing`, `legacy_collision`, `legacy_blocks`, `sneak_edge`, `legacy_slime`, `legacy_soul_sand`, `legacy_move_packets` | switch | nothing | yes |
@@ -63,7 +64,7 @@ The Term4/Animatium fork (bits 10 to 24, a listed capability set) is retired. Po
 | `legacy_interpolation` | switch, with `steps` and `grid` | nothing | yes |
 | `legacy_drop` | switch | nothing: a modern client takes a dropped item out of its own hand | yes |
 | `zero_counts` | switch | the stack shows as a lone icon | yes |
-| `server_place_sound` | switch | asked for wherever Polyp plays place sounds; the mod takes it only when its player picks it, and the placer then hears the server's copy | yes |
+| `server_place_sound` | switch | asked for where `serverPlaceSound` is set (the 1.8 compat config) and Polyp plays place sounds; the placer then hears the server's copy | yes |
 | `sword_block_pose` | switch | the `blocks_attacks` stamp from 1.21.5, and the mod is not asked; nothing before. Cuttlefish starts at 1.21.11, so it does not offer it | yes |
 
 The server's own checks stay on whatever the mod does: a capability replaces a presentation trick, never a check.

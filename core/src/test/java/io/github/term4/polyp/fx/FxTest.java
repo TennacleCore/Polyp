@@ -10,6 +10,7 @@ import io.github.term4.polyp.testsupport.FakePlayer;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
 import io.github.term4.polyp.testsupport.TestMods;
 import io.github.term4.polyp.platform.clientmods.Capability;
+import io.github.term4.polyp.platform.compatibility.CompatConfig;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.instance.block.Block;
@@ -30,6 +31,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -329,7 +331,11 @@ class FxTest extends HeadlessServerTest {
             TestMods.Session session = TestMods.session("sounds", 0, true, Capability.SERVER_PLACE_SOUND);
             p.compat().mods().attach(session);
             polyp.clientMods().apply(p);
-            assertTrue(session.sent.getLast().contains(Capability.SERVER_PLACE_SOUND), "wanted wherever place sounds play");
+            assertFalse(session.sent.getLast().contains(Capability.SERVER_PLACE_SOUND), "a modern game leaves the placer's sound to the client");
+            Polyp.getInstance().profiles().setGlobal(MechanicsProfile.builder().set(MechanicsKeys.FX, Fx.modern())
+                    .set(MechanicsKeys.COMPAT, CompatConfig.builder().serverPlaceSound(true).build()).build());
+            polyp.clientMods().apply(p);
+            assertTrue(session.sent.getLast().contains(Capability.SERVER_PLACE_SOUND), "wanted where the game says so");
             Fx.play(services, Fx.BLOCK_PLACE, at);
             assertEquals(1, sounds(placer, stone), "the mod left it to the server");
             assertEquals(2, sounds(viewer, stone));

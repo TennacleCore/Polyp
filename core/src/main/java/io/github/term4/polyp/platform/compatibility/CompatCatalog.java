@@ -63,6 +63,8 @@ public final class CompatCatalog {
         add("setbackClearance", ClientRange.ANY, "with restrictMovement");
         add("setbackRefusedBreak", ClientRange.ANY, "with restrictMovement");
         add("disableOffhand", ClientRange.ANY, "no offhand, 1.8 mechanics for everyone");
+        add("serverPlaceSound", ClientRange.MODERN, "a 1.8 client never plays its own place sound; only a mod can wait for the server's");
+        add("disableRecipeBook", ClientRange.MODERN, "the recipe book came in 1.12; only a mod hides it");
         add("restrictSprintSneak", ClientRange.ANY, "1.8 sprint rules");
         add("restrictSprintUse", ClientRange.ANY, "1.8 sprint rules");
         add("resetSprintOnSpawn", ClientRange.ANY, "1.8 clears sprint on respawn");

@@ -328,7 +328,7 @@ public final class Polyp {
                 return blocks != null && p.getInstance() != null ? blocks.predictions(MechanicsWorld.viewed(p)) : Set.of();
             });
             // custom BLOCK_PLACE handlers must reach the placer by ClientFact.SERVER_PLACE_SOUND too
-            clientMods.demand(p -> installWorldSounds && WorldSounds.placeSounds(this, p)
+            clientMods.demand(p -> installWorldSounds && p instanceof PolypPlayer op && op.compat().serverPlaceSound() && WorldSounds.placeSounds(this, p)
                     ? Set.of(Capability.SERVER_PLACE_SOUND) : Set.of());
             clientModAdapters.forEach(clientMods::register);
             if (installViaBridge) ViaBridgeRpc.install(this);

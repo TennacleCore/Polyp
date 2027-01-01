@@ -85,6 +85,12 @@ public final class CompatConfig {
     public final @Nullable FieldValue<CompatContext, Boolean> disableOffhand;
     public static final Effect OFFHAND_OFF = Effect.knob("offhand_off", CompatConfig::disableOffhand,
             Lever.NATIVE, Lever.mod(Capability.OFFHAND_OFF));
+    /** A mod's client leaves its own place sound to the server's, as 1.8 does; off = it plays its own at once, as modern does. */
+    public final @Nullable FieldValue<CompatContext, Boolean> serverPlaceSound;
+    /** No recipe book in the inventory and crafting screens. Only a mod can hide it. */
+    public final @Nullable FieldValue<CompatContext, Boolean> disableRecipeBook;
+    public static final Effect RECIPE_BOOK_OFF = Effect.knob("recipe_book_off", CompatConfig::disableRecipeBook,
+            Lever.NATIVE, Lever.mod(Capability.RECIPE_BOOK_OFF));
     /** Cancel the sprint speed boost while sneaking (1.8 can't sprint-sneak). */
     public final @Nullable FieldValue<CompatContext, Boolean> restrictSprintSneak;
     /** Cancel the sprint speed boost while using an item (1.8 can't sprint-use). */
@@ -330,6 +336,8 @@ public final class CompatConfig {
         attackHitboxMargin = b.attackHitboxMargin;
         playerBox = b.playerBox;
         disableOffhand = b.disableOffhand;
+        disableRecipeBook = b.disableRecipeBook;
+        serverPlaceSound = b.serverPlaceSound;
         restrictSprintSneak = b.restrictSprintSneak;
         restrictSprintUse = b.restrictSprintUse;
         resetSprintOnSpawn = b.resetSprintOnSpawn;
@@ -417,6 +425,8 @@ public final class CompatConfig {
     public @Nullable Float attackHitboxMargin(CompatContext ctx) { return FieldValue.resolve(attackHitboxMargin, ctx); }
     public @Nullable PlayerBox playerBox(CompatContext ctx) { return FieldValue.resolve(playerBox, ctx); }
     public @Nullable Boolean disableOffhand(CompatContext ctx) { return FieldValue.resolve(disableOffhand, ctx); }
+    public @Nullable Boolean disableRecipeBook(CompatContext ctx) { return FieldValue.resolve(disableRecipeBook, ctx); }
+    public @Nullable Boolean serverPlaceSound(CompatContext ctx) { return FieldValue.resolve(serverPlaceSound, ctx); }
     public @Nullable Boolean restrictSprintSneak(CompatContext ctx) { return FieldValue.resolve(restrictSprintSneak, ctx); }
     public @Nullable Boolean restrictSprintUse(CompatContext ctx) { return FieldValue.resolve(restrictSprintUse, ctx); }
     public @Nullable Boolean resetSprintOnSpawn(CompatContext ctx) { return FieldValue.resolve(resetSprintOnSpawn, ctx); }

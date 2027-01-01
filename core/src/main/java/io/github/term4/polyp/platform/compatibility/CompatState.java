@@ -146,6 +146,7 @@ public final class CompatState {
     public @NotNull PlayerBox appliedBox() { return appliedBox; }
     public void setAppliedBox(@NotNull PlayerBox box) { this.appliedBox = box; }
     public boolean disableOffhand() { return on(policy.disableOffhand(ctx)); }
+    public boolean serverPlaceSound() { return on(policy.serverPlaceSound(ctx)); }
     public boolean restrictSprintSneak() { return on(policy.restrictSprintSneak(ctx)); }
     public boolean resetSprintOnSpawn() { return on(policy.resetSprintOnSpawn(ctx)); }
     public boolean restrictSprintUse() { return on(policy.restrictSprintUse(ctx)); }
