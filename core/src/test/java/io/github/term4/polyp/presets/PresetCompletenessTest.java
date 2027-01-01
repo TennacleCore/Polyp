@@ -28,9 +28,9 @@ class PresetCompletenessTest extends HeadlessServerTest {
             EXPLOSION.breakRule EXPLOSION.damageModel EXPLOSION.exposureAfterBreak EXPLOSION.exposureGrid
             EXPLOSION.fireScope EXPLOSION.itemDamage EXPLOSION.knockbackImpactFloor EXPLOSION.packetPush
             ITEM_DAMAGE.despawnTicks ITEM_DAMAGE.itemResistance
-            KNOCKBACK.extraHorizontalBounds KNOCKBACK.horizontalBounds KNOCKBACK.syncAdvanceAirborne
+            KNOCKBACK.extraHorizontalBounds KNOCKBACK.horizontalBounds KNOCKBACK.horizontalScale KNOCKBACK.syncAdvanceAirborne
             KNOCKBACK.syncHorizon KNOCKBACK.syncLanding KNOCKBACK.syncLatency KNOCKBACK.velocity
-            KNOCKBACK.velocityCap KNOCKBACK.wireRule
+            KNOCKBACK.velocityCap KNOCKBACK.verticalScale KNOCKBACK.wireRule
             PLAYER.maskHealth PLAYER.packetDelay PLAYER.relayVelocity PLAYER.relayWear PLAYER.tickPing
             VRI.endCrystalRules VRI.itemPhysics VRI.respawnAnchorRules VRI.tossRules
             """;
